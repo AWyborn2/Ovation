@@ -1,6 +1,6 @@
 {
   "name": "Club Kit premiership",
-  "version": 4,
+  "version": 5,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -214,58 +214,6 @@
               "fill": "var(--panel)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 79.08],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l6",
-            "sizes": ["portrait"],
-            "geometry": {
-              "portrait": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 42.06
-              }
-            },
-            "sig": "shape:0ey1o9r0bu5xe0",
-            "link": "card-l5"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": "var(--panel)",
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 89.56],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l7",
-            "sizes": ["story"],
-            "geometry": {
-              "story": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 59.26
-              }
-            },
-            "sig": "shape:0bqiy5x1gg2wnm",
-            "link": "card-l5"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": "var(--panel)",
-              "clip": {
-                "polygon": [
                   [27.16, 0],
                   [100, 0],
                   [100, 100],
@@ -318,58 +266,6 @@
               "fill": "var(--ck-chalk)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 78.67],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l10",
-            "sizes": ["portrait"],
-            "geometry": {
-              "portrait": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 41.26
-              }
-            },
-            "sig": "shape:1qnk3mv0addpke",
-            "link": "card-l9"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": "var(--ck-chalk)",
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 89.46],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l11",
-            "sizes": ["story"],
-            "geometry": {
-              "story": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 58.7
-              }
-            },
-            "sig": "shape:0ec9lkq0r7bmof",
-            "link": "card-l9"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": "var(--ck-chalk)",
-              "clip": {
-                "polygon": [
                   [26.35, 0],
                   [100, 0],
                   [100, 100],
@@ -414,58 +310,6 @@
               }
             },
             "sig": "shape:1rvsqh50h4kx8k",
-            "link": "card-l13"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": "var(--gold)",
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 78.34],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l14",
-            "sizes": ["portrait"],
-            "geometry": {
-              "portrait": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 40.62
-              }
-            },
-            "sig": "shape:1mkx2f11396m28",
-            "link": "card-l13"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": "var(--gold)",
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 89.38],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l15",
-            "sizes": ["story"],
-            "geometry": {
-              "story": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 58.25
-              }
-            },
-            "sig": "shape:074sh61063h930",
             "link": "card-l13"
           },
           {
@@ -538,80 +382,6 @@
             "link": "card-l17"
           },
           {
-            "kind": "shape",
-            "style": {
-              "fill": {
-                "type": "linear",
-                "angle": 160,
-                "stops": [
-                  {
-                    "color": "var(--ck-base2)"
-                  },
-                  {
-                    "color": "var(--panel)"
-                  }
-                ]
-              },
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 77.45],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l18",
-            "sizes": ["portrait"],
-            "geometry": {
-              "portrait": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 39.02
-              }
-            },
-            "sig": "shape:0r2fv741ii4gsb",
-            "link": "card-l17"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": {
-                "type": "linear",
-                "angle": 160,
-                "stops": [
-                  {
-                    "color": "var(--ck-base2)"
-                  },
-                  {
-                    "color": "var(--panel)"
-                  }
-                ]
-              },
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 89.17],
-                  [0, 100]
-                ]
-              }
-            },
-            "id": "card-l19",
-            "sizes": ["story"],
-            "geometry": {
-              "story": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 57.12
-              }
-            },
-            "sig": "shape:0r9lits0ldva6f",
-            "link": "card-l17"
-          },
-          {
             "kind": "photo",
             "style": {
               "clip": {
@@ -643,54 +413,68 @@
             "link": "card-l20"
           },
           {
-            "kind": "photo",
-            "style": {
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 77.45],
-                  [0, 100.01]
-                ]
-              }
+            "id": "band-crest",
+            "kind": "image",
+            "name": "Crest (no team photo)",
+            "content": "{{clubLogo}}",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "photo": false
             },
-            "id": "card-l21",
-            "sizes": ["portrait"],
+            "style": {
+              "filter": [
+                {
+                  "preset": "grayscale",
+                  "amount": 1
+                },
+                {
+                  "preset": "brightness",
+                  "amount": 3
+                }
+              ],
+              "opacity": 0.12
+            },
+            "geometry": {
+              "portrait": {
+                "x": 32.78,
+                "y": 35.44,
+                "w": 34.44,
+                "h": 27.55
+              },
+              "story": {
+                "x": 32.78,
+                "y": 30.94,
+                "w": 34.44,
+                "h": 19.38
+              }
+            }
+          },
+          {
+            "id": "band-photo",
+            "kind": "photo",
+            "name": "Team photo band",
+            "sizes": ["portrait", "story"],
+            "photoFit": "contain",
+            "photoFade": {
+              "top": 12,
+              "bottom": 20,
+              "left": 12,
+              "right": 12
+            },
             "geometry": {
               "portrait": {
                 "x": 0,
-                "y": 0,
+                "y": 27,
                 "w": 100,
-                "h": 39.02
-              }
-            },
-            "sig": "photo:0kz6jqd0ol55c0",
-            "link": "card-l20"
-          },
-          {
-            "kind": "photo",
-            "style": {
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 89.18],
-                  [0, 100.01]
-                ]
-              }
-            },
-            "id": "card-l22",
-            "sizes": ["story"],
-            "geometry": {
+                "h": 44.44
+              },
               "story": {
                 "x": 0,
-                "y": 0,
+                "y": 25,
                 "w": 100,
-                "h": 57.12
+                "h": 31.25
               }
-            },
-            "sig": "photo:0be0t4s0c75bwd",
-            "link": "card-l20"
+            }
           },
           {
             "kind": "shape",
@@ -739,160 +523,6 @@
           {
             "kind": "shape",
             "style": {
-              "fill": {
-                "type": "linear",
-                "stops": [
-                  {
-                    "color": "var(--ck-base-70)",
-                    "at": 0
-                  },
-                  {
-                    "color": "#00000000",
-                    "at": 30
-                  }
-                ]
-              },
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 77.45],
-                  [0, 100.01]
-                ]
-              }
-            },
-            "id": "card-l24",
-            "sizes": ["portrait"],
-            "geometry": {
-              "portrait": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 39.02
-              }
-            },
-            "sig": "shape:1a5l39x1o6e740",
-            "link": "card-l24"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": {
-                "type": "linear",
-                "stops": [
-                  {
-                    "color": "var(--ck-base-70)",
-                    "at": 0
-                  },
-                  {
-                    "color": "#00000000",
-                    "at": 30
-                  }
-                ]
-              },
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 89.18],
-                  [0, 100.01]
-                ]
-              }
-            },
-            "id": "card-l25",
-            "sizes": ["story"],
-            "geometry": {
-              "story": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 57.12
-              }
-            },
-            "sig": "shape:09lafpc0lmrnc9",
-            "link": "card-l24"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": {
-                "type": "linear",
-                "angle": 0,
-                "stops": [
-                  {
-                    "color": "var(--ck-base-55)",
-                    "at": 0
-                  },
-                  {
-                    "color": "#00000000",
-                    "at": 40
-                  }
-                ]
-              },
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 77.45],
-                  [0, 100.01]
-                ]
-              }
-            },
-            "id": "card-l26",
-            "sizes": ["portrait"],
-            "geometry": {
-              "portrait": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 39.02
-              }
-            },
-            "sig": "shape:1whz9f01vd0rkx",
-            "link": "card-l26"
-          },
-          {
-            "kind": "shape",
-            "style": {
-              "fill": {
-                "type": "linear",
-                "angle": 0,
-                "stops": [
-                  {
-                    "color": "var(--ck-base-55)",
-                    "at": 0
-                  },
-                  {
-                    "color": "#00000000",
-                    "at": 40
-                  }
-                ]
-              },
-              "clip": {
-                "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 89.18],
-                  [0, 100.01]
-                ]
-              }
-            },
-            "id": "card-l27",
-            "sizes": ["story"],
-            "geometry": {
-              "story": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 57.12
-              }
-            },
-            "sig": "shape:1b5dwdd0jkc74o",
-            "link": "card-l26"
-          },
-          {
-            "kind": "shape",
-            "style": {
               "fill": "var(--gold)",
               "clip": {
                 "polygon": [
@@ -917,18 +547,6 @@
                 "w": 4,
                 "h": 4
               },
-              "portrait": {
-                "x": 6,
-                "y": 43.02,
-                "w": 4,
-                "h": 3.2
-              },
-              "story": {
-                "x": 6,
-                "y": 59.94,
-                "w": 4,
-                "h": 2.25
-              },
               "landscape": {
                 "x": 3.15,
                 "y": 25.7,
@@ -936,7 +554,70 @@
                 "h": 4
               }
             },
-            "sig": "shape:0weqhfd0wp6f60"
+            "sig": "shape:0weqhfd0wp6f60",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "clip": {
+                "polygon": [
+                  [50, 0],
+                  [61, 35],
+                  [98, 35],
+                  [68, 57],
+                  [79, 91],
+                  [50, 70],
+                  [21, 91],
+                  [32, 57],
+                  [2, 35],
+                  [39, 35]
+                ]
+              }
+            },
+            "id": "card-l28-pt",
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 13.4,
+                "w": 4,
+                "h": 3.2
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "card-l28"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "clip": {
+                "polygon": [
+                  [50, 0],
+                  [61, 35],
+                  [98, 35],
+                  [68, 57],
+                  [79, 91],
+                  [50, 70],
+                  [21, 91],
+                  [32, 57],
+                  [2, 35],
+                  [39, 35]
+                ]
+              }
+            },
+            "id": "card-l28-st",
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 12,
+                "w": 4,
+                "h": 2.25
+              }
+            },
+            "sizes": ["story"],
+            "link": "card-l28"
           },
           {
             "kind": "shape",
@@ -965,18 +646,6 @@
                 "w": 4,
                 "h": 4
               },
-              "portrait": {
-                "x": 11,
-                "y": 43.02,
-                "w": 4,
-                "h": 3.2
-              },
-              "story": {
-                "x": 11,
-                "y": 59.94,
-                "w": 4,
-                "h": 2.25
-              },
               "landscape": {
                 "x": 5.77,
                 "y": 25.7,
@@ -984,7 +653,70 @@
                 "h": 4
               }
             },
-            "sig": "shape:0weqhfd0wp6f60"
+            "sig": "shape:0weqhfd0wp6f60",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "clip": {
+                "polygon": [
+                  [50, 0],
+                  [61, 35],
+                  [98, 35],
+                  [68, 57],
+                  [79, 91],
+                  [50, 70],
+                  [21, 91],
+                  [32, 57],
+                  [2, 35],
+                  [39, 35]
+                ]
+              }
+            },
+            "id": "card-l29-pt",
+            "geometry": {
+              "portrait": {
+                "x": 11,
+                "y": 13.4,
+                "w": 4,
+                "h": 3.2
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "card-l29"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "clip": {
+                "polygon": [
+                  [50, 0],
+                  [61, 35],
+                  [98, 35],
+                  [68, 57],
+                  [79, 91],
+                  [50, 70],
+                  [21, 91],
+                  [32, 57],
+                  [2, 35],
+                  [39, 35]
+                ]
+              }
+            },
+            "id": "card-l29-st",
+            "geometry": {
+              "story": {
+                "x": 11,
+                "y": 12,
+                "w": 4,
+                "h": 2.25
+              }
+            },
+            "sizes": ["story"],
+            "link": "card-l29"
           },
           {
             "kind": "shape",
@@ -1013,18 +745,6 @@
                 "w": 4,
                 "h": 4
               },
-              "portrait": {
-                "x": 16,
-                "y": 43.02,
-                "w": 4,
-                "h": 3.2
-              },
-              "story": {
-                "x": 16,
-                "y": 59.94,
-                "w": 4,
-                "h": 2.25
-              },
               "landscape": {
                 "x": 8.4,
                 "y": 25.7,
@@ -1032,7 +752,70 @@
                 "h": 4
               }
             },
-            "sig": "shape:0weqhfd0wp6f60"
+            "sig": "shape:0weqhfd0wp6f60",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "clip": {
+                "polygon": [
+                  [50, 0],
+                  [61, 35],
+                  [98, 35],
+                  [68, 57],
+                  [79, 91],
+                  [50, 70],
+                  [21, 91],
+                  [32, 57],
+                  [2, 35],
+                  [39, 35]
+                ]
+              }
+            },
+            "id": "card-l30-pt",
+            "geometry": {
+              "portrait": {
+                "x": 16,
+                "y": 13.4,
+                "w": 4,
+                "h": 3.2
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "card-l30"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "clip": {
+                "polygon": [
+                  [50, 0],
+                  [61, 35],
+                  [98, 35],
+                  [68, 57],
+                  [79, 91],
+                  [50, 70],
+                  [21, 91],
+                  [32, 57],
+                  [2, 35],
+                  [39, 35]
+                ]
+              }
+            },
+            "id": "card-l30-st",
+            "geometry": {
+              "story": {
+                "x": 16,
+                "y": 12,
+                "w": 4,
+                "h": 2.25
+              }
+            },
+            "sizes": ["story"],
+            "link": "card-l30"
           },
           {
             "kind": "text",
@@ -1065,29 +848,46 @@
             "style": {
               "color": "var(--ck-pt)",
               "fontFamily": "'Barlow Condensed',sans-serif",
-              "fontSize": 19,
+              "fontSize": 11.5,
               "fontWeight": 900,
               "uppercase": true,
               "align": "left",
               "lineHeight": 0.8
             },
-            "id": "card-l32",
-            "sizes": ["portrait", "story"],
+            "id": "card-l32-pt",
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 6,
-                "y": 44.3,
-                "w": 70.8,
-                "h": 18.22
-              },
-              "story": {
-                "x": 6,
-                "y": 60.84,
-                "w": 70.8,
-                "h": 12.81
+                "y": 17.2,
+                "w": 88,
+                "h": 8.8
               }
             },
-            "sig": "text:0azd7m607m8mqn",
+            "link": "card-l31"
+          },
+          {
+            "kind": "text",
+            "content": "PREMIERS",
+            "style": {
+              "color": "var(--ck-pt)",
+              "fontFamily": "'Barlow Condensed',sans-serif",
+              "fontSize": 16,
+              "fontWeight": 900,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 0.8
+            },
+            "id": "card-l32-st",
+            "sizes": ["story"],
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 15,
+                "w": 88,
+                "h": 8.6
+              }
+            },
             "link": "card-l31"
           },
           {
@@ -1128,29 +928,75 @@
               "lineHeight": 0.88
             },
             "id": "card-l34",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "geometry": {
               "square": {
                 "x": 6,
                 "y": 28.03,
                 "w": 45.85,
                 "h": 28.34
-              },
-              "portrait": {
-                "x": 6,
-                "y": 59.49,
-                "w": 88.09,
-                "h": 10
-              },
-              "story": {
-                "x": 6,
-                "y": 71.51,
-                "w": 88.09,
-                "h": 7.03
               }
             },
             "sig": "text:0nsg8qf1ssvyqs",
             "link": "card-l34"
+          },
+          {
+            "kind": "text",
+            "content": "{{season}} {{grade}}",
+            "style": {
+              "color": "var(--ck-chalk)",
+              "fontFamily": "'Barlow Condensed',sans-serif",
+              "fontSize": 3.6,
+              "fontWeight": 800,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 0.88
+            },
+            "id": "card-l34-pt",
+            "sizes": ["portrait"],
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 72.8,
+                "w": 88,
+                "h": 3.2
+              }
+            },
+            "link": "card-l34",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
+          },
+          {
+            "kind": "text",
+            "content": "{{season}} {{grade}}",
+            "style": {
+              "color": "var(--ck-chalk)",
+              "fontFamily": "'Barlow Condensed',sans-serif",
+              "fontSize": 5.4,
+              "fontWeight": 800,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 0.88
+            },
+            "id": "card-l34-st",
+            "sizes": ["story"],
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 58.4,
+                "w": 88,
+                "h": 3.6
+              }
+            },
+            "link": "card-l34",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
           },
           {
             "kind": "text",
@@ -1190,18 +1036,6 @@
                 "w": 45.76,
                 "h": 34.41
               },
-              "portrait": {
-                "x": 6,
-                "y": 70.67,
-                "w": 88,
-                "h": 16.78
-              },
-              "story": {
-                "x": 6,
-                "y": 79.37,
-                "w": 88,
-                "h": 11.8
-              },
               "landscape": {
                 "x": 3.15,
                 "y": 56.64,
@@ -1209,7 +1043,42 @@
                 "h": 20.97
               }
             },
-            "sig": "shape:0gzgulj06turi0"
+            "sig": "shape:0gzgulj06turi0",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--ck-panel)"
+            },
+            "id": "card-l36-pt",
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 76.8,
+                "w": 88,
+                "h": 11.8
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "card-l36"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--ck-panel)"
+            },
+            "id": "card-l36-st",
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 64.4,
+                "w": 88,
+                "h": 19
+              }
+            },
+            "sizes": ["story"],
+            "link": "card-l36"
           },
           {
             "kind": "shape",
@@ -1224,18 +1093,6 @@
                 "w": 1.4,
                 "h": 34.41
               },
-              "portrait": {
-                "x": 6,
-                "y": 70.67,
-                "w": 1.4,
-                "h": 16.78
-              },
-              "story": {
-                "x": 6,
-                "y": 79.37,
-                "w": 1.4,
-                "h": 11.8
-              },
               "landscape": {
                 "x": 3.15,
                 "y": 56.64,
@@ -1243,7 +1100,42 @@
                 "h": 20.97
               }
             },
-            "sig": "shape:09ysusg0sm0keb"
+            "sig": "shape:09ysusg0sm0keb",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)"
+            },
+            "id": "card-l37-pt",
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 76.8,
+                "w": 1.4,
+                "h": 11.8
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "card-l37"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)"
+            },
+            "id": "card-l37-st",
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 64.4,
+                "w": 1.4,
+                "h": 19
+              }
+            },
+            "sizes": ["story"],
+            "link": "card-l37"
           },
           {
             "kind": "text",
@@ -1259,29 +1151,77 @@
               "lineHeight": 1.3
             },
             "id": "card-l38",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "geometry": {
               "square": {
                 "x": 9.8,
                 "y": 59.64,
                 "w": 39.66,
                 "h": 6.99
-              },
-              "portrait": {
-                "x": 9.8,
-                "y": 72.11,
-                "w": 81.9,
-                "h": 3.72
-              },
-              "story": {
-                "x": 9.8,
-                "y": 80.39,
-                "w": 81.9,
-                "h": 2.62
               }
             },
             "sig": "text:15zgqvu0x6f085",
             "link": "card-l38"
+          },
+          {
+            "kind": "text",
+            "content": "{{competition}}",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.6,
+              "fontWeight": 600,
+              "letterSpacing": 0.22,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.3
+            },
+            "id": "card-l38-pt",
+            "sizes": ["portrait"],
+            "geometry": {
+              "portrait": {
+                "x": 9.8,
+                "y": 77.8,
+                "w": 81.9,
+                "h": 2.4
+              }
+            },
+            "link": "card-l38",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
+          },
+          {
+            "kind": "text",
+            "content": "{{competition}}",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 2.4,
+              "fontWeight": 600,
+              "letterSpacing": 0.22,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.3
+            },
+            "id": "card-l38-st",
+            "sizes": ["story"],
+            "geometry": {
+              "story": {
+                "x": 9.8,
+                "y": 66,
+                "w": 81.9,
+                "h": 3
+              }
+            },
+            "link": "card-l38",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
           },
           {
             "kind": "text",
@@ -1322,29 +1262,75 @@
               "lineHeight": 1.05
             },
             "id": "card-l40",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "geometry": {
               "square": {
                 "x": 9.8,
                 "y": 67.09,
                 "w": 39.66,
                 "h": 15.06
-              },
-              "portrait": {
-                "x": 9.8,
-                "y": 76.19,
-                "w": 81.9,
-                "h": 7.21
-              },
-              "story": {
-                "x": 9.8,
-                "y": 83.26,
-                "w": 81.9,
-                "h": 5.07
               }
             },
             "sig": "text:1ua7g5i16vzlk1",
             "link": "card-l40"
+          },
+          {
+            "kind": "text",
+            "content": "{{result}}",
+            "style": {
+              "color": "var(--ck-chalk)",
+              "fontFamily": "'Barlow Condensed',sans-serif",
+              "fontSize": 2.8,
+              "fontWeight": 800,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.05
+            },
+            "id": "card-l40-pt",
+            "sizes": ["portrait"],
+            "geometry": {
+              "portrait": {
+                "x": 9.8,
+                "y": 80.6,
+                "w": 81.9,
+                "h": 4.4
+              }
+            },
+            "link": "card-l40",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 2,
+              "ellipsis": true
+            }
+          },
+          {
+            "kind": "text",
+            "content": "{{result}}",
+            "style": {
+              "color": "var(--ck-chalk)",
+              "fontFamily": "'Barlow Condensed',sans-serif",
+              "fontSize": 4.2,
+              "fontWeight": 800,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.05
+            },
+            "id": "card-l40-st",
+            "sizes": ["story"],
+            "geometry": {
+              "story": {
+                "x": 9.8,
+                "y": 70,
+                "w": 81.9,
+                "h": 8
+              }
+            },
+            "link": "card-l40",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 2,
+              "ellipsis": true
+            }
           },
           {
             "kind": "text",
@@ -1406,7 +1392,7 @@
             "style": {
               "color": "var(--ck-chalk2)",
               "fontFamily": "'IBM Plex Sans',sans-serif",
-              "fontSize": 2,
+              "fontSize": 1.6,
               "fontWeight": 400,
               "align": "left",
               "lineHeight": 1.35
@@ -1416,23 +1402,44 @@
               "maxLines": 1,
               "ellipsis": true
             },
-            "id": "card-l43",
-            "sizes": ["portrait", "story"],
+            "id": "card-l43-pt",
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 9.8,
-                "y": 83.85,
+                "y": 85.6,
                 "w": 84.26,
-                "h": 2.07
-              },
-              "story": {
-                "x": 9.8,
-                "y": 88.64,
-                "w": 84.26,
-                "h": 1.46
+                "h": 2
               }
             },
-            "sig": "text:1tgvejv0immfl4",
+            "link": "card-l42"
+          },
+          {
+            "kind": "text",
+            "content": "Player of the final · {{mom}}",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Sans',sans-serif",
+              "fontSize": 2.4,
+              "fontWeight": 400,
+              "align": "left",
+              "lineHeight": 1.35
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-l43-st",
+            "sizes": ["story"],
+            "geometry": {
+              "story": {
+                "x": 9.8,
+                "y": 79.4,
+                "w": 84.26,
+                "h": 2.6
+              }
+            },
             "link": "card-l42"
           },
           {

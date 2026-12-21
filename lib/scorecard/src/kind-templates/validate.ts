@@ -39,6 +39,9 @@ import {
   MOTION_LOOP_PRESETS,
   OVERLAY_KINDS,
   PAGE_KEYS,
+  PHOTO_FADE_MAX,
+  PHOTO_FADE_SIDES,
+  PHOTO_FITS,
   PHOTO_POSITION_ZOOM,
   PHOTO_SOURCE_PLAYER_PICKS,
   STACK_ALIGNS,
@@ -179,6 +182,8 @@ const LAYER_KEYS = new Set([
   "rows",
   "photo",
   "photoPosition",
+  "photoFit",
+  "photoFade",
   "style",
   "animation",
   "sizes",
@@ -281,9 +286,26 @@ function photoPositions(errors: Errors, where: string, v: unknown): void {
     numberIn(errors, `${at}.focalX`, p.focalX, 0, 1);
     numberIn(errors, `${at}.focalY`, p.focalY, 0, 1);
     numberIn(errors, `${at}.zoom`, p.zoom, PHOTO_POSITION_ZOOM[0], PHOTO_POSITION_ZOOM[1]);
+    if (p.fit !== undefined && !isPhotoFit(p.fit))
+      errors.push(`${at}.fit must be one of ${PHOTO_FITS.join(", ")}.`);
+    if (p.fade !== undefined) photoFade(errors, `${at}.fade`, p.fade);
   });
 }
-const PHOTO_POSITION_KEYS = new Set(["focalX", "focalY", "zoom"]);
+const PHOTO_POSITION_KEYS = new Set(["focalX", "focalY", "zoom", "fit", "fade"]);
+
+/** A photo's edge fade: each side 0 to `PHOTO_FADE_MAX` percent of its frame. */
+function photoFade(errors: Errors, where: string, v: unknown): void {
+  if (!isObject(v)) {
+    errors.push(`${where} must be an edge fade.`);
+    return;
+  }
+  knownKeys(errors, where, v, PHOTO_FADE_KEYS);
+  for (const side of PHOTO_FADE_SIDES)
+    if (v[side] !== undefined) numberIn(errors, `${where}.${side}`, v[side], 0, PHOTO_FADE_MAX);
+}
+const PHOTO_FADE_KEYS = new Set<string>(PHOTO_FADE_SIDES);
+const isPhotoFit = (v: unknown): boolean =>
+  typeof v === "string" && (PHOTO_FITS as readonly string[]).includes(v);
 
 function sizeRecord(
   errors: Errors,
@@ -713,6 +735,16 @@ function checkLayerBody(
     if (layer.kind !== "photo")
       errors.push(`${where} isn't a photo, so it can't have a photo position.`);
     else photoPositions(errors, `${where}.photoPosition`, layer.photoPosition);
+  }
+  if (layer.photoFit !== undefined) {
+    if (layer.kind !== "photo")
+      errors.push(`${where} isn't a photo, so it can't have a photo fit.`);
+    else if (!isPhotoFit(layer.photoFit))
+      errors.push(`${where}.photoFit must be one of ${PHOTO_FITS.join(", ")}.`);
+  }
+  if (layer.photoFade !== undefined) {
+    if (layer.kind !== "photo") errors.push(`${where} isn't a photo, so it can't have a fade.`);
+    else photoFade(errors, `${where}.photoFade`, layer.photoFade);
   }
   checkStyle(errors, `${where}.style`, layer.style, scope.v2);
   if (layer.animation !== undefined) {

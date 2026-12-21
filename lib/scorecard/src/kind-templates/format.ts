@@ -337,7 +337,39 @@ export type TemplatePhotoAdjust = { focalX: number; focalY: number; zoom: number
  * them. Per size, never inherited by another size: a size without one keeps
  * the photo's focus box, then its tag box, as before.
  */
-export type TemplatePhotoPosition = { focalX: number; focalY: number; zoom: number };
+export type TemplatePhotoPosition = {
+  focalX: number;
+  focalY: number;
+  zoom: number;
+  /**
+   * How the photo fills its frame at this size, over the layer's `photoFit`:
+   * the admin's "Fit whole photo / Fill band" toggle. Absent → the layer's.
+   */
+  fit?: PhotoFit;
+  /** The photo's edge fade at this size, over the layer's `photoFade` (Fade None → all 0). */
+  fade?: PhotoFade;
+};
+/**
+ * A photo's edge fade (fade frame): how far in from each side, in percent of
+ * the photo frame's width (left, right) or height (top, bottom), the photo
+ * fades to transparent so whatever is behind it shows through. A side left
+ * out, or 0, has a hard edge. The fade masks the whole frame: a contained
+ * photo and its blurred backfill blend into the page together.
+ */
+export type PhotoFade = { top?: number; bottom?: number; left?: number; right?: number };
+export const PHOTO_FADE_SIDES = ["top", "bottom", "left", "right"] as const;
+/** The furthest a side fades in, in percent of the frame. */
+export const PHOTO_FADE_MAX = 40;
+/** The editor's Fade presets, in percent per side switched on. */
+export const PHOTO_FADE_PRESETS = { soft: 12, strong: 24 } as const;
+/**
+ * How a photo layer draws its photo: `cover` fills the frame (cropping what
+ * overflows; every photo layer before the premiership band), `contain` fits
+ * the whole photo in the frame and fills the spare space with a blurred,
+ * darkened copy of the same photo. At `contain`, zoom 1 is the whole photo.
+ */
+export const PHOTO_FITS = ["cover", "contain"] as const;
+export type PhotoFit = (typeof PHOTO_FITS)[number];
 /** The zoom range Photo position allows (the photo placement sliders' range). */
 export const PHOTO_POSITION_ZOOM = [0.5, 3] as const;
 
@@ -450,6 +482,10 @@ export type PhotoLayerV2 = LayerCommon & {
   photo?: Partial<Record<TemplateSize, TemplatePhotoAdjust>>;
   /** The admin's Photo position per size (`TemplatePhotoPosition`). */
   photoPosition?: Partial<Record<TemplateSize, TemplatePhotoPosition>>;
+  /** How the photo fills its frame (`PHOTO_FITS`); absent → `cover`, as before. */
+  photoFit?: PhotoFit;
+  /** The photo's edge fade (`PhotoFade`); absent → hard edges, as before. */
+  photoFade?: PhotoFade;
   source?: PhotoLayerSource;
 };
 

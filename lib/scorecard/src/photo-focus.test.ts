@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  focusContainTransform,
   focusFit,
   focusTransform,
   frameShapeOf,
@@ -126,5 +127,43 @@ describe("normaliseFocusBox", () => {
     expect(normaliseFocusBox({ x: 0.2, y: 0.2, w: 0.001, h: 0.5 })).toBeNull();
     expect(normaliseFocusBox({ x: "a" })).toBeNull();
     expect(normaliseFocusBox(null)).toBeNull();
+  });
+});
+
+describe("focusContainTransform (a photo drawn whole)", () => {
+  const team = (box: { x: number; y: number; w: number; h: number }) => ({
+    box,
+    width: 1500,
+    height: 1000,
+  });
+
+  it("keeps the whole photo when the box needs it all", () => {
+    expect(focusContainTransform(team({ x: 0, y: 0, w: 1, h: 1 }), 1.8)).toEqual({
+      focalX: 0.5,
+      focalY: 0.5,
+      zoom: 1,
+    });
+    expect(focusContainTransform(team({ x: 0.05, y: 0.08, w: 0.9, h: 0.84 }), 1.8).zoom).toBe(1);
+  });
+
+  it("zooms in only as far as keeps the whole box (with room) in the frame", () => {
+    const box = { x: 0.3, y: 0.2, w: 0.3, h: 0.3 };
+    const t = focusContainTransform(team(box), 1.8);
+    expect(t.zoom).toBeGreaterThan(1);
+    // The share of the photo in view on each axis, and the window it starts at.
+    const sx = Math.min(1, 1.5 / 1.8);
+    const sy = Math.min(1, 1.8 / 1.5);
+    const vx = Math.min(1, 1 / (t.zoom * sx));
+    const vy = Math.min(1, 1 / (t.zoom * sy));
+    const x0 = t.focalX * (1 - vx);
+    const y0 = t.focalY * (1 - vy);
+    expect(x0).toBeLessThanOrEqual(box.x + 0.001);
+    expect(x0 + vx).toBeGreaterThanOrEqual(box.x + box.w - 0.001);
+    expect(y0).toBeLessThanOrEqual(box.y + 0.001);
+    expect(y0 + vy).toBeGreaterThanOrEqual(box.y + box.h - 0.001);
+  });
+
+  it("never zooms past FOCUS_ZOOM_MAX", () => {
+    expect(focusContainTransform(team({ x: 0.5, y: 0.5, w: 0.02, h: 0.02 }), 1.5).zoom).toBe(2.5);
   });
 });

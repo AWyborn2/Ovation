@@ -121,6 +121,38 @@ export function focusTransform(focus: PhotoFocus, frameAspect: number): FocusTra
   };
 }
 
+/**
+ * The focal point and zoom for a photo drawn whole (`object-fit: contain`, a
+ * photo layer at `photoFit: "contain"`, the premiership team photo band): zoom
+ * 1 is the whole photo, and the box zooms in only as far as keeps all of it
+ * (with a little room) in the frame, never past `FOCUS_ZOOM_MAX`. A box that
+ * already needs the whole photo, or more, stays at zoom 1, centred: a contained
+ * photo never loses anything the box covers (heads stay on).
+ *
+ * Contain scales the photo to `s` of the frame on each axis (1 on the axis it
+ * fits, under 1 on the other), so at zoom `z` the share of the photo in view on
+ * an axis is `min(1, 1 / (z * s))`, the window the cover renderers place with
+ * the same focal point rule.
+ */
+export function focusContainTransform(focus: PhotoFocus, frameAspect: number): FocusTransform {
+  const photoAspect = focus.width / focus.height;
+  if (!(photoAspect > 0) || !(frameAspect > 0)) return { focalX: 0.5, focalY: 0.5, zoom: 1 };
+  const { box } = focus;
+  const sx = Math.min(1, photoAspect / frameAspect);
+  const sy = Math.min(1, frameAspect / photoAspect);
+  const bw = Math.min(1, box.w * (1 + FOCUS_MARGIN * 2));
+  const bh = Math.min(1, box.h * (1 + FOCUS_MARGIN * 2));
+  const zoom = Math.max(1, Math.min(FOCUS_ZOOM_MAX, 1 / (sx * bw), 1 / (sy * bh)));
+  if (zoom <= 1.001) return { focalX: 0.5, focalY: 0.5, zoom: 1 };
+  const vx = Math.min(1, 1 / (zoom * sx));
+  const vy = Math.min(1, 1 / (zoom * sy));
+  return {
+    focalX: round3(focalFor(box.x + box.w / 2, vx)),
+    focalY: round3(focalFor(box.y + box.h / 2, vy)),
+    zoom: round3(zoom),
+  };
+}
+
 /** How well a box suits a frame shape: in full, losing a little, or not at all. */
 export type FocusFit = "good" | "tight" | "none";
 

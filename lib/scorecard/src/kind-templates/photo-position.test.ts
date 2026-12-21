@@ -164,3 +164,42 @@ describe("validating a Photo position", () => {
     expect(templateDocumentErrors(bad, "set:teamLists").length).toBeGreaterThan(0);
   });
 });
+
+describe("validating a photo's fit and edge fade", () => {
+  const card = (extra: Record<string, unknown>) => ({
+    formatVersion: 2,
+    pages: { card: { layers: [{ ...PHOTO, ...extra }] } },
+  });
+
+  it("takes a layer's photoFit and photoFade, and a size's own fit and fade", () => {
+    expect(
+      templateDocumentErrors(
+        card({ photoFit: "contain", photoFade: { top: 12, bottom: 20, left: 0, right: 40 } }),
+        "player",
+      ),
+    ).toEqual([]);
+    expect(
+      templateDocumentErrors(
+        card({ photoPosition: { portrait: { ...POS, fit: "cover", fade: { bottom: 24 } } } }),
+        "player",
+      ),
+    ).toEqual([]);
+  });
+
+  it("refuses an unknown fit, a fade past 40% or with other sides, and either on a non-photo", () => {
+    for (const bad of [
+      { photoFit: "stretch" },
+      { photoFade: { top: 41 } },
+      { photoFade: { middle: 10 } },
+      { photoFade: 12 },
+      { photoPosition: { portrait: { ...POS, fit: "fill" } } },
+      { photoPosition: { portrait: { ...POS, fade: { left: -1 } } } },
+    ])
+      expect(templateDocumentErrors(card(bad), "player").length).toBeGreaterThan(0);
+    const text = {
+      formatVersion: 2,
+      pages: { card: { layers: [{ ...TEXT, photoFit: "contain", photoFade: { top: 10 } }] } },
+    };
+    expect(templateDocumentErrors(text, "player").join(" ")).toMatch(/isn't a photo/);
+  });
+});

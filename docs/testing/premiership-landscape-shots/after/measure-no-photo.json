@@ -1,0 +1,74 @@
+{
+  "bold-type/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "bold-type/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "broadcast-dark/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "broadcast-dark/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "club-kit/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "club-kit/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "gold-foil/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "gold-foil/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "neon-night/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "neon-night/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "sunset/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "sunset/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "clubhouse/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "clubhouse/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "broadcast-classic/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "broadcast-classic/story": {
+    "photo": null,
+    "crossings": []
+  },
+  "club-kit-classic/portrait": {
+    "photo": null,
+    "crossings": []
+  },
+  "club-kit-classic/story": {
+    "photo": null,
+    "crossings": []
+  }
+}
