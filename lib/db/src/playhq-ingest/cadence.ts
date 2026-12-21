@@ -148,7 +148,9 @@ function basePlan(orgId: string, name: PlanName, since?: string): HarnessPlan {
       return {
         orgId,
         seasons: "current",
-        kinds: ["matches", "ladder"],
+        // Round lists carry PlayHQ's finals flag: the morning after a finals match its stage
+        // ("Grand Final") is set, not at the next weekly run. One small request per grade.
+        kinds: ["matches", "ladder", "rounds"],
         balls: "since",
         scorecards: "since",
         lineups: "upcoming",

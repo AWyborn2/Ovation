@@ -131,6 +131,8 @@ describe("duePlans — after the match", () => {
     expect(names(perth("2026-10-11 07:50"), [round1], done)).toEqual([]);
     const [am] = duePlans(perth("2026-10-11 08:05"), [ORG], [round1], done);
     expect(am).toMatchObject({ planName: "dayafter", plan: { since: "2026-10-10", resume: true } });
+    // The round lists (PlayHQ's finals flags) come too, so a final is labelled the next morning.
+    expect(am!.plan.kinds).toContain("rounds");
     const runs = [...done, ran("dayafter", "2026-10-11 08:06")];
     expect(names(perth("2026-10-11 17:00"), [round1], runs)).toEqual([]);
     expect(names(perth("2026-10-11 18:01"), [round1], runs)).toEqual(["dayafter"]);
