@@ -69,10 +69,10 @@ PlayHQ sync ──► central.matches (Grand Final, club won)
 
 ## Defaults to confirm (Ash)
 
-| Question | Default in this plan |
-|---|---|
-| Include Halls Head (hand-curated board)? | **Yes.** Its matches reach `central` through the PlayHQ sync, and a suggestion is only a prompt. |
-| Email admins when a suggestion appears? | **No, v1 is an in-app card and nav badge only.** Resend email can follow. |
+| Question                                        | Default in this plan                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Include Halls Head (hand-curated board)?        | **Yes.** Its matches reach `central` through the PlayHQ sync, and a suggestion is only a prompt. |
+| Email admins when a suggestion appears?         | **No, v1 is an in-app card and nav badge only.** Resend email can follow.                        |
 | Auto-draft a Premiership social card on accept? | **No.** That is the separate "Premiership engine" follow-on from the 2026-10-15 auto-queue plan. |
 
 ## Units
@@ -82,9 +82,9 @@ PlayHQ sync ──► central.matches (Grand Final, club won)
 - New `lib/db/src/schema/premiership_suggestions.ts`, exported from `schema/index.ts`, with
   `tenantIdColumn()`:
   `id, tenant_id, central_match_id (not null), grade (app grade), competition (raw central label),
-  season, match_date, opponent, result_line, status ('pending' | 'accepted' | 'declined', default
-  'pending'), premiership_id (null, references premierships on delete set null), created_at,
-  decided_at`.
+season, match_date, opponent, result_line, status ('pending' | 'accepted' | 'declined', default
+'pending'), premiership_id (null, references premierships on delete set null), created_at,
+decided_at`.
 - Unique index on `(tenant_id, central_match_id)`: one suggestion per match per club, ever.
 - Migration `lib/db/migrations/0085_premiership_suggestions.sql`, idempotent (`IF NOT EXISTS`).
 
@@ -93,7 +93,7 @@ PlayHQ sync ──► central.matches (Grand Final, club won)
 - Central read `centralRecentGrandFinalWins(clubId, sinceDate)` next to `centralClubPremierships`
   in `lib/db/src/central/premiers.ts`, exported through `central-queries.ts` (all central reads go
   through there). Returns the club's matches since `sinceDate` where `parseStage(round) ===
-  "Grand Final"`, the match is finished and `winner_club_id = clubId`. (Check the exact finished
+"Grand Final"`, the match is finished and `winner_club_id = clubId`. (Check the exact finished
   `status` value in `central.matches` during the build.)
 - Pure `planPremiershipSuggestions(wins, existingPremierships, existingSuggestions)` in
   `artifacts/api-server/src/lib/premiership-suggestions.ts`. A win becomes a suggestion only when:
@@ -119,17 +119,17 @@ PlayHQ sync ──► central.matches (Grand Final, club won)
 Add to `lib/api-spec/openapi.yaml`, then `pnpm --filter @workspace/api-spec run codegen`. All
 three use `requireAdmin` + `requireEntitlement("curation")` and are scoped to the request's tenant.
 
-| Route | What it does |
-|---|---|
-| `GET /premierships/suggestions` | Pending suggestions for this club, newest first. |
-| `POST /premierships/suggestions/:id/accept` | In one transaction: build the plaque from `centralDeciderDetails`, insert the `premierships` row (with `central_match_id`) and its team list, set the suggestion to `accepted` with `premiership_id`. Returns the new premiership. `409` if already decided. |
-| `POST /premierships/suggestions/:id/decline` | Set to `declined`. `409` if already decided. |
+| Route                                        | What it does                                                                                                                                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /premierships/suggestions`              | Pending suggestions for this club, newest first.                                                                                                                                                                                                             |
+| `POST /premierships/suggestions/:id/accept`  | In one transaction: build the plaque from `centralDeciderDetails`, insert the `premierships` row (with `central_match_id`) and its team list, set the suggestion to `accepted` with `premiership_id`. Returns the new premiership. `409` if already decided. |
+| `POST /premierships/suggestions/:id/decline` | Set to `declined`. `409` if already decided.                                                                                                                                                                                                                 |
 
 ### U5. Admin screen
 
 - `artifacts/cricket-club/src/pages/admin-premierships.tsx`: a card above the list for each
-  pending suggestion, for example: *"A Grade won the Grand Final against Pinjarra on 21/03/2027
-  (7/245 def Pinjarra 180). Add it to your premiership board?"* with **Add to board** and
+  pending suggestion, for example: _"A Grade won the Grand Final against Pinjarra on 21/03/2027
+  (7/245 def Pinjarra 180). Add it to your premiership board?"_ with **Add to board** and
   **Not a premiership**.
 - After **Add to board**, open the new row's edit form so the admin can mark the captain and
   player of the match (the scorecard doesn't say who they were).
