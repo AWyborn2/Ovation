@@ -10,7 +10,7 @@ import {
   PremiershipBoard,
   formatPlaqueDate,
 } from "@/components/premierships";
-import { PremiershipGrid } from "@/components/premierships/premiership-cards";
+import { PremiershipGrid, premiershipDateKey } from "@/components/premierships/premiership-cards";
 import { slugify, useShareFilePrefix } from "@/lib/share-filename";
 import { useSearchParamState } from "@/lib/use-search-param";
 import { Container, PageHeader, PageStack, SegmentedControl } from "@/components/broadcast";
@@ -79,8 +79,9 @@ function PlaqueWall({
       selectedGrade === "All"
         ? (premierships ?? [])
         : (premierships ?? []).filter((p) => p.grade === selectedGrade);
-    return [...list].sort((a, b) =>
-      a.year !== b.year ? a.year - b.year : (a.matchDate ?? "").localeCompare(b.matchDate ?? ""),
+    // Oldest first, by year then the decider's real date (not its text).
+    return [...list].sort(
+      (a, b) => a.year - b.year || premiershipDateKey(a) - premiershipDateKey(b),
     );
   }, [premierships, selectedGrade]);
 
