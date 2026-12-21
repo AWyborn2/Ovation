@@ -19,6 +19,50 @@ export function splitResult(result: string): [string, string, string] | null {
   return [result.slice(0, m.index), m[1], result.slice(m.index + m[0].length)];
 }
 
+const MONTHS: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+};
+
+/**
+ * A premiership's decider date as a sortable YYYYMMDD number. `matchDate` is
+ * an ISO date for seeded rows ("2026-12-20") and free text for hand-entered
+ * ones ("12:00 PM, Saturday, 21 Mar 2026", "21/03/2026"); with no readable
+ * date it is `year` followed by 0000, so it sorts before that year's dated wins.
+ */
+export function premiershipDateKey(p: Pick<Premiership, "year" | "matchDate">): number {
+  const d = p.matchDate ?? "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
+  if (iso) return +iso[1] * 10000 + +iso[2] * 100 + +iso[3];
+  const text = /(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4})/.exec(d);
+  const month = text ? MONTHS[text[2].toLowerCase()] : undefined;
+  if (text && month) return +text[3] * 10000 + month * 100 + +text[1];
+  const slash = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(d);
+  if (slash) return +slash[3] * 10000 + +slash[2] * 100 + +slash[1];
+  return p.year * 10000;
+}
+
+/**
+ * Premierships newest first: by year, then by the decider's date within the
+ * year (a December T20 final comes before that year's March grand finals).
+ * Ties keep the order they arrived in.
+ */
+export function newestPremiershipsFirst<T extends Pick<Premiership, "year" | "matchDate">>(
+  list: readonly T[],
+): T[] {
+  return [...list].sort((a, b) => b.year - a.year || premiershipDateKey(b) - premiershipDateKey(a));
+}
+
 function fmtDate(d: string | null | undefined): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d ?? "");
   if (!m) return d ?? null;
@@ -161,10 +205,7 @@ export function PremiershipGrid({
   paramName?: string;
 }) {
   const [grade, setGrade] = useSearchParamState(paramName, "all");
-  const all = useMemo(
-    () => [...(premierships ?? [])].sort((a, b) => b.year - a.year),
-    [premierships],
-  );
+  const all = useMemo(() => newestPremiershipsFirst(premierships ?? []), [premierships]);
   const grades = useMemo(() => sortGradesBySeniority(new Set(all.map((p) => p.grade))), [all]);
   const shown = grade === "all" ? all : all.filter((p) => p.grade === grade);
 

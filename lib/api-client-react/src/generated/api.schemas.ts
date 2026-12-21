@@ -750,6 +750,13 @@ export interface MatchSummary {
   round?: number | null;
   /** Finals stage of the match, or null for a regular round. */
   stage?: MatchStage | null;
+  /**
+     * The round's own name from the source (PlayHQ), e.g. "Finals Round 1". The
+  label for a match with neither a numeric round nor a recognised finals stage.
+
+     * @nullable
+     */
+  roundName?: string | null;
   /** @nullable */
   competition?: string | null;
   /** @nullable */
@@ -2606,6 +2613,13 @@ export interface MatchDetail {
   round?: number | null;
   /** Finals stage of the match, or null for a regular round. */
   stage?: MatchStage | null;
+  /**
+     * The round's own name from the source (PlayHQ), e.g. "Finals Round 1". The
+  label for a match with neither a numeric round nor a recognised finals stage.
+
+     * @nullable
+     */
+  roundName?: string | null;
   /** @nullable */
   competition?: string | null;
   /** @nullable */

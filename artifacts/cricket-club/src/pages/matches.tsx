@@ -229,7 +229,7 @@ export default function Matches() {
                 meta={[
                   m.grade,
                   fmtSeason(m.season),
-                  matchLabel(m.round, m.stage),
+                  matchLabel(m.round, m.stage, m.roundName),
                   fmtDate(m.matchDate),
                   m.venue,
                 ]
