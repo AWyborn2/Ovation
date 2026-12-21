@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import app from "../app";
 import {
   db,
@@ -142,6 +142,60 @@ describe("central premiership honour boards", () => {
       .expect(200);
     expect(player.body.premiershipsWon).toBe(1);
     expect(player.body.premierships[0]).toMatchObject({ grade: "A Grade", year: 2024 });
+  });
+
+  it("also counts hand-curated premierships that link the player by id, once each", async () => {
+    // A seeded team list links by GUID; a club's hand-entered one (e.g. Halls Head's board
+    // from before its cut-over) links by the tenant's player id. The profile counts both.
+    const res = await getBoard(pinjarraTenantId);
+    const playerId = res.body[0].players[0].playerId as number;
+    const [map] = await db
+      .select({ participantId: playerIdMapTable.participantId })
+      .from(playerIdMapTable)
+      .where(
+        and(
+          eq(playerIdMapTable.tenantId, pinjarraTenantId),
+          eq(playerIdMapTable.playerId, playerId),
+        ),
+      );
+    const [curated] = await db
+      .insert(premiershipsTable)
+      .values({ tenantId: pinjarraTenantId, year: 2026, grade: "Colts", competition: "Colts" })
+      .returning({ id: premiershipsTable.id });
+    const profile = () =>
+      request(app)
+        .get(`/api/players/${playerId}`)
+        .set("x-tenant-id", String(pinjarraTenantId))
+        .expect(200);
+    try {
+      // Linked by the player's id only (the hand-curated shape): it counts.
+      await db.insert(premiershipPlayersTable).values({
+        tenantId: pinjarraTenantId,
+        premiershipId: curated!.id,
+        playerId,
+        name: "By id",
+      });
+      let player = await profile();
+      expect(player.body.premiershipsWon).toBe(2);
+      expect(player.body.premierships.map((p: { grade: string }) => p.grade)).toEqual([
+        "Colts",
+        "A Grade",
+      ]);
+
+      // Also listed by GUID, as captain: still one premiership, now captained.
+      await db.insert(premiershipPlayersTable).values({
+        tenantId: pinjarraTenantId,
+        premiershipId: curated!.id,
+        participantId: map!.participantId,
+        name: "By GUID",
+        isCaptain: true,
+      });
+      player = await profile();
+      expect(player.body.premiershipsWon).toBe(2);
+      expect(player.body.premiershipsCaptained).toBe(1);
+    } finally {
+      await db.delete(premiershipsTable).where(eq(premiershipsTable.id, curated!.id));
+    }
   });
 
   it("links the honours-display premiership board the same way", async () => {

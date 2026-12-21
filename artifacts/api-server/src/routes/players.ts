@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, or, and, desc, asc, count, sql, inArray } from "drizzle-orm";
+import { onePerPremiership } from "../lib/player-premierships";
 import {
   db,
   playersTable,
@@ -427,7 +428,7 @@ router.get("/players/:id", async (req, res): Promise<void> => {
     const owned = identity.intsOf(keeper);
     const groupIds = owned.length > 0 ? owned : [params.data.id];
     const playerId = identity.intByGuid.get(keeper) ?? params.data.id;
-    const [detail, premRows, awardRows] = await Promise.all([
+    const [detail, linkedPremRows, awardRows] = await Promise.all([
       overlay.active
         ? buildClubStats(overlay, tenantId, source.clubId).then((s) => clubPlayerDetail(s, keeper))
         : centralPlayerDetail(source.clubId, members),
@@ -451,7 +452,14 @@ router.get("/players/:id", async (req, res): Promise<void> => {
         .where(
           and(
             eq(premiershipsTable.tenantId, tenantId),
-            inArray(premiershipPlayersTable.participantId, members),
+            // A team-list row links its player by central GUID (seeded or
+            // linked by a central-backed admin) OR by the tenant's player id
+            // (hand-curated rows, e.g. Halls Head's board from before its
+            // cut-over to central reads): count both.
+            or(
+              inArray(premiershipPlayersTable.participantId, members),
+              inArray(premiershipPlayersTable.playerId, groupIds),
+            ),
           ),
         )
         .orderBy(desc(premiershipsTable.year), asc(premiershipsTable.grade)),
@@ -475,6 +483,7 @@ router.get("/players/:id", async (req, res): Promise<void> => {
         )
         .orderBy(asc(awardsTable.displayOrder), desc(awardWinnersTable.season)),
     ]);
+    const premRows = onePerPremiership(linkedPremRows);
     if (!detail || detail.isPrivate) {
       res.status(404).json({ error: "Player not found" });
       return;
