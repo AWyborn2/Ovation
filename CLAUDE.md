@@ -142,6 +142,12 @@ favicon, custom_domain, plan`. Resolve tenant per-request (subdomain → context
   `POST /api/internal/playhq/sweep` every hour: the **scheduled** sweep for every active club
   (debut caps, result / achievement / round-up cards from central matches of the last 21
   days, auto-post promotion, `last_sweep_at`). Nothing else runs the scheduled sweep.
+- Finals come from PlayHQ's own flag, not the round name (21 Dec 2026): the weekly plan's
+  round lists land in `playhq.rounds` (`is_finals_round`, `position`), and the projector sets
+  `central.matches.is_finals_round` + `stage` (the grade's last finals round is the Grand Final;
+  a named semi never is), re-deriving them for every grade a sync refreshes. Read a match's
+  stage through `matchStage` / `matchRoundStage` (`lib/db/src/central/grades.ts`); history
+  without the flag falls back to the name guess.
 - A watchdog marks an org overdue when a due plan waits past its grace (weekly 26 h, others
   3 h). GitHub's own scheduler starts the "hourly" job only ~4 times a day, so since 6 Oct
   2026 an hourly cron-job.org job (`ovation-playhq-sync-trigger`, on the hour) starts the workflow

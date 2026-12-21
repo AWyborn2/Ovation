@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import {
   centralDb,
   centralMatchesTable,
@@ -8,7 +8,7 @@ import {
   centralPremiersTable,
   type CentralPremierRow,
 } from "../central";
-import { appGradeFromCentral, parseSeasonStartYear, parseStage } from "./grades";
+import { appGradeFromCentral, matchStage, parseSeasonStartYear } from "./grades";
 import { centralPlayerNames } from "./privacy";
 import { clubInvolvedWhere, inList } from "./where";
 
@@ -76,7 +76,7 @@ export function pickDeciderMatch(
 ): number | null {
   const candidates = finals.filter((m) => {
     if (m.homeClubId !== clubId && m.awayClubId !== clubId) return false;
-    if (parseStage(m.round) !== "Grand Final") return false;
+    if (matchStage(m) !== "Grand Final") return false;
     if ((m.season ?? "") !== (premier.season ?? "")) return false;
     if ((m.grade ?? "") !== (premier.grade ?? "")) return false;
     if (premier.opponentClubId != null) {
@@ -181,7 +181,15 @@ export async function centralClubPremierships(clubId: number): Promise<CentralPr
       ? centralDb
           .select()
           .from(centralMatchesTable)
-          .where(and(clubInvolvedWhere(clubId), sql`${centralMatchesTable.round} ~* 'final'`))
+          .where(
+            and(
+              clubInvolvedWhere(clubId),
+              or(
+                sql`${centralMatchesTable.round} ~* 'final'`,
+                eq(centralMatchesTable.isFinalsRound, true),
+              ),
+            ),
+          )
       : Promise.resolve([] as CentralMatch[]),
   ]);
   const matchById = new Map<number, CentralMatch>();

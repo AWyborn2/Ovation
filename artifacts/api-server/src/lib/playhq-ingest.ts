@@ -7,6 +7,7 @@ import {
   centralProjectorConfigured,
   getCentralProjectorPool,
   projectToCentral,
+  restageCentralGrades,
   upgradeNamesFromPlayhq,
   normaliseCentralNames,
   duePlans,
@@ -66,6 +67,7 @@ function referencedGradeIds(rows: LoadRows): string[] {
     rows.ladders,
     rows.player_grade_stats,
     rows.scorecards,
+    rows.rounds,
   ])
     for (const r of table) if (typeof r.grade_id === "string") ids.add(r.grade_id);
   return [...ids];
@@ -537,12 +539,15 @@ export async function projectDumpToCentral(
   ];
   // Full names from PlayHQ's grade stats reports (weekly plan, names backfill).
   const hasNames = (rows.players ?? []).some((p) => p.full_name);
+  // Grades whose PlayHQ round list (finals flags) this dump refreshed: their central matches'
+  // finals stage is re-derived after projection (a Grand Final round created late moves it).
+  const roundGradeIds = [...new Set((rows.rounds ?? []).map((r) => String(r.grade_id)))];
   try {
     const pool = getCentralProjectorPool();
     await assertProjectorScope(pool);
     // Names stored surname first ("Phelps, Chris") are turned round once; a no-op after.
     const reordered = await normaliseCentralNames(pool, { dryRun: mode === "dry" });
-    if (!matchIds.length && !hasNames) {
+    if (!matchIds.length && !hasNames && !roundGradeIds.length) {
       if (reordered > 0) await clearCentralCaches();
       return {
         mode,
@@ -568,7 +573,13 @@ export async function projectDumpToCentral(
         warnings.push(`central projection failed for PlayHQ match ${k.playhqMatchId}: ${k.reason}`);
     }
     const namesUpgraded = reordered + namesFromReports + s.namesUpgraded;
-    if (!s.dryRun && (s.created + s.updated > 0 || namesUpgraded > 0)) {
+    const restaged = await restageCentralGrades(pool, roundGradeIds, { dryRun: mode === "dry" });
+    if (restaged > 0)
+      log.info(
+        { restaged, grades: roundGradeIds.length },
+        "central projection: finals stage updated from PlayHQ round lists",
+      );
+    if (!s.dryRun && (s.created + s.updated > 0 || namesUpgraded > 0 || restaged > 0)) {
       // New results must show now, not after the read caches' TTL.
       await clearCentralCaches();
     }

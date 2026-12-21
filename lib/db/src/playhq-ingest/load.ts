@@ -92,6 +92,8 @@ export interface LoadRows {
   balls: Row[];
   /** Each upcoming match's named sides (one row per match and team, players as jsonb). */
   match_lineups: Row[];
+  /** Each grade's rounds in PlayHQ's order, with the association's finals flag. */
+  rounds: Row[];
   runs: Row[];
 }
 
@@ -112,6 +114,7 @@ export function rowsFromDump(dump: Dump, sourceFile: string): LoadRows {
   const fow: Row[] = [];
   const balls: Row[] = [];
   const lineups = new Map<string, Row>();
+  const rounds = new Map<string, Row>();
   const runs: Row[] = [];
 
   const org = (o: unknown) => {
@@ -200,6 +203,27 @@ export function rowsFromDump(dump: Dump, sourceFile: string): LoadRows {
         const gid = str(g.id) ?? gradeId;
         org(g.organisation);
         for (const t of arr(g.teams)) team(t, gid);
+        break;
+      }
+      case "rounds": {
+        // {"grade":{"id",…},"rounds":[{"id","name","shortName","isFinalsRound"}, …]} in the
+        // association's order: position is what tells the last finals round (the Grand Final).
+        const d = obj(r.data);
+        const gid = str(obj(d.grade).id) ?? gradeId;
+        if (!gid) break;
+        arr(d.rounds).forEach((x, i) => {
+          const id = str(x.id);
+          if (!id) return;
+          rounds.set(id, {
+            id,
+            grade_id: gid,
+            name: str(x.name),
+            short_name: str(x.shortName),
+            is_finals_round: bool(x.isFinalsRound),
+            position: i + 1,
+            fetched_at: iso(r.fetchedAt) ?? new Date().toISOString(),
+          });
+        });
         break;
       }
       case "matches": {
@@ -537,7 +561,7 @@ export function rowsFromDump(dump: Dump, sourceFile: string): LoadRows {
         break;
       }
       default:
-        break; // plan (handled above), rounds (informational only)
+        break; // plan (handled above)
     }
   }
 
@@ -558,6 +582,7 @@ export function rowsFromDump(dump: Dump, sourceFile: string): LoadRows {
     fall_of_wickets: fow,
     balls,
     match_lineups: [...lineups.values()],
+    rounds: [...rounds.values()],
     runs,
   };
 }
@@ -665,7 +690,7 @@ async function upsert(
   return rows.length;
 }
 
-const TABLE_KEYS: Record<keyof Omit<LoadRows, "runs" | "match_lineups">, string[]> = {
+const TABLE_KEYS: Record<keyof Omit<LoadRows, "runs" | "match_lineups" | "rounds">, string[]> = {
   organisations: ["id"],
   seasons: ["id"],
   grades: ["id"],
@@ -739,6 +764,13 @@ export async function loadRows(
     counts.match_lineups = exists.rows[0]?.ok
       ? await upsert(c, "playhq.match_lineups", ["match_id", "team_id"], rows.match_lineups)
       : 0;
+  }
+  // Round lists (finals flags) likewise wait for their table rather than fail the load.
+  if (rows.rounds.length) {
+    const exists = await c.query<{ ok: boolean }>(
+      `select to_regclass('playhq.rounds') is not null as ok`,
+    );
+    counts.rounds = exists.rows[0]?.ok ? await upsert(c, "playhq.rounds", ["id"], rows.rounds) : 0;
   }
   counts.fixture_changes = await upsert(c, "playhq.fixture_changes", [], changes);
   const runIds: number[] = [];
@@ -856,6 +888,7 @@ export function dropJuniorGrades(
       fall_of_wickets: rows.fall_of_wickets.filter(keepInnings),
       balls: rows.balls.filter(keepMatch),
       match_lineups: rows.match_lineups.filter(keepMatch),
+      rounds: rows.rounds.filter(keepGrade),
     },
     droppedGradeIds: [...junior],
     keptJuniorGradeIds,

@@ -273,14 +273,77 @@ export function parseRound(round: string | null): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Map a central round/comp text to the app's MatchStage, or null for non-finals. */
-export function parseStage(text: string | null): string | null {
+/**
+ * The finals stage a round's name states outright ("Semi Final", "Grand Final", …), or null.
+ * Unlike {@link parseStage} a bare "Final" is not read as the Grand Final.
+ */
+export function namedStage(text: string | null): string | null {
   if (!text) return null;
   if (/grand\s*final/i.test(text)) return "Grand Final";
   if (/qualif/i.test(text)) return "Qualifying Final";
-  if (/elimin/i.test(text)) return "Elimination Final";
+  // Before "elimin": "Preliminary" contains it.
   if (/prelim/i.test(text)) return "Preliminary Final";
+  if (/elimin/i.test(text)) return "Elimination Final";
   if (/semi/i.test(text)) return "Semi Final";
+  return null;
+}
+
+/**
+ * Map a central round/comp text to the app's MatchStage, or null for non-finals. A guess from
+ * the name alone: matches projected from PlayHQ carry the association's own finals flag, which
+ * {@link matchStage} prefers.
+ */
+export function parseStage(text: string | null): string | null {
+  if (!text) return null;
+  const named = namedStage(text);
+  if (named) return named;
   if (/\bfinal\b/i.test(text)) return "Grand Final";
   return null;
+}
+
+/**
+ * A PlayHQ match's finals stage from the association's own round list (`playhq.rounds`):
+ *
+ *  - `isFinalsRound` null (the round list isn't known): the name guess, {@link parseStage}.
+ *  - PlayHQ's flag decides WHETHER it's a final: a round it doesn't flag is a regular round,
+ *    whatever its name ("Cup Final Qualifier").
+ *  - Among finals rounds, a name that states the stage wins ("Semi Final"), so a semi played
+ *    before the association has created its Grand Final round is never called the decider.
+ *  - Otherwise the grade's LAST finals round is the Grand Final, and an earlier finals round
+ *    with a generic name ("Finals Week 1") gets no stage rather than a guessed one.
+ */
+export function finalsStage(
+  roundName: string | null,
+  isFinalsRound: boolean | null,
+  isLastFinalsRound: boolean,
+): string | null {
+  if (isFinalsRound == null) return parseStage(roundName);
+  if (!isFinalsRound) return null;
+  return namedStage(roundName) ?? (isLastFinalsRound ? "Grand Final" : null);
+}
+
+/**
+ * The stage to show and test for a central match: the stored PlayHQ-flag stage when the
+ * projector knew the round list (`isFinalsRound` set), else the name guess. Builder-loaded
+ * history has no flag and keeps the name guess.
+ */
+export function matchStage(m: {
+  round: string | null;
+  isFinalsRound?: boolean | null;
+  stage?: string | null;
+}): string | null {
+  return m.isFinalsRound == null ? parseStage(m.round) : (m.stage ?? null);
+}
+
+/**
+ * A central match's round number and finals stage, kept exclusive (the MatchStage contract: a
+ * finals match has a stage and no round) even when PlayHQ names a finals round "Round 16".
+ */
+export function matchRoundStage(m: {
+  round: string | null;
+  isFinalsRound?: boolean | null;
+  stage?: string | null;
+}): { round: number | null; stage: string | null } {
+  const stage = matchStage(m);
+  return { round: stage ? null : parseRound(m.round), stage };
 }

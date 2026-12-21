@@ -267,6 +267,7 @@ const rowsFor = (ids: string[]) =>
     matches: ids.map((id) => ({ id })),
     scorecards: [],
     match_lineups: [],
+    rounds: [],
   }) as unknown as LoadRows;
 
 async function sync(): Promise<string[]> {

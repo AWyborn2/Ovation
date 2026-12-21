@@ -9,7 +9,7 @@ import {
   centralPlayersTable,
 } from "../central";
 import { cacheKey, withCentralCache } from "./cache";
-import { appGradeFromCentral, parseRound, parseSeasonStartYear, parseStage } from "./grades";
+import { appGradeFromCentral, matchRoundStage, parseSeasonStartYear } from "./grades";
 import { canonicalizeLines, mergesCacheArg, type CentralMerges } from "./merges";
 import { centralPlayerNames, isPrivateRow } from "./privacy";
 import { classifyInnings } from "./scoring";
@@ -324,8 +324,7 @@ async function centralClubMatchesImpl(
       id: m.matchId,
       grade,
       season,
-      round: parseRound(m.round),
-      stage: parseStage(m.round),
+      ...matchRoundStage(m),
       competition: m.grade,
       matchDate: m.matchDate,
       venue: m.venue,
@@ -828,8 +827,7 @@ async function centralMatchScorecardImpl(
     id: m.matchId,
     grade: grade ?? m.grade ?? "",
     season: season ?? 0,
-    round: parseRound(m.round),
-    stage: parseStage(m.round),
+    ...matchRoundStage(m),
     competition: m.grade,
     matchDate: m.matchDate,
     venue: m.venue,

@@ -15,6 +15,7 @@ import {
   getCentralProjectorPool,
   inspectProjectorScope,
   projectToCentral,
+  restageCentralGrades,
   upgradeNamesFromPlayhq,
   normaliseCentralNames,
   type LoadRows,
@@ -692,6 +693,88 @@ describe("projectToCentral", () => {
     const s = await projectToCentral(projector, { season: SEASON, orgId: ORG_A });
     expect(s.considered).toBe(2); // MATCH + ABANDONED; the junior grade is excluded
     expect(s.skipped).toEqual([]);
+  });
+});
+
+describe("finals stage from PlayHQ's round list", () => {
+  // Its own grade and season, so the backfill counts above never see these matches.
+  const FINALS_GRADE = randomUUID();
+  const FINALS_SEASON = "Summer 2027/28";
+  const R1 = randomUUID();
+  const WEEK1 = randomUUID();
+  const WEEK2 = randomUUID();
+  const SEMI = randomUUID();
+  const REGULAR = randomUUID();
+  const round = (id: string, name: string, finals: boolean, position: number) =>
+    admin.query(
+      `insert into playhq.rounds (id, grade_id, name, short_name, is_finals_round, position, fetched_at)
+       values ($1, $2, $3, null, $4, $5, now())`,
+      [id, FINALS_GRADE, name, finals, position],
+    );
+  const match = (id: string, roundId: string, roundName: string) =>
+    admin.query(
+      `insert into playhq.matches (id, grade_id, status, match_type, round_id, round_name, start_at,
+          home_team_id, away_team_id, home_team_name, away_team_name, home_org_id, away_org_id, raw)
+       values ($1, $2, 'ABANDONED', 'One Day', $3, $4, '2028-03-04T01:30:00Z',
+          $5, $6, 'Club B A Grade', 'Club A A Grade', $7, $8, '{}')`,
+      [id, FINALS_GRADE, roundId, roundName, TEAM_B, TEAM_A, ORG_B, ORG_A],
+    );
+  const stored = async (id: string) =>
+    (
+      await admin.query(
+        `select round, is_finals_round, stage from central.matches where playhq_match_id = $1`,
+        [id],
+      )
+    ).rows[0];
+
+  beforeAll(async () => {
+    await admin.query(
+      `insert into playhq.grades (id, name, season_name, is_junior)
+       values ($1, 'A Grade Finals Test 2027/28', $2, false)`,
+      [FINALS_GRADE, FINALS_SEASON],
+    );
+    // The association has fixed its first finals week but not yet created the Grand Final.
+    await round(R1, "Round 1", false, 1);
+    await round(WEEK1, "Finals Week 1", true, 2);
+    await match(SEMI, WEEK1, "Finals Week 1");
+    // A regular round whose name happens to say "Final": PlayHQ's flag says otherwise.
+    await match(REGULAR, R1, "Cup Final Qualifier");
+  });
+
+  afterAll(async () => {
+    const ids = [SEMI, REGULAR];
+    await admin.query(`delete from central.matches where playhq_match_id = any($1::text[])`, [ids]);
+    await admin.query(`delete from playhq.matches where id = any($1::uuid[])`, [ids]);
+    await admin.query(`delete from playhq.rounds where grade_id = $1`, [FINALS_GRADE]);
+    await admin.query(`delete from playhq.grades where id = $1`, [FINALS_GRADE]);
+  });
+
+  it("projects the grade's last finals round as the Grand Final, from the flag", async () => {
+    const s = await projectToCentral(projector, { matchIds: [SEMI, REGULAR] });
+    expect(s.skipped).toEqual([]);
+    expect(await stored(SEMI)).toEqual({
+      round: "Finals Week 1",
+      is_finals_round: true,
+      stage: "Grand Final",
+    });
+    expect(await stored(REGULAR)).toMatchObject({ is_finals_round: false, stage: null });
+  });
+
+  it("moves the Grand Final once the association adds a later finals round", async () => {
+    await round(WEEK2, "Finals Week 2", true, 3);
+    expect(await restageCentralGrades(projector, [FINALS_GRADE])).toBe(1);
+    // An earlier finals round with a generic name gets no stage rather than a guessed one.
+    expect(await stored(SEMI)).toMatchObject({ is_finals_round: true, stage: null });
+    // Nothing left to change: a second run writes nothing.
+    expect(await restageCentralGrades(projector, [FINALS_GRADE])).toBe(0);
+  });
+
+  it("restaging writes nothing in a dry run or for grades without matches", async () => {
+    await admin.query(`update playhq.rounds set is_finals_round = false where id = $1`, [WEEK1]);
+    expect(await restageCentralGrades(projector, [FINALS_GRADE], { dryRun: true })).toBe(1);
+    expect(await stored(SEMI)).toMatchObject({ is_finals_round: true });
+    expect(await restageCentralGrades(projector, [randomUUID()])).toBe(0);
+    expect(await restageCentralGrades(projector, [])).toBe(0);
   });
 });
 

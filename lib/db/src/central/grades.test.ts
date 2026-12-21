@@ -8,8 +8,11 @@ import { describe, expect, it } from "vitest";
 import {
   appGradeFromCentral,
   classifyCentralGrade,
+  finalsStage,
   isSeniorAppGrade,
   isWomensGrade,
+  matchStage,
+  parseStage,
 } from "./grades";
 
 describe("classifyCentralGrade — WA Premier Cricket labels", () => {
@@ -203,5 +206,56 @@ describe("isWomensGrade — which senior shirt-number register a fixture feeds (
     for (const g of ["A Grade", "1st Grade", "Colts", "Over 40s", "", null, undefined]) {
       expect(isWomensGrade(g), String(g)).toBe(false);
     }
+  });
+});
+
+describe("finalsStage (PlayHQ's own finals flag)", () => {
+  it("falls back to the name guess when the round list isn't known", () => {
+    expect(finalsStage("Grand Final", null, false)).toBe("Grand Final");
+    expect(finalsStage("Final", null, false)).toBe("Grand Final");
+    expect(finalsStage("Round 3", null, false)).toBeNull();
+  });
+
+  it("calls the grade's last finals round the Grand Final, whatever its name", () => {
+    expect(finalsStage("Finals Week 2", true, true)).toBe("Grand Final");
+    expect(finalsStage("Round 16", true, true)).toBe("Grand Final");
+    expect(finalsStage("GF", true, true)).toBe("Grand Final");
+  });
+
+  it("lets a name that states the stage win, so a semi is never the decider", () => {
+    // The association hasn't created its Grand Final round yet: the semi is the last finals round.
+    expect(finalsStage("Semi Final", true, true)).toBe("Semi Final");
+    expect(finalsStage("Preliminary Final", true, false)).toBe("Preliminary Final");
+    expect(finalsStage("Grand Final", true, false)).toBe("Grand Final");
+  });
+
+  it("gives an earlier generic finals round no stage rather than a guess", () => {
+    expect(finalsStage("Finals Week 1", true, false)).toBeNull();
+    expect(finalsStage("Final", true, false)).toBeNull();
+  });
+
+  it("treats a round PlayHQ doesn't flag as finals as a regular round, whatever its name", () => {
+    expect(finalsStage("Round 9", false, false)).toBeNull();
+    expect(finalsStage("Cup Final Qualifier", false, false)).toBeNull();
+    expect(finalsStage("Grand Final", false, false)).toBeNull();
+    // A bare "Final" is only the Grand Final when PlayHQ says it's a finals round.
+    expect(finalsStage("Cup Final", false, false)).toBeNull();
+    expect(parseStage("Cup Final")).toBe("Grand Final");
+  });
+});
+
+describe("matchStage", () => {
+  it("uses the stored stage once the projector knew the round list", () => {
+    expect(matchStage({ round: "Finals Week 2", isFinalsRound: true, stage: "Grand Final" })).toBe(
+      "Grand Final",
+    );
+    expect(matchStage({ round: "Final", isFinalsRound: false, stage: null })).toBeNull();
+  });
+
+  it("keeps the name guess for history without a flag", () => {
+    expect(matchStage({ round: "Grand Final" })).toBe("Grand Final");
+    expect(matchStage({ round: "Semi Final", isFinalsRound: null, stage: null })).toBe(
+      "Semi Final",
+    );
   });
 });

@@ -1,5 +1,5 @@
 import type pg from "pg";
-import { classifyCentralGrade } from "../central/grades";
+import { classifyCentralGrade, finalsStage } from "../central/grades";
 import { matchOrgsToClubs } from "./club-names";
 import { detectFeats, type DetectedFeat, type FeatBall, type FeatFielding } from "./feats";
 import {
@@ -101,7 +101,46 @@ async function decisionsReadable(c: Queryable): Promise<boolean> {
   }
 }
 
-async function loadCandidates(c: Queryable, o: ProjectOptions): Promise<CandidateRow[]> {
+/**
+ * Whether PlayHQ's round lists (`playhq.rounds`, the finals flags) can be read, and whether
+ * central.matches has the columns they feed (`is_finals_round`, `stage`). Both come from SQL
+ * applied by hand (playhq-schema.sql, central-projector.sql), so a database without them
+ * projects exactly as before.
+ */
+async function finalsSupport(c: Queryable): Promise<{ rounds: boolean; columns: boolean }> {
+  try {
+    const { rows } = await c.query<{ rounds: boolean; columns: boolean }>(
+      `select case when to_regclass('playhq.rounds') is null then false
+                   else has_table_privilege(current_user, 'playhq.rounds', 'select') end as rounds,
+              (select count(*) = 2 from information_schema.columns
+                where table_schema = 'central' and table_name = 'matches'
+                  and column_name in ('is_finals_round', 'stage')) as columns`,
+    );
+    return { rounds: rows[0]?.rounds === true, columns: rows[0]?.columns === true };
+  } catch {
+    return { rounds: false, columns: false };
+  }
+}
+
+/**
+ * A PlayHQ match's round flags from `playhq.rounds` (alias `rf`, joined on `m.round_id`): the
+ * association's finals flag and whether the round is the grade's last finals round.
+ */
+const ROUND_FLAGS_JOIN = `left join lateral (
+    select r.is_finals_round,
+           coalesce(r.is_finals_round and r.position = (
+             select max(r2.position) from playhq.rounds r2
+              where r2.grade_id = r.grade_id and r2.is_finals_round
+           ), false) as is_last_finals_round
+      from playhq.rounds r
+     where r.id = m.round_id
+  ) rf on true`;
+
+async function loadCandidates(
+  c: Queryable,
+  o: ProjectOptions,
+  withRounds: boolean,
+): Promise<CandidateRow[]> {
   const decisions = await decisionsReadable(c);
   // Finished matches, plus any with a scorecard: the scraper fetches one only once a match has
   // started, so an unfinished match with a scorecard is in progress (a two-day game between its
@@ -132,6 +171,11 @@ async function loadCandidates(c: Queryable, o: ProjectOptions): Promise<Candidat
             m.home_team_name, m.away_team_name,
             m.home_org_id::text as home_org_id, m.away_org_id::text as away_org_id,
             m.home_score, m.away_score, m.grade_id::text as grade_id,
+            ${
+              withRounds
+                ? "rf.is_finals_round, rf.is_last_finals_round"
+                : "null::boolean as is_finals_round, null::boolean as is_last_finals_round"
+            },
             g.name as grade_name, g.season_name,
             ${
               decisions
@@ -142,6 +186,7 @@ async function loadCandidates(c: Queryable, o: ProjectOptions): Promise<Candidat
        join playhq.grades g on g.id = m.grade_id
        left join playhq.scorecards s on s.match_id = m.id
        left join central.grade_playhq_map gm on gm.grade_key = central.playhq_grade_key(g.name)
+       ${withRounds ? ROUND_FLAGS_JOIN : ""}
        ${
          decisions
            ? `left join lateral (
@@ -236,6 +281,9 @@ const MATCH_COLS = [
   "result_text",
 ] as const;
 
+/** Written too once central.matches has them (scripts/sql/central-projector.sql). */
+const STAGE_COLS = ["is_finals_round", "stage"] as const;
+
 /** Insert rows into a central child table with ids from the projector's line sequence. */
 async function insertLines(
   c: pg.PoolClient,
@@ -263,6 +311,7 @@ async function insertLines(
 async function writeMatch(
   c: pg.PoolClient,
   p: CentralProjection,
+  withStage: boolean,
 ): Promise<{
   matchId: number;
   created: boolean;
@@ -275,20 +324,23 @@ async function writeMatch(
     throw new ProjectionSkip(
       `ambiguous: ${existing.rows.length} central matches carry PlayHQ id ${p.match.playhq_match_id}`,
     );
-  const vals = MATCH_COLS.map((k) => p.match[k]);
+  const cols: readonly (keyof CentralProjection["match"])[] = withStage
+    ? [...MATCH_COLS, ...STAGE_COLS]
+    : MATCH_COLS;
+  const vals = cols.map((k) => p.match[k]);
   let matchId: number;
   let created = false;
   if (existing.rows[0]) {
     matchId = existing.rows[0].match_id;
     await c.query(
-      `update central.matches set ${MATCH_COLS.map((k, i) => `${k} = $${i + 2}`).join(", ")}
+      `update central.matches set ${cols.map((k, i) => `${k} = $${i + 2}`).join(", ")}
         where match_id = $1`,
       [matchId, ...vals],
     );
   } else {
     const r = await c.query<{ match_id: number }>(
-      `insert into central.matches (match_id, ${MATCH_COLS.join(", ")})
-       values (nextval('central.projected_match_id_seq'), ${MATCH_COLS.map((_, i) => `$${i + 1}`).join(", ")})
+      `insert into central.matches (match_id, ${cols.join(", ")})
+       values (nextval('central.projected_match_id_seq'), ${cols.map((_, i) => `$${i + 1}`).join(", ")})
        returning match_id`,
       vals,
     );
@@ -663,7 +715,8 @@ export async function projectToCentral(
   };
   if (opts.matchIds && opts.matchIds.length === 0) return summary;
 
-  const candidates = await loadCandidates(pool, opts);
+  const finals = await finalsSupport(pool);
+  const candidates = await loadCandidates(pool, opts, finals.rounds && finals.columns);
   summary.considered = candidates.length;
   if (!candidates.length) return summary;
   const orgToClub = await loadOrgToClub(pool);
@@ -711,7 +764,7 @@ export async function projectToCentral(
     const client = await pool.connect();
     try {
       await client.query("begin");
-      const { matchId, created } = await writeMatch(client, projection);
+      const { matchId, created } = await writeMatch(client, projection, finals.columns);
       // Feats (hat-tricks, five catches) from the match's balls and fielding (ADR-005).
       const lines = [...projection.batting, ...projection.bowling, ...projection.rosters];
       const nameOf = (pid: string | null) =>
@@ -760,4 +813,72 @@ export async function projectToCentral(
     }
   }
   return summary;
+}
+
+/** One central match's stored finals fields against what PlayHQ's round list says now. */
+export interface RestageRow {
+  match_id: number;
+  round: string | null;
+  is_finals_round: boolean | null;
+  stage: string | null;
+  /** From `playhq.rounds` now (null when the match's round isn't in the list). */
+  flag: boolean | null;
+  last: boolean | null;
+}
+
+/**
+ * Pure: the central matches whose finals flag or stage differ from what PlayHQ's round list
+ * gives now. A match whose round isn't in the list keeps what it has.
+ */
+export function planRestage(
+  rows: RestageRow[],
+): Array<{ matchId: number; isFinalsRound: boolean; stage: string | null }> {
+  const out: Array<{ matchId: number; isFinalsRound: boolean; stage: string | null }> = [];
+  for (const r of rows) {
+    if (r.flag == null) continue;
+    const stage = finalsStage(r.round, r.flag, r.last === true);
+    if (r.is_finals_round === r.flag && (r.stage ?? null) === stage) continue;
+    out.push({ matchId: r.match_id, isFinalsRound: r.flag, stage });
+  }
+  return out;
+}
+
+/**
+ * Re-derive the finals flag and stage of every central match in `gradeIds` (PlayHQ grade
+ * GUIDs) from their current round lists. Run after a sync loads round lists: an association
+ * often creates its Grand Final round only once the earlier finals are fixed, so a match
+ * projected before then is corrected here. `pool` must be the central_projector pool. Returns
+ * how many matches changed (0, writing nothing, on a database without the tables/columns).
+ */
+export async function restageCentralGrades(
+  pool: Queryable,
+  gradeIds: string[],
+  opts: { dryRun?: boolean } = {},
+): Promise<number> {
+  if (gradeIds.length === 0) return 0;
+  const finals = await finalsSupport(pool);
+  if (!finals.rounds || !finals.columns) return 0;
+  const { rows } = await pool.query<RestageRow>(
+    `select cm.match_id, cm.round, cm.is_finals_round, cm.stage,
+            rf.is_finals_round as flag, rf.is_last_finals_round as last
+       from central.matches cm
+       join playhq.matches m on m.id::text = cm.playhq_match_id
+       ${ROUND_FLAGS_JOIN}
+      where m.grade_id::text = any($1::text[])`,
+    [gradeIds],
+  );
+  const changes = planRestage(rows);
+  if (!changes.length || opts.dryRun) return changes.length;
+  await pool.query(
+    `update central.matches cm
+        set is_finals_round = x.flag, stage = x.stage
+       from unnest($1::int[], $2::boolean[], $3::text[]) as x(match_id, flag, stage)
+      where cm.match_id = x.match_id`,
+    [
+      changes.map((c) => c.matchId),
+      changes.map((c) => c.isFinalsRound),
+      changes.map((c) => c.stage),
+    ],
+  );
+  return changes.length;
 }

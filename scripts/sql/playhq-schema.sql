@@ -180,6 +180,21 @@ create table if not exists playhq.ladders (
   primary key (grade_id, ladder_name, team_id)
 );
 
+-- A grade's rounds as PlayHQ lists them (GET /scores/grades/{id}/rounds, weekly plan), in the
+-- association's order, with its own finals flag. The central projector reads it to set each
+-- match's finals stage: the grade's last finals round is the Grand Final
+-- (lib/db/src/central/grades.ts finalsStage). Rows are upserted, never deleted.
+create table if not exists playhq.rounds (
+  id               uuid primary key,      -- one round in one grade
+  grade_id         uuid not null,
+  name             text,
+  short_name       text,
+  is_finals_round  boolean,
+  position         integer not null,      -- 1-based place in PlayHQ's round list
+  fetched_at       timestamptz not null
+);
+create index if not exists playhq_rounds_grade_idx on playhq.rounds (grade_id);
+
 -- Full names: the batting / bowling / fielding grade reports expose "Surname, Firstname" for
 -- the same participant GUID the scorecards use. Coverage is a source-side limit (junior
 -- pathway grades never publish names) — a missing full_name is expected, not an error.

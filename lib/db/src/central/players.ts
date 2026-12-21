@@ -11,7 +11,7 @@ import {
 import type { PlayerGradeStat } from "../schema";
 import { cacheKey, withCentralCache } from "./cache";
 import { getClubMatchRows, seniorMatchRows, type CentralClubMatchRow } from "./club-matches";
-import { appGradeFromCentral, parseRound, parseSeasonStartYear, parseStage } from "./grades";
+import { appGradeFromCentral, matchRoundStage, parseSeasonStartYear } from "./grades";
 import { canonicalPidSql, groupByCanonicalPid, mergesCacheArg, type CentralMerges } from "./merges";
 import { isPrivateGroup, isPrivateRow, mergedPrivateKeepers } from "./privacy";
 import {
@@ -983,8 +983,7 @@ async function centralPlayerMatchLogImpl(
       matchId: m.matchId,
       grade,
       season,
-      round: parseRound(m.round),
-      stage: parseStage(m.round),
+      ...matchRoundStage(m),
       matchDate: m.matchDate,
       opponent: isHome ? m.awayTeam : m.homeTeam,
       venue: m.venue,

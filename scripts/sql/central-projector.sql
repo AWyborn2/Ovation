@@ -156,6 +156,15 @@ create table if not exists central.match_feats (
 alter table central.match_feats alter column id set default nextval('central.projected_line_id_seq');
 create index if not exists idx_central_match_feats_club_match on central.match_feats (club_id, match_id);
 
+-- ── Finals stage from PlayHQ's own finals flag ───────────────────────────────────────────────
+-- The projector sets these from playhq.rounds (run playhq-schema.sql first, so the grant below
+-- covers it): is_finals_round is the association's flag (null when the round list isn't known,
+-- e.g. builder-loaded history) and stage the finals stage it gives (the grade's last finals
+-- round is the Grand Final). Readers use lib/db/src/central/grades.ts matchStage. Drizzle:
+-- lib/db/src/central-schema/matches.ts.
+alter table central.matches add column if not exists is_finals_round boolean;
+alter table central.matches add column if not exists stage text;
+
 -- ── The role ─────────────────────────────────────────────────────────────────────────────────
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'central_projector') then
