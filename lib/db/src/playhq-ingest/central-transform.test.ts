@@ -88,6 +88,39 @@ const ctx = (orgToClub: Map<string, number>) => ({
 });
 
 describe("scorecardToCentral", () => {
+  const clubs = () =>
+    new Map([
+      ["org-a", 17],
+      ["org-b", 1],
+    ]);
+
+  it("leaves the finals flag and stage empty when PlayHQ's round list isn't known", () => {
+    const p = scorecardToCentral(row({ round_name: "Grand Final" }), null, ctx(clubs()));
+    expect(p.match).toMatchObject({ round: "Grand Final", is_finals_round: null, stage: null });
+  });
+
+  it("calls the grade's last finals round the Grand Final from PlayHQ's flag", () => {
+    const p = scorecardToCentral(
+      row({ round_name: "Finals Week 2", is_finals_round: true, is_last_finals_round: true }),
+      null,
+      ctx(clubs()),
+    );
+    expect(p.match).toMatchObject({
+      round: "Finals Week 2",
+      is_finals_round: true,
+      stage: "Grand Final",
+    });
+  });
+
+  it("gives a round PlayHQ doesn't flag as finals no stage", () => {
+    const p = scorecardToCentral(
+      row({ round_name: "Round 9", is_finals_round: false, is_last_finals_round: false }),
+      null,
+      ctx(clubs()),
+    );
+    expect(p.match).toMatchObject({ is_finals_round: false, stage: null });
+  });
+
   it("puts the lower central club at home and maps orgs case-insensitively", () => {
     const p = scorecardToCentral(
       row(),

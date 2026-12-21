@@ -202,6 +202,19 @@ describe("pickDeciderMatch", () => {
     ).toBe(1);
   });
 
+  it("finds a Grand Final from PlayHQ's finals flag, whatever the round is called", () => {
+    expect(
+      pickDeciderMatch(premier, 2, [
+        match({ round: "Round 16", isFinalsRound: true, stage: "Grand Final" }),
+        match({ matchId: 2, round: "Finals Week 1", isFinalsRound: true, stage: null }),
+      ]),
+    ).toBe(1);
+    // PlayHQ says it's a regular round: a "Final" in its name doesn't make it the decider.
+    expect(
+      pickDeciderMatch(premier, 2, [match({ round: "Final", isFinalsRound: false, stage: null })]),
+    ).toBeNull();
+  });
+
   it("returns null when ambiguous or absent", () => {
     expect(pickDeciderMatch(premier, 2, [match({}), match({ matchId: 2 })])).toBeNull();
     expect(pickDeciderMatch(premier, 2, [match({ awayClubId: 4 })])).toBeNull();

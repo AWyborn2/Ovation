@@ -1,4 +1,4 @@
-import { index, integer, text } from "drizzle-orm/pg-core";
+import { boolean, index, integer, text } from "drizzle-orm/pg-core";
 import { centralSchema } from "./_schema";
 
 /**
@@ -30,6 +30,17 @@ export const centralMatchesTable = centralSchema.table(
     tossWinnerClubId: integer("toss_winner_club_id"),
     winnerClubId: integer("winner_club_id"),
     resultText: text("result_text"),
+    /**
+     * PlayHQ's own finals flag for the match's round (`playhq.rounds`), set by the projector;
+     * null when the round list isn't known (builder-loaded history). Added by
+     * scripts/sql/central-projector.sql.
+     */
+    isFinalsRound: boolean("is_finals_round"),
+    /**
+     * Finals stage from that flag (the grade's last finals round is the Grand Final). Only
+     * meaningful when `isFinalsRound` is set: read it through `matchStage` (central/grades.ts).
+     */
+    stage: text("stage"),
   },
   (t) => ({
     // Live indexes on the central DB (migration central_perf_indexes_club_and_match,

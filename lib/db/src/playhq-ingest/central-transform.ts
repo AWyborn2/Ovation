@@ -24,6 +24,8 @@
  * No I/O here: the projector (central-project.ts) supplies the PlayHQ rows and crosswalks.
  */
 
+import { finalsStage } from "../central/grades";
+
 // ── Inputs ──────────────────────────────────────────────────────────────────────────────────
 
 /** The parts of a PlayHQ IncludeScorecard payload the projection reads. */
@@ -116,6 +118,10 @@ export interface PlayhqMatchRow {
   home_score: string | null;
   away_score: string | null;
   grade_id: string;
+  /** The round's PlayHQ finals flag (`playhq.rounds`); null/absent when the list isn't known. */
+  is_finals_round?: boolean | null;
+  /** True when the round is the grade's last finals round in PlayHQ's list. */
+  is_last_finals_round?: boolean | null;
 }
 
 export interface TransformContext {
@@ -153,6 +159,10 @@ export interface CentralMatchRow {
   toss_winner_club_id: number | null;
   winner_club_id: number | null;
   result_text: string | null;
+  /** PlayHQ's finals flag for the round; null when the round list isn't known. */
+  is_finals_round: boolean | null;
+  /** Finals stage from that flag (central/grades.ts finalsStage); null when the flag is unknown. */
+  stage: string | null;
 }
 
 export interface CentralBattingRow {
@@ -479,6 +489,11 @@ export function scorecardToCentral(
       raw?.matchSummary?.resultText ??
       m.result_text ??
       (centralStatus(raw?.status ?? m.status) === IN_PROGRESS ? "In progress" : null),
+    is_finals_round: m.is_finals_round ?? null,
+    stage:
+      m.is_finals_round == null
+        ? null
+        : finalsStage(m.round_name, m.is_finals_round, m.is_last_finals_round === true),
   };
 
   const out: CentralProjection = {

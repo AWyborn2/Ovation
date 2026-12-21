@@ -51,14 +51,24 @@ PlayHQ sync ──► central.matches (Grand Final, club won)
 - **Tail ownership:** Ash runs the new migration SQL in the Production SQL runner **before**
   republishing. Assistant sessions cannot reach production.
 
+## Built first: PlayHQ's finals flag (21/12/2026)
+
+Grand Finals are no longer guessed from the round name alone. The weekly sync already fetched
+each grade's round list with PlayHQ's `isFinalsRound` flag; it is now kept in `playhq.rounds`
+and the projector sets `central.matches.is_finals_round` and `stage` from it (the grade's last
+finals round is the Grand Final; a named semi never is). Each weekly sync re-derives the stage
+for the grades it refreshed, so a Grand Final round created late is picked up. Readers use
+`matchStage` (`lib/db/src/central/grades.ts`), which falls back to the name for history.
+
 ## Key decisions
 
 1. **A separate `premiership_suggestions` table, not a `status` column on `premierships`.**
    Eight server files read `premierships` (board, kiosk, player pages, honour display, social).
    A status column would mean filtering every one of them, and missing one would leak an
    unconfirmed title. A separate table leaves every public read untouched.
-2. **Suggest, never publish.** Round labels are free text and `parseStage` treats a bare "Final" as
-   a Grand Final, so a one-off cup final could be flagged. The admin is the check.
+2. **Suggest, never publish.** The Grand Final now comes from PlayHQ's own finals flag (see
+   "Built first" below), but a one-off cup can still have a finals round of its own, and history
+   without the flag still falls back to the round name. The admin is the check.
 3. **Only clear wins in v1.** A Grand Final the club won outright. Washouts, ties and "premiers on
    ladder position" are left to the admin to add by hand (central's result text varies too much).
 4. **Seniors only.** Grades that `appGradeFromCentral` does not map to a senior app grade are
@@ -92,9 +102,13 @@ decided_at`.
 
 - Central read `centralRecentGrandFinalWins(clubId, sinceDate)` next to `centralClubPremierships`
   in `lib/db/src/central/premiers.ts`, exported through `central-queries.ts` (all central reads go
-  through there). Returns the club's matches since `sinceDate` where `parseStage(round) ===
-"Grand Final"`, the match is finished and `winner_club_id = clubId`. (Check the exact finished
-  `status` value in `central.matches` during the build.)
+  through there). Returns the club's matches since `sinceDate` where `matchStage(m) ===
+"Grand Final"` (PlayHQ's finals flag, see "Built first"), the match is finished and
+  `winner_club_id = clubId`. Query on `is_finals_round = true or round ~* 'final'` so a Grand
+  Final PlayHQ calls "Round 16" is found. (Check the exact finished `status` value in
+  `central.matches` during the build.)
+- Because the restage step can move a Grand Final after projection, re-check a pending
+  suggestion's match is still a Grand Final before showing it, and drop it if not.
 - Pure `planPremiershipSuggestions(wins, existingPremierships, existingSuggestions)` in
   `artifacts/api-server/src/lib/premiership-suggestions.ts`. A win becomes a suggestion only when:
   - its grade maps to a senior app grade;
@@ -158,8 +172,11 @@ three use `requireAdmin` + `requireEntitlement("curation")` and are scoped to th
 
 ## Risks
 
-- **Wrong round labels.** A cup final labelled "Final" gets suggested. Mitigation: it's only a
-  prompt, and the card shows the competition name so the admin can judge.
+- **A finals round set up as an ordinary round in PlayHQ.** PlayHQ's flag is trusted, so it
+  isn't treated as a final. Mitigation: the admin can still add the premiership by hand.
+- **A semi played before the Grand Final round exists in PlayHQ.** Named semis are never the
+  Grand Final; a generically named one ("Finals Week 1") can be until the Grand Final round is
+  created, then the weekly sync's restage step corrects it.
 - **Wrong or missing winner in central data.** No winner means no suggestion. A wrong winner is
   caught by the admin.
 - **A club that already added the title by hand.** Caught by the same grade and year check, so it

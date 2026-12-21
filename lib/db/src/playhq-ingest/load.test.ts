@@ -113,6 +113,37 @@ function dump(): Dump {
         },
       },
       {
+        key: `rounds:${GRADE}`,
+        kind: "rounds",
+        id: GRADE,
+        meta: { gradeId: GRADE },
+        fetchedAt: at,
+        data: {
+          grade: { id: GRADE, name: "A Grade Wyllie Cup", currentRoundId: "r-1" },
+          rounds: [
+            {
+              id: "11111111-0000-4000-8000-000000000001",
+              name: "Round 1",
+              shortName: "R1",
+              isFinalsRound: false,
+            },
+            {
+              id: "11111111-0000-4000-8000-000000000002",
+              name: "Semi Final",
+              shortName: "SF",
+              isFinalsRound: true,
+            },
+            {
+              id: "11111111-0000-4000-8000-000000000003",
+              name: "Grand Final",
+              shortName: "GF",
+              isFinalsRound: true,
+            },
+            { name: "no id: skipped", isFinalsRound: true },
+          ],
+        },
+      },
+      {
         key: `ladder:${GRADE}`,
         kind: "ladder",
         id: GRADE,
@@ -383,6 +414,22 @@ describe("rowsFromDump", () => {
     expect(m.match_days).toBe(1);
   });
 
+  it("keeps each grade's rounds in PlayHQ's order with the finals flag", () => {
+    expect(rows.rounds).toEqual([
+      expect.objectContaining({
+        id: "11111111-0000-4000-8000-000000000001",
+        grade_id: GRADE,
+        name: "Round 1",
+        short_name: "R1",
+        is_finals_round: false,
+        position: 1,
+      }),
+      expect.objectContaining({ name: "Semi Final", is_finals_round: true, position: 2 }),
+      expect.objectContaining({ name: "Grand Final", is_finals_round: true, position: 3 }),
+    ]);
+    expect(rows.rounds[0]!.fetched_at).toBe("2026-09-22T05:15:40.000Z");
+  });
+
   it("pivots ladderData into columns", () => {
     expect(rows.ladders).toHaveLength(1);
     expect(rows.ladders[0]).toMatchObject({
@@ -591,6 +638,7 @@ describe("dropJuniorGrades", () => {
     fall_of_wickets: [],
     balls: [],
     match_lineups: [],
+    rounds: [],
     runs: [{ org_id: "org" }],
   });
   const CLUB = "4559f1b9-86d8-eb11-a7ad-2818780da0cc";
@@ -639,6 +687,10 @@ describe("dropJuniorGrades", () => {
     fall_of_wickets: [{ innings_id: "is" }, { innings_id: "ij" }],
     balls: [{ match_id: "ms" }, { match_id: "mj" }],
     match_lineups: [{ match_id: "ms" }, { match_id: "mj" }],
+    rounds: [
+      { id: "rs", grade_id: "gs" },
+      { id: "rj", grade_id: "gj" },
+    ],
   });
 
   it("drops a junior grade and everything hanging off it", () => {
@@ -655,6 +707,7 @@ describe("dropJuniorGrades", () => {
     expect(out.match_fielding).toEqual([]);
     expect(out.fall_of_wickets).toEqual([{ innings_id: "is" }]);
     expect(out.balls).toEqual([{ match_id: "ms" }]);
+    expect(out.rounds).toEqual([{ id: "rs", grade_id: "gs" }]);
     expect(out.runs).toEqual([{ org_id: "org" }]);
   });
 
