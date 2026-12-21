@@ -43,7 +43,11 @@ import {
 import type { CardSize } from "../share-card";
 import { SIZES } from "../share-card/types";
 import { distinctCompetitionLine } from "@workspace/scorecard/card-content";
-import { focusTransform, type PhotoFocus } from "@workspace/scorecard/photo-focus";
+import {
+  focusContainTransform,
+  focusTransform,
+  type PhotoFocus,
+} from "@workspace/scorecard/photo-focus";
 import { escapeHtml } from "./html-utils";
 import { logoPlateAttrs } from "./logo-plate-fit";
 import { FIT_ATTR, FIT_TEXT_ATTR, FIT_WORDS_ATTR, textFitAttrs } from "./layer-fit";
@@ -78,8 +82,24 @@ import type { MatchColours } from "@workspace/scorecard/match-palette";
 
 export type PhotoAdjust = { focalX: number; focalY: number; zoom: number };
 
-/** Where an admin moved a photo in its frame: focal point 0–1, zoom (`TemplatePhotoPosition`). */
-export type PhotoPosition = { focalX: number; focalY: number; zoom: number };
+/**
+ * Where an admin moved a photo in its frame: focal point 0–1, zoom, and how it
+ * fills the frame (`TemplatePhotoPosition`; `fit` absent → the layer's own).
+ */
+export type PhotoPosition = {
+  focalX: number;
+  focalY: number;
+  zoom: number;
+  fit?: PhotoFit;
+  /** The edge fade at this size, over the layer's `photoFade`. */
+  fade?: PhotoFade;
+};
+
+/** A photo's edge fade: percent of the frame each side fades in over (`PhotoFade` in the format). */
+export type PhotoFade = { top?: number; bottom?: number; left?: number; right?: number };
+
+/** How a photo fills its frame: `cover` crops to fill, `contain` shows it whole (`PHOTO_FITS`). */
+export type PhotoFit = "cover" | "contain";
 
 /** A free layer's box, in percent of the artboard; rotation in degrees. */
 export type LayerBox = { x: number; y: number; w: number; h: number; rotate?: number };
@@ -145,6 +165,14 @@ export type FreeLayer = {
    * inherited by another size; a size without one draws as before.
    */
   photoPosition?: Partial<Record<CardSize, PhotoPosition>>;
+  /**
+   * How the photo fills its frame (`kind: "photo"`): `contain` draws the whole
+   * photo over a blurred copy of itself (the premiership team photo band);
+   * absent or `cover` fills the frame, as every photo layer did before.
+   */
+  photoFit?: PhotoFit;
+  /** The photo's edge fade (`kind: "photo"`); absent → hard edges, as before. */
+  photoFade?: PhotoFade;
   style?: TemplateTextStyle;
   animation?: LayerAnimation;
   /** The sizes this layer is on; absent means every size (kind templates). */
@@ -759,14 +787,69 @@ export function positionPhoto(layer: FreeLayer, size: CardSize): PhotoAdjust | n
   return { focalX: pct(p.focalX), focalY: pct(p.focalY), zoom: num(p.zoom, 1) };
 }
 
+/**
+ * How a photo layer fills its frame at `size`: the admin's toggle for this size
+ * (its Photo position's `fit`), else the layer's own `photoFit`, else `cover`.
+ */
+export function photoFitAt(
+  layer: Pick<FreeLayer, "photoFit" | "photoPosition">,
+  size: CardSize,
+): PhotoFit {
+  const own = layer.photoPosition?.[size]?.fit;
+  if (own === "contain" || own === "cover") return own;
+  return layer.photoFit === "contain" ? "contain" : "cover";
+}
+
+/** The furthest an edge fade reaches, in percent of the frame (`PHOTO_FADE_MAX`). */
+const FADE_MAX = 40;
+const FADE_SIDES = ["top", "bottom", "left", "right"] as const;
+
+/**
+ * A photo layer's edge fade at `size`, each side clamped to 0–40: the admin's
+ * for this size (its Photo position's `fade`), else the layer's `photoFade`.
+ * Null when no side fades (hard edges, drawn exactly as before).
+ */
+export function photoFadeAt(
+  layer: Pick<FreeLayer, "photoFade" | "photoPosition">,
+  size: CardSize,
+): Required<PhotoFade> | null {
+  const raw = layer.photoPosition?.[size]?.fade ?? layer.photoFade;
+  if (!raw || typeof raw !== "object") return null;
+  const out = { top: 0, bottom: 0, left: 0, right: 0 };
+  for (const side of FADE_SIDES)
+    out[side] = Math.round(Math.max(0, Math.min(FADE_MAX, num(raw[side], 0))) * 100) / 100;
+  return FADE_SIDES.some((side) => out[side] > 0) ? out : null;
+}
+
+/**
+ * The CSS mask that fades a photo frame's edges to transparent: one gradient
+ * down and one across, intersected, so the page behind shows through and the
+ * colour follows whatever is there. Masks the whole frame (a contained photo
+ * and its blurred backfill together).
+ */
+export function photoFadeMaskCss(fade: Required<PhotoFade>): string {
+  const ramp = (dir: string, a: number, b: number) =>
+    `linear-gradient(${dir},transparent 0%,#000 ${a}%,#000 ${100 - b}%,transparent 100%)`;
+  const masks = `${ramp("to bottom", fade.top, fade.bottom)},${ramp("to right", fade.left, fade.right)}`;
+  return [
+    `-webkit-mask-image:${masks}`,
+    `mask-image:${masks}`,
+    "-webkit-mask-composite:source-in",
+    "mask-composite:intersect",
+    "-webkit-mask-repeat:no-repeat",
+    "mask-repeat:no-repeat",
+  ].join(";");
+}
+
 /** A photo's focus box as a layer's photo adjust for this frame; null without one. */
 function focusPhoto(
   focus: PhotoFocus | null | undefined,
   ctx: FreeLayerContext,
+  fit: PhotoFit = "cover",
 ): PhotoAdjust | null {
   const frame = ctx.framePx;
   if (!focus || !frame || !(frame.w > 0) || !(frame.h > 0)) return null;
-  const t = focusTransform(focus, frame.w / frame.h);
+  const t = (fit === "contain" ? focusContainTransform : focusTransform)(focus, frame.w / frame.h);
   const pct = (v: number) => Math.round(v * 1000) / 10;
   return { focalX: pct(t.focalX), focalY: pct(t.focalY), zoom: t.zoom };
 }
@@ -780,6 +863,7 @@ function renderPhoto(layer: FreeLayer, size: CardSize, ctx: FreeLayerContext): s
   const own = ctx.layerPhotos?.[photoLayerKey(layer)];
   const url = own?.url || ctx.photoUrl;
   if (!url) return null;
+  const fit = photoFitAt(layer, size);
   // A hand-set position wins (the admin's Photo position for this size, then
   // the card's sliders, which move the card's photo only, then the layer's
   // own, which only an edit sets: no bundled design positions its photo);
@@ -787,19 +871,33 @@ function renderPhoto(layer: FreeLayer, size: CardSize, ctx: FreeLayerContext): s
   const t = positionPhoto(layer, size) ??
     (own ? null : sliderPhoto(ctx.photoTransform)) ??
     resolveGeometry(layer.photo, undefined, size)?.value ??
-    focusPhoto(own ? own.focus : ctx.photoFocus, ctx) ?? {
+    focusPhoto(own ? own.focus : ctx.photoFocus, ctx, fit) ?? {
       focalX: 50,
       focalY: 50,
       zoom: 1,
     };
-  const radius = layer.style?.radius != null ? `;border-radius:${num(layer.style.radius)}px` : "";
+  const fade = photoFadeAt(layer, size);
+  const radius =
+    (layer.style?.radius != null ? `;border-radius:${num(layer.style.radius)}px` : "") +
+    (fade ? `;${photoFadeMaskCss(fade)}` : "");
   const fx = num(t.focalX, 50);
   const fy = num(t.focalY, 50);
   // Below 1× the photo shrinks inside its box, toward the focal point, so the
   // sliders place the smaller photo (left/top at 0%, centred at 50%).
   const zoom = Math.max(PHOTO_ZOOM_MIN, Math.min(PHOTO_ZOOM_MAX, num(t.zoom, 1)));
+  if (fit === "contain") {
+    // The whole photo (zoom 1), placed at the focal point, over a blurred,
+    // darkened copy of itself that fills whatever the photo's shape leaves of
+    // the frame: a landscape team photo in a band never loses a head.
+    const src = escapeHtml(url);
+    return `<div data-photo-fit="contain" style="position:relative;width:100%;height:100%;overflow:hidden${radius}"><img data-photo-backfill src="${src}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:blur(${CONTAIN_BACKFILL_BLUR}) brightness(${CONTAIN_BACKFILL_BRIGHTNESS});transform:scale(1.15)" /><img data-photo="fit" src="${src}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;object-position:${fx}% ${fy}%;transform:scale(${zoom});transform-origin:${fx}% ${fy}%" /></div>`;
+  }
   return `<div style="width:100%;height:100%;overflow:hidden${radius}"><img src="${escapeHtml(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;object-position:${fx}% ${fy}%;transform:scale(${zoom});transform-origin:${fx}% ${fy}%" /></div>`;
 }
+
+/** The blurred copy behind a contained photo: card-width blur, darkened. */
+const CONTAIN_BACKFILL_BLUR = "2.4cqw";
+const CONTAIN_BACKFILL_BRIGHTNESS = 0.5;
 
 /** The photo zoom range every control and renderer shares. */
 export const PHOTO_ZOOM_MIN = 0.5;

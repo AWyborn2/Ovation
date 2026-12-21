@@ -1176,6 +1176,9 @@ export function TemplateEditorV2<T extends EditorTemplate>({
     if (layer.kind !== "photo" || !editingDraft) return undefined;
     const size = format;
     const own = layer.photoPosition?.[size] ?? null;
+    // How the design draws the photo without the toggle (a premiership band fits it whole).
+    const defaultFit = layer.photoFit === "contain" ? "contain" : "cover";
+    const defaultFade = layer.photoFade;
     const shared =
       !!slidesMode &&
       !!slide &&
@@ -1187,6 +1190,8 @@ export function TemplateEditorV2<T extends EditorTemplate>({
       return {
         size,
         scope: "slide",
+        defaultFit,
+        defaultFade,
         value: slidePhotoPosition(full, key, layer.id, size) ?? own,
         onChange: (next, done) =>
           editFull(
@@ -1199,6 +1204,8 @@ export function TemplateEditorV2<T extends EditorTemplate>({
     return {
       size,
       scope: slide || draftMode?.wholeSlide ? "slide" : "card",
+      defaultFit,
+      defaultFade,
       value: own,
       onChange: (next, done) => {
         const patch = { photoPosition: withLayerPhotoPosition(layer, size, next) };

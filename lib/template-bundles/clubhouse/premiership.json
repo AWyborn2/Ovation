@@ -1,6 +1,6 @@
 {
   "name": "Clubhouse premiership",
-  "version": 3,
+  "version": 4,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -241,18 +241,6 @@
                 "w": 56,
                 "h": 84
               },
-              "portrait": {
-                "x": 38,
-                "y": 13.6,
-                "w": 62,
-                "h": 86.4
-              },
-              "story": {
-                "x": 38,
-                "y": 9.56,
-                "w": 62,
-                "h": 90.44
-              },
               "landscape": {
                 "x": 50,
                 "y": 0,
@@ -260,7 +248,72 @@
                 "h": 100
               }
             },
-            "sig": "photo:1a367n51xv5k6w"
+            "sig": "photo:1a367n51xv5k6w",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "id": "band-crest",
+            "kind": "image",
+            "name": "Crest (no team photo)",
+            "content": "{{clubLogo}}",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "photo": false
+            },
+            "style": {
+              "filter": [
+                {
+                  "preset": "grayscale",
+                  "amount": 1
+                },
+                {
+                  "preset": "brightness",
+                  "amount": 3
+                }
+              ],
+              "opacity": 0.12
+            },
+            "geometry": {
+              "portrait": {
+                "x": 32.78,
+                "y": 35.44,
+                "w": 34.44,
+                "h": 27.55
+              },
+              "story": {
+                "x": 32.78,
+                "y": 33.94,
+                "w": 34.44,
+                "h": 19.38
+              }
+            }
+          },
+          {
+            "id": "band-photo",
+            "kind": "photo",
+            "name": "Team photo band",
+            "sizes": ["portrait", "story"],
+            "photoFit": "contain",
+            "photoFade": {
+              "top": 12,
+              "bottom": 20,
+              "left": 12,
+              "right": 12
+            },
+            "geometry": {
+              "portrait": {
+                "x": 0,
+                "y": 27,
+                "w": 100,
+                "h": 44.44
+              },
+              "story": {
+                "x": 0,
+                "y": 28,
+                "w": 100,
+                "h": 31.25
+              }
+            }
           },
           {
             "id": "photo-fade",
@@ -276,18 +329,6 @@
                 "w": 56,
                 "h": 84
               },
-              "portrait": {
-                "x": 38,
-                "y": 13.6,
-                "w": 62,
-                "h": 86.4
-              },
-              "story": {
-                "x": 38,
-                "y": 9.56,
-                "w": 62,
-                "h": 90.44
-              },
               "landscape": {
                 "x": 50,
                 "y": 0,
@@ -295,7 +336,8 @@
                 "h": 100
               }
             },
-            "sig": "shape:10d5p2e1p4kmv7"
+            "sig": "shape:10d5p2e1p4kmv7",
+            "sizes": ["square", "landscape"]
           },
           {
             "id": "photo-fade-side",
@@ -311,18 +353,6 @@
                 "w": 56,
                 "h": 84
               },
-              "portrait": {
-                "x": 38,
-                "y": 13.6,
-                "w": 62,
-                "h": 86.4
-              },
-              "story": {
-                "x": 38,
-                "y": 9.56,
-                "w": 62,
-                "h": 90.44
-              },
               "landscape": {
                 "x": 50,
                 "y": 0,
@@ -330,7 +360,8 @@
                 "h": 100
               }
             },
-            "sig": "shape:1d4ncss1naocbl"
+            "sig": "shape:1d4ncss1naocbl",
+            "sizes": ["square", "landscape"]
           },
           {
             "kind": "image",
@@ -623,22 +654,70 @@
                 "y": 32.54,
                 "w": 44,
                 "h": 5.6
-              },
-              "portrait": {
-                "x": 6,
-                "y": 51.32,
-                "w": 50,
-                "h": 2.56
-              },
-              "story": {
-                "x": 6,
-                "y": 65.77,
-                "w": 50,
-                "h": 1.8
               }
             },
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "sig": "text:1enxnn21duvqy5"
+          },
+          {
+            "id": "eyebrow-1-pt",
+            "kind": "text",
+            "name": "Eyebrow",
+            "content": "{{competition}}",
+            "style": {
+              "fontFamily": "'Barlow Condensed','Arial Narrow',sans-serif",
+              "fontSize": 1.8,
+              "fontWeight": 600,
+              "letterSpacing": 0.22,
+              "uppercase": true,
+              "color": "var(--ck-pt,var(--gold,#F5B400))",
+              "align": "left"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 14.2,
+                "w": 88,
+                "h": 2.4
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "eyebrow-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
+          },
+          {
+            "id": "eyebrow-1-st",
+            "kind": "text",
+            "name": "Eyebrow",
+            "content": "{{competition}}",
+            "style": {
+              "fontFamily": "'Barlow Condensed','Arial Narrow',sans-serif",
+              "fontSize": 2.4,
+              "fontWeight": 600,
+              "letterSpacing": 0.22,
+              "uppercase": true,
+              "color": "var(--ck-pt,var(--gold,#F5B400))",
+              "align": "left"
+            },
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 13.6,
+                "w": 88,
+                "h": 2.2
+              }
+            },
+            "sizes": ["story"],
+            "link": "eyebrow-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
           },
           {
             "id": "eyebrow-2",
@@ -691,35 +770,56 @@
             "sig": "text:1e4ktea07bbgjb"
           },
           {
-            "id": "word-2",
+            "id": "word-2-pt",
             "kind": "text",
             "name": "Premiers",
             "content": "PREMIERS",
             "style": {
               "fontFamily": "'Alfa Slab One',Georgia,serif",
-              "fontSize": 14.06,
+              "fontSize": 11,
               "fontWeight": 400,
               "letterSpacing": -0.01,
               "uppercase": true,
               "color": "var(--ck-pt,var(--gold,#F5B400))",
-              "align": "left"
+              "align": "left",
+              "lineHeight": 0.9
             },
             "geometry": {
               "portrait": {
                 "x": 6,
-                "y": 54.68,
-                "w": 50,
-                "h": 14.62
-              },
-              "story": {
-                "x": 6,
-                "y": 68.13,
-                "w": 50,
-                "h": 10.28
+                "y": 16.8,
+                "w": 88,
+                "h": 9.4
               }
             },
-            "sizes": ["portrait", "story"],
-            "sig": "text:191aysa0jn9e2b"
+            "sizes": ["portrait"],
+            "link": "word-2"
+          },
+          {
+            "id": "word-2-st",
+            "kind": "text",
+            "name": "Premiers",
+            "content": "PREMIERS",
+            "style": {
+              "fontFamily": "'Alfa Slab One',Georgia,serif",
+              "fontSize": 15.5,
+              "fontWeight": 400,
+              "letterSpacing": -0.01,
+              "uppercase": true,
+              "color": "var(--ck-pt,var(--gold,#F5B400))",
+              "align": "left",
+              "lineHeight": 0.9
+            },
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 16.2,
+                "w": 88,
+                "h": 9.6
+              }
+            },
+            "sizes": ["story"],
+            "link": "word-2"
           },
           {
             "id": "word-3",
@@ -765,22 +865,70 @@
                 "y": 54.09,
                 "w": 44,
                 "h": 5.77
-              },
-              "portrait": {
-                "x": 6,
-                "y": 70.1,
-                "w": 50,
-                "h": 4.62
-              },
-              "story": {
-                "x": 6,
-                "y": 78.98,
-                "w": 50,
-                "h": 3.25
               }
             },
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "sig": "text:11g06ab1e9k23u"
+          },
+          {
+            "id": "season-1-pt",
+            "kind": "text",
+            "name": "Season and grade",
+            "content": "{{season}} {{grade}}",
+            "style": {
+              "fontFamily": "'Alfa Slab One',Georgia,serif",
+              "fontSize": 3.4,
+              "fontWeight": 400,
+              "uppercase": true,
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 72.84,
+                "w": 88,
+                "h": 3.4
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "season-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
+          },
+          {
+            "id": "season-1-st",
+            "kind": "text",
+            "name": "Season and grade",
+            "content": "{{season}} {{grade}}",
+            "style": {
+              "fontFamily": "'Alfa Slab One',Georgia,serif",
+              "fontSize": 5,
+              "fontWeight": 400,
+              "uppercase": true,
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1
+            },
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 61.45,
+                "w": 88,
+                "h": 3.4
+              }
+            },
+            "sizes": ["story"],
+            "link": "season-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
           },
           {
             "id": "season-2",
@@ -820,18 +968,6 @@
                 "w": 44,
                 "h": 12.4
               },
-              "portrait": {
-                "x": 6,
-                "y": 76.48,
-                "w": 50,
-                "h": 9.92
-              },
-              "story": {
-                "x": 6,
-                "y": 83.46,
-                "w": 50,
-                "h": 6.97
-              },
               "landscape": {
                 "x": 3.15,
                 "y": 60.86,
@@ -839,7 +975,44 @@
                 "h": 12.4
               }
             },
-            "sig": "shape:0whjrtm1hoy8ip"
+            "sig": "shape:0whjrtm1hoy8ip",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "id": "final-fill-pt",
+            "kind": "shape",
+            "name": "Grand final",
+            "style": {
+              "background": "#FFFFFF"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 77.03999999999999,
+                "w": 88,
+                "h": 9
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "final-fill"
+          },
+          {
+            "id": "final-fill-st",
+            "kind": "shape",
+            "name": "Grand final",
+            "style": {
+              "background": "#FFFFFF"
+            },
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 66.45,
+                "w": 88,
+                "h": 12
+              }
+            },
+            "sizes": ["story"],
+            "link": "final-fill"
           },
           {
             "id": "final-edge",
@@ -855,18 +1028,6 @@
                 "w": 1,
                 "h": 12.4
               },
-              "portrait": {
-                "x": 6,
-                "y": 76.48,
-                "w": 1,
-                "h": 9.92
-              },
-              "story": {
-                "x": 6,
-                "y": 83.46,
-                "w": 1,
-                "h": 6.97
-              },
               "landscape": {
                 "x": 3.15,
                 "y": 60.86,
@@ -874,7 +1035,44 @@
                 "h": 12.4
               }
             },
-            "sig": "shape:1oegfiu1dmk8ah"
+            "sig": "shape:1oegfiu1dmk8ah",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "id": "final-edge-pt",
+            "kind": "shape",
+            "name": "Grand final edge",
+            "style": {
+              "background": "var(--ck-p,var(--gold,#F5B400))"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 77.03999999999999,
+                "w": 1,
+                "h": 9
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "final-edge"
+          },
+          {
+            "id": "final-edge-st",
+            "kind": "shape",
+            "name": "Grand final edge",
+            "style": {
+              "background": "var(--ck-p,var(--gold,#F5B400))"
+            },
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 66.45,
+                "w": 1,
+                "h": 12
+              }
+            },
+            "sizes": ["story"],
+            "link": "final-edge"
           },
           {
             "id": "final-result-1",
@@ -895,22 +1093,70 @@
                 "y": 63.66,
                 "w": 39.8,
                 "h": 5
-              },
-              "portrait": {
-                "x": 8.6,
-                "y": 77.76,
-                "w": 45.8,
-                "h": 4
-              },
-              "story": {
-                "x": 8.6,
-                "y": 84.36,
-                "w": 45.8,
-                "h": 2.81
               }
             },
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "sig": "text:0025olg0n68bip"
+          },
+          {
+            "id": "final-result-1-pt",
+            "kind": "text",
+            "name": "Result",
+            "content": "{{result}}",
+            "style": {
+              "fontFamily": "'Barlow Condensed','Arial Narrow',sans-serif",
+              "fontSize": 3.2,
+              "fontWeight": 700,
+              "uppercase": true,
+              "color": "var(--ck-stage,#16206B)",
+              "align": "left",
+              "lineHeight": 1.05
+            },
+            "geometry": {
+              "portrait": {
+                "x": 8.6,
+                "y": 78.03999999999999,
+                "w": 83.8,
+                "h": 4.2
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "final-result-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
+          },
+          {
+            "id": "final-result-1-st",
+            "kind": "text",
+            "name": "Result",
+            "content": "{{result}}",
+            "style": {
+              "fontFamily": "'Barlow Condensed','Arial Narrow',sans-serif",
+              "fontSize": 4.2,
+              "fontWeight": 700,
+              "uppercase": true,
+              "color": "var(--ck-stage,#16206B)",
+              "align": "left",
+              "lineHeight": 1.05
+            },
+            "geometry": {
+              "story": {
+                "x": 8.6,
+                "y": 67.85000000000001,
+                "w": 83.8,
+                "h": 5.8
+              }
+            },
+            "sizes": ["story"],
+            "link": "final-result-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 2,
+              "ellipsis": true
+            }
           },
           {
             "id": "final-result-2",
@@ -955,22 +1201,68 @@
                 "y": 69.26,
                 "w": 39.8,
                 "h": 3.6
-              },
-              "portrait": {
-                "x": 8.6,
-                "y": 82.24,
-                "w": 45.8,
-                "h": 2.88
-              },
-              "story": {
-                "x": 8.6,
-                "y": 87.51,
-                "w": 45.8,
-                "h": 2.02
               }
             },
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "sig": "text:1jfojev0tv8lx0"
+          },
+          {
+            "id": "final-mom-1-pt",
+            "kind": "text",
+            "name": "Player of the final",
+            "content": "Player of the final · {{mom}}",
+            "style": {
+              "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
+              "fontSize": 2,
+              "fontWeight": 700,
+              "uppercase": false,
+              "color": "rgba(16,21,27,.66)",
+              "align": "left"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 8.6,
+                "y": 82.63999999999999,
+                "w": 83.8,
+                "h": 2.6
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "final-mom-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
+          },
+          {
+            "id": "final-mom-1-st",
+            "kind": "text",
+            "name": "Player of the final",
+            "content": "Player of the final · {{mom}}",
+            "style": {
+              "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
+              "fontSize": 2.6,
+              "fontWeight": 700,
+              "uppercase": false,
+              "color": "rgba(16,21,27,.66)",
+              "align": "left"
+            },
+            "geometry": {
+              "story": {
+                "x": 8.6,
+                "y": 74.65,
+                "w": 83.8,
+                "h": 2.6
+              }
+            },
+            "sizes": ["story"],
+            "link": "final-mom-1",
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            }
           },
           {
             "id": "final-mom-2",

@@ -1,0 +1,276 @@
+{
+  "bold-type/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 583.1875,
+        "y": 810,
+        "w": 496.796875,
+        "h": 540
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l3", "card-l38"]
+  },
+  "bold-type/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 402.609375,
+        "y": 864,
+        "w": 677.375,
+        "h": 1056
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l3", "card-l32"]
+  },
+  "broadcast-dark/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 410.390625,
+        "y": 0,
+        "w": 669.59375,
+        "h": 1350
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": [
+      "card-l12",
+      "card-l18",
+      "card-l21",
+      "card-l24",
+      "card-l27",
+      "card-l31",
+      "card-l34"
+    ]
+  },
+  "broadcast-dark/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 410.390625,
+        "y": 0,
+        "w": 669.59375,
+        "h": 1920
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l21", "card-l24", "card-l27", "card-l31", "card-l34"]
+  },
+  "club-kit/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 526.765625
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l56", "card-l58", "card-l62"]
+  },
+  "club-kit/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1096.703125
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l56", "card-l58", "card-l62"]
+  },
+  "gold-foil/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1350
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": [
+      "card-l11",
+      "card-l17",
+      "card-l20",
+      "card-l23",
+      "card-l27",
+      "card-l31",
+      "card-l34"
+    ]
+  },
+  "gold-foil/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1920
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l20", "card-l24", "card-l27", "card-l31", "card-l34"]
+  },
+  "neon-night/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1350
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": [
+      "card-l14",
+      "card-l20",
+      "card-l23",
+      "card-l26",
+      "card-l29",
+      "card-l35",
+      "card-l38"
+    ]
+  },
+  "neon-night/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1920
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l23", "card-l26", "card-l29", "card-l35", "card-l38"]
+  },
+  "sunset/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1350
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": [
+      "card-l10",
+      "card-l16",
+      "card-l22",
+      "card-l25",
+      "card-l28",
+      "card-l31",
+      "card-l35",
+      "card-l38"
+    ]
+  },
+  "sunset/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1920
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["card-l22", "card-l25", "card-l28", "card-l31", "card-l35", "card-l38"]
+  },
+  "clubhouse/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 410.390625,
+        "y": 183.59375,
+        "w": 669.59375,
+        "h": 1166.390625
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["eyebrow-1", "word-2", "season-1", "final-result-1", "final-mom-1"]
+  },
+  "clubhouse/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 410.390625,
+        "y": 183.546875,
+        "w": 669.59375,
+        "h": 1736.4375
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["eyebrow-1", "word-2", "season-1", "final-result-1", "final-mom-1"]
+  },
+  "broadcast-classic/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 410.390625,
+        "y": 0,
+        "w": 669.59375,
+        "h": 1350
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": [
+      "club-tagline-1",
+      "eyebrow-1",
+      "word-2",
+      "season-1",
+      "final-result-1",
+      "final-mom-1"
+    ]
+  },
+  "broadcast-classic/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 410.390625,
+        "y": 0,
+        "w": 669.59375,
+        "h": 1920
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["eyebrow-1", "word-2", "season-1", "final-result-1", "final-mom-1"]
+  },
+  "club-kit-classic/portrait": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 574.140625
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["club-name-1", "club-tagline-1", "chip", "chip-l3"]
+  },
+  "club-kit-classic/story": {
+    "photo": {
+      "fit": "cover",
+      "image": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 1104.953125
+      },
+      "wholeWidthShown": true
+    },
+    "crossings": ["club-name-1", "club-tagline-1", "chip", "chip-l3"]
+  }
+}

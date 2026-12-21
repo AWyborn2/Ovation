@@ -11,7 +11,7 @@ import type { SetDocument, TemplateLayerV2 } from "@workspace/scorecard/kind-tem
 import { TemplateEditorV2, type EditorTemplate } from "@/pages/admin-template-editor";
 import { previewSample } from "@/lib/kind-templates/samples";
 import { buildPackData } from "@/lib/pack-card-data";
-import type { FreeLayer } from "@/lib/pack-render";
+import type { FreeLayer, PhotoPosition } from "@/lib/pack-render";
 import { renderAt } from "@/test/render";
 import {
   newSlideLayout,
@@ -263,5 +263,90 @@ describe("a set slide's own Photo position in the editor's set", () => {
     expect(
       (saved.pages[0]!.layers[0] as { photoPosition?: unknown }).photoPosition,
     ).toBeUndefined();
+  });
+});
+
+describe("Fit whole photo / Fill band and Fade edges", () => {
+  const band = (value: PhotoPosition | null, onChange = vi.fn()) => {
+    renderAt(
+      <PhotoPositionSection
+        control={{
+          size: "portrait",
+          value,
+          onChange,
+          scope: "card",
+          defaultFit: "contain",
+          defaultFade: { top: 12, bottom: 12, left: 12, right: 12 },
+        }}
+      />,
+      "/",
+    );
+    return onChange;
+  };
+  const radio = (name: string) => screen.getByRole("radio", { name });
+
+  it("shows the band's own fit and fade until changed", () => {
+    band(null);
+    expect(radio("Fit whole photo").getAttribute("aria-checked")).toBe("true");
+    expect(radio("Fill band").getAttribute("aria-checked")).toBe("false");
+    expect(radio("Soft").getAttribute("aria-checked")).toBe("true");
+    for (const side of ["top", "bottom", "left", "right"])
+      expect(
+        screen.getByRole("button", { name: `Fade ${side} edge` }).getAttribute("aria-pressed"),
+      ).toBe("true");
+    expect(screen.getByText(/Zoom 1× shows the whole photo in the band/)).toBeTruthy();
+  });
+
+  it("Fill band saves a fill at this size; back to Fit whole photo with nothing moved clears it", () => {
+    const onChange = band(null);
+    fireEvent.click(radio("Fill band"));
+    expect(onChange).toHaveBeenLastCalledWith(
+      { focalX: 0.5, focalY: 0.5, zoom: 1, fit: "cover" },
+      true,
+    );
+    cleanup();
+    const again = band({ focalX: 0.5, focalY: 0.5, zoom: 1, fit: "cover" });
+    fireEvent.click(radio("Fit whole photo"));
+    expect(again).toHaveBeenLastCalledWith({ focalX: 0.5, focalY: 0.5, zoom: 1 }, true);
+  });
+
+  it("Fade None, Strong, a side at a time and the strength slider", () => {
+    const onChange = band({ focalX: 0.4, focalY: 0.5, zoom: 1.2 });
+    fireEvent.click(radio("None"));
+    expect(onChange).toHaveBeenLastCalledWith(
+      { focalX: 0.4, focalY: 0.5, zoom: 1.2, fade: {} },
+      true,
+    );
+    fireEvent.click(radio("Strong"));
+    expect(onChange).toHaveBeenLastCalledWith(
+      {
+        focalX: 0.4,
+        focalY: 0.5,
+        zoom: 1.2,
+        fade: { top: 24, bottom: 24, left: 24, right: 24 },
+      },
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Fade left edge" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      { focalX: 0.4, focalY: 0.5, zoom: 1.2, fade: { top: 12, bottom: 12, right: 12 } },
+      true,
+    );
+    fireEvent.change(slider("Photo fade strength"), { target: { value: "30" } });
+    expect(onChange).toHaveBeenLastCalledWith(
+      { focalX: 0.4, focalY: 0.5, zoom: 1.2, fade: { top: 30, bottom: 30, left: 30, right: 30 } },
+      false,
+    );
+  });
+
+  it("a filling photo frame says frame, not band", () => {
+    renderAt(
+      <PhotoPositionSection
+        control={{ size: "story", value: null, onChange: vi.fn(), scope: "card" }}
+      />,
+      "/",
+    );
+    expect(radio("Fill frame").getAttribute("aria-checked")).toBe("true");
+    expect(radio("None").getAttribute("aria-checked")).toBe("true");
   });
 });

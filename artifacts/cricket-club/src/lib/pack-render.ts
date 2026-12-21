@@ -69,6 +69,8 @@ export {
   slideAdjustments,
   withSlideAdjustments,
   photoFor,
+  photoFitAt,
+  photoFadeAt,
   resolveGeometry,
   type CardAdjustments,
   type FreeLayer,
@@ -76,5 +78,7 @@ export {
   type LayerAnimation,
   type LayerBox,
   type PhotoAdjust,
+  type PhotoFade,
+  type PhotoFit,
   type PhotoPosition,
 } from "./pack-render/adjustments";

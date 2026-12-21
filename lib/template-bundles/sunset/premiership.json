@@ -1,6 +1,6 @@
 {
   "name": "Sunset premiership",
-  "version": 3,
+  "version": 4,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -85,18 +85,6 @@
                 "w": 100,
                 "h": 100
               },
-              "portrait": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 100
-              },
-              "story": {
-                "x": 0,
-                "y": 0,
-                "w": 100,
-                "h": 100
-              },
               "landscape": {
                 "x": 0,
                 "y": 0,
@@ -104,7 +92,8 @@
                 "h": 100
               }
             },
-            "sig": "photo:1a367n51xv5k6w"
+            "sig": "photo:1a367n51xv5k6w",
+            "sizes": ["square", "landscape"]
           },
           {
             "kind": "shape",
@@ -155,6 +144,70 @@
               }
             },
             "sig": "shape:0d0zfva0f0hbqp"
+          },
+          {
+            "id": "band-crest",
+            "kind": "image",
+            "name": "Crest (no team photo)",
+            "content": "{{clubLogo}}",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "photo": false
+            },
+            "style": {
+              "filter": [
+                {
+                  "preset": "grayscale",
+                  "amount": 1
+                },
+                {
+                  "preset": "brightness",
+                  "amount": 3
+                }
+              ],
+              "opacity": 0.12
+            },
+            "geometry": {
+              "portrait": {
+                "x": 32.78,
+                "y": 22.24,
+                "w": 34.44,
+                "h": 27.55
+              },
+              "story": {
+                "x": 32.78,
+                "y": 16.54,
+                "w": 34.44,
+                "h": 19.38
+              }
+            }
+          },
+          {
+            "id": "band-photo",
+            "kind": "photo",
+            "name": "Team photo band",
+            "sizes": ["portrait", "story"],
+            "photoFit": "contain",
+            "photoFade": {
+              "top": 12,
+              "bottom": 20,
+              "left": 12,
+              "right": 12
+            },
+            "geometry": {
+              "portrait": {
+                "x": 0,
+                "y": 13.8,
+                "w": 100,
+                "h": 44.44
+              },
+              "story": {
+                "x": 0,
+                "y": 10.6,
+                "w": 100,
+                "h": 31.25
+              }
+            }
           },
           {
             "kind": "shape",
@@ -672,24 +725,40 @@
               "radius": 31.06,
               "backdropBlur": 18
             },
-            "id": "card-l19",
+            "id": "card-l19-pt",
             "link": "card-l18",
-            "sizes": ["portrait", "story"],
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
-                "x": 6.13,
-                "y": 45.05,
-                "w": 71.89,
-                "h": 43.73
-              },
-              "story": {
-                "x": 6.13,
-                "y": 61.36,
-                "w": 71.89,
-                "h": 30.75
+                "x": 6,
+                "y": 60,
+                "w": 88,
+                "h": 29.6
               }
+            }
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "#FFFFFF1F",
+              "border": {
+                "width": 0.09,
+                "color": "#FFFFFF4D"
+              },
+              "radius": 31.06,
+              "backdropBlur": 18
             },
-            "sig": "shape:028rgn50c7xajc"
+            "id": "card-l19-st",
+            "link": "card-l18",
+            "sizes": ["story"],
+            "geometry": {
+              "story": {
+                "x": 6,
+                "y": 44.6,
+                "w": 88,
+                "h": 40.6
+              }
+            }
           },
           {
             "kind": "shape",
@@ -753,7 +822,7 @@
             "style": {
               "color": "#E77FA4",
               "fontFamily": "'Kaushan Script',sans-serif",
-              "fontSize": 4.18,
+              "fontSize": 3.4,
               "fontWeight": 400,
               "align": "left",
               "lineHeight": 1,
@@ -766,24 +835,48 @@
                 }
               ]
             },
-            "id": "card-l22",
+            "id": "card-l22-pt",
             "link": "card-l21",
-            "sizes": ["portrait", "story"],
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 9.49,
-                "y": 45.46,
-                "w": 20.7,
-                "h": 4.89
-              },
+                "y": 61.4,
+                "w": 81,
+                "h": 3.6
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "content": "Champions!",
+            "style": {
+              "color": "#E77FA4",
+              "fontFamily": "'Kaushan Script',sans-serif",
+              "fontSize": 5.2,
+              "fontWeight": 400,
+              "align": "left",
+              "lineHeight": 1,
+              "textShadow": [
+                {
+                  "x": 0,
+                  "y": 0.26,
+                  "blur": 1.05,
+                  "color": "#00000059"
+                }
+              ]
+            },
+            "id": "card-l22-st",
+            "link": "card-l21",
+            "sizes": ["story"],
+            "geometry": {
               "story": {
                 "x": 9.49,
-                "y": 61.65,
-                "w": 20.7,
-                "h": 3.44
+                "y": 46.8,
+                "w": 81,
+                "h": 3.6
               }
-            },
-            "sig": "text:1ovob421ww4fyv"
+            }
           },
           {
             "kind": "text",
@@ -854,7 +947,7 @@
             "style": {
               "color": "#E77FA4",
               "fontFamily": "'IBM Plex Mono',monospace",
-              "fontSize": 1.7,
+              "fontSize": 1.6,
               "fontWeight": 600,
               "letterSpacing": 0.22,
               "uppercase": true,
@@ -862,28 +955,51 @@
               "lineHeight": 1.3
             },
             "fit": {
-              "minScale": 1,
-              "maxLines": 2,
+              "minScale": 0.6,
+              "maxLines": 1,
               "ellipsis": true
             },
-            "id": "card-l25",
+            "id": "card-l25-pt",
             "link": "card-l24",
-            "sizes": ["portrait", "story"],
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 9.49,
-                "y": 51.33,
-                "w": 65.27,
-                "h": 3.55
-              },
+                "y": 65.4,
+                "w": 81,
+                "h": 2.2
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "content": "{{grade}} · {{season}}",
+            "style": {
+              "color": "#E77FA4",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 2.4,
+              "fontWeight": 600,
+              "letterSpacing": 0.22,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.3
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-l25-st",
+            "link": "card-l24",
+            "sizes": ["story"],
+            "geometry": {
               "story": {
                 "x": 9.49,
-                "y": 65.78,
-                "w": 65.27,
-                "h": 2.49
+                "y": 51,
+                "w": 81,
+                "h": 2
               }
-            },
-            "sig": "text:1x6q9420nei0yp"
+            }
           },
           {
             "kind": "text",
@@ -955,7 +1071,7 @@
             "style": {
               "color": "#FFF4EA",
               "fontFamily": "'Anton',sans-serif",
-              "fontSize": 14.38,
+              "fontSize": 9.4,
               "fontWeight": 400,
               "uppercase": true,
               "align": "left",
@@ -969,24 +1085,49 @@
                 }
               ]
             },
-            "id": "card-l28",
+            "id": "card-l28-pt",
             "link": "card-l27",
-            "sizes": ["portrait", "story"],
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 9.49,
-                "y": 51.89,
-                "w": 53.04,
-                "h": 17.33
-              },
+                "y": 67.8,
+                "w": 81,
+                "h": 7.2
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "content": "PREMIERS",
+            "style": {
+              "color": "#FFF4EA",
+              "fontFamily": "'Anton',sans-serif",
+              "fontSize": 17,
+              "fontWeight": 400,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 0.86,
+              "textShadow": [
+                {
+                  "x": 0,
+                  "y": 0.26,
+                  "blur": 1.31,
+                  "color": "#00000059"
+                }
+              ]
+            },
+            "id": "card-l28-st",
+            "link": "card-l27",
+            "sizes": ["story"],
+            "geometry": {
               "story": {
                 "x": 9.49,
-                "y": 66.17,
-                "w": 53.04,
-                "h": 12.19
+                "y": 53.8,
+                "w": 81,
+                "h": 9.4
               }
-            },
-            "sig": "text:09ejpdr01f2uoi"
+            }
           },
           {
             "kind": "text",
@@ -1058,7 +1199,7 @@
             "style": {
               "color": "#FFF4EAC7",
               "fontFamily": "'Barlow Condensed',sans-serif",
-              "fontSize": 3.27,
+              "fontSize": 2.6,
               "fontWeight": 800,
               "letterSpacing": 0.02,
               "uppercase": true,
@@ -1066,28 +1207,51 @@
               "lineHeight": 1.1
             },
             "fit": {
-              "minScale": 1,
-              "maxLines": 2,
+              "minScale": 0.6,
+              "maxLines": 1,
               "ellipsis": true
             },
-            "id": "card-l31",
+            "id": "card-l31-pt",
             "link": "card-l30",
-            "sizes": ["portrait", "story"],
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 9.49,
-                "y": 66.14,
-                "w": 65.27,
-                "h": 5.99
-              },
+                "y": 75.4,
+                "w": 81,
+                "h": 2.8
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "content": "{{competition}}",
+            "style": {
+              "color": "#FFF4EAC7",
+              "fontFamily": "'Barlow Condensed',sans-serif",
+              "fontSize": 3.8,
+              "fontWeight": 800,
+              "letterSpacing": 0.02,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.1
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 2,
+              "ellipsis": true
+            },
+            "id": "card-l31-st",
+            "link": "card-l30",
+            "sizes": ["story"],
+            "geometry": {
               "story": {
                 "x": 9.49,
-                "y": 76.19,
-                "w": 65.27,
-                "h": 4.21
+                "y": 64,
+                "w": 81,
+                "h": 5.2
               }
-            },
-            "sig": "text:19siq3o145qwu7"
+            }
           },
           {
             "kind": "text",
@@ -1133,18 +1297,6 @@
                 "w": 8.9,
                 "h": 0.5
               },
-              "portrait": {
-                "x": 9.49,
-                "y": 73.82,
-                "w": 10.46,
-                "h": 0.47
-              },
-              "story": {
-                "x": 9.49,
-                "y": 81.59,
-                "w": 10.46,
-                "h": 0.33
-              },
               "landscape": {
                 "x": 5.02,
                 "y": 61.22,
@@ -1152,7 +1304,42 @@
                 "h": 0.5
               }
             },
-            "sig": "shape:09ysusg0sm0keb"
+            "sig": "shape:09ysusg0sm0keb",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)"
+            },
+            "id": "card-l33-pt",
+            "geometry": {
+              "portrait": {
+                "x": 9.49,
+                "y": 78.8,
+                "w": 10.46,
+                "h": 0.47
+              }
+            },
+            "sizes": ["portrait"],
+            "link": "card-l33"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)"
+            },
+            "id": "card-l33-st",
+            "geometry": {
+              "story": {
+                "x": 9.49,
+                "y": 70,
+                "w": 10.46,
+                "h": 0.33
+              }
+            },
+            "sizes": ["story"],
+            "link": "card-l33"
           },
           {
             "kind": "text",
@@ -1189,34 +1376,55 @@
             "style": {
               "color": "#FFF4EA",
               "fontFamily": "'IBM Plex Sans',sans-serif",
-              "fontSize": 2.48,
+              "fontSize": 2.4,
               "fontWeight": 700,
               "align": "left",
               "lineHeight": 1.3
             },
             "fit": {
-              "minScale": 1,
+              "minScale": 0.6,
               "maxLines": 2,
               "ellipsis": true
             },
-            "id": "card-l35",
+            "id": "card-l35-pt",
             "link": "card-l34",
-            "sizes": ["portrait", "story"],
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 9.49,
-                "y": 76.07,
-                "w": 52.38,
-                "h": 5.1
-              },
+                "y": 79.8,
+                "w": 81,
+                "h": 5.6
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "content": "{{result}}",
+            "style": {
+              "color": "#FFF4EA",
+              "fontFamily": "'IBM Plex Sans',sans-serif",
+              "fontSize": 3.4,
+              "fontWeight": 700,
+              "align": "left",
+              "lineHeight": 1.3
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 2,
+              "ellipsis": true
+            },
+            "id": "card-l35-st",
+            "link": "card-l34",
+            "sizes": ["story"],
+            "geometry": {
               "story": {
                 "x": 9.49,
-                "y": 83.17,
-                "w": 52.38,
-                "h": 3.59
+                "y": 71.4,
+                "w": 81,
+                "h": 6.6
               }
-            },
-            "sig": "text:0uzqv5a0an8b5d"
+            }
           },
           {
             "kind": "text",
@@ -1290,28 +1498,50 @@
               "lineHeight": 1.5
             },
             "fit": {
-              "minScale": 1,
-              "maxLines": 2,
+              "minScale": 0.6,
+              "maxLines": 1,
               "ellipsis": true
             },
-            "id": "card-l38",
+            "id": "card-l38-pt",
             "link": "card-l37",
-            "sizes": ["portrait", "story"],
+            "sizes": ["portrait"],
             "geometry": {
               "portrait": {
                 "x": 9.49,
-                "y": 82.56,
-                "w": 65.27,
-                "h": 3.36
-              },
+                "y": 85.8,
+                "w": 81,
+                "h": 2.4
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "content": "PLAYER OF THE MATCH · {{mom}}",
+            "style": {
+              "color": "#FFF4EAC7",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 2.2,
+              "fontWeight": 500,
+              "letterSpacing": 0.16,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-l38-st",
+            "link": "card-l37",
+            "sizes": ["story"],
+            "geometry": {
               "story": {
                 "x": 9.49,
-                "y": 87.74,
-                "w": 65.27,
-                "h": 2.36
+                "y": 79.6,
+                "w": 81,
+                "h": 2.6
               }
-            },
-            "sig": "text:1hgmb5100bopia"
+            }
           },
           {
             "kind": "text",
