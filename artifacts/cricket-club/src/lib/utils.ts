@@ -20,13 +20,15 @@ export function roundText(round: string | number | null | undefined): string | n
 /**
  * Human label for a match's identity within its season. A finals match has a
  * `stage` (e.g. "Grand Final") and no round; a regular match has a numeric
- * round. Returns null when neither is set.
+ * round. With neither, the round's own name from PlayHQ ("Finals Round 1"),
+ * else null.
  */
 export function matchLabel(
   round: number | null | undefined,
   stage: string | null | undefined,
+  roundName?: string | null,
 ): string | null {
   if (stage) return stage;
   if (round != null) return `Round ${round}`;
-  return null;
+  return roundName?.trim() || null;
 }

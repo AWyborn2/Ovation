@@ -145,7 +145,7 @@ export default function MatchDetail() {
   const oppName = match.opponent ?? "Opposition";
   const meta = [
     `${match.grade} · ${fmtSeason(match.season)}`,
-    !match.stage && matchLabel(match.round, match.stage),
+    !match.stage && matchLabel(match.round, match.stage, match.roundName),
     fmtDate(match.matchDate),
     match.venue,
   ].filter(Boolean);

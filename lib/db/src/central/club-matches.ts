@@ -153,6 +153,11 @@ export interface CentralMatchSummary {
   season: number;
   round: number | null;
   stage: string | null;
+  /**
+   * The round's own name as the source gives it ("Round 11", "Finals Round 1"): the label for a
+   * match with neither a round number nor a finals stage.
+   */
+  roundName: string | null;
   competition: string | null;
   matchDate: string | null;
   venue: string | null;
@@ -325,6 +330,7 @@ async function centralClubMatchesImpl(
       grade,
       season,
       ...matchRoundStage(m),
+      roundName: m.round,
       competition: m.grade,
       matchDate: m.matchDate,
       venue: m.venue,
@@ -828,6 +834,7 @@ async function centralMatchScorecardImpl(
     grade: grade ?? m.grade ?? "",
     season: season ?? 0,
     ...matchRoundStage(m),
+    roundName: m.round,
     competition: m.grade,
     matchDate: m.matchDate,
     venue: m.venue,

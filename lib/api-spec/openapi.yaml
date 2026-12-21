@@ -16451,6 +16451,11 @@ components:
             - $ref: "#/components/schemas/MatchStage"
             - type: "null"
           description: Finals stage of the match, or null for a regular round.
+        roundName:
+          type: ["string", "null"]
+          description: |
+            The round's own name from the source (PlayHQ), e.g. "Finals Round 1". The
+            label for a match with neither a numeric round nor a recognised finals stage.
         competition:
           type: ["string", "null"]
         matchDate:
@@ -16542,6 +16547,11 @@ components:
             - $ref: "#/components/schemas/MatchStage"
             - type: "null"
           description: Finals stage of the match, or null for a regular round.
+        roundName:
+          type: ["string", "null"]
+          description: |
+            The round's own name from the source (PlayHQ), e.g. "Finals Round 1". The
+            label for a match with neither a numeric round nor a recognised finals stage.
         competition:
           type: ["string", "null"]
         matchDate:

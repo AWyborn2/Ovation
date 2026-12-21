@@ -113,7 +113,12 @@ function LatestResults({ matches }: { matches: MatchSummary[] }) {
               href={`/matches/${m.id}`}
               badge={<GradeBadge grade={m.grade} size="md" />}
               title={`vs ${m.opponent ?? "Unknown"}`}
-              meta={[m.grade, matchLabel(m.round, m.stage), shortMatchDate(m.matchDate), m.venue]
+              meta={[
+                m.grade,
+                matchLabel(m.round, m.stage, m.roundName),
+                shortMatchDate(m.matchDate),
+                m.venue,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               ours={m.clubScore}
