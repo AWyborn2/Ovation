@@ -817,13 +817,25 @@ router.post(
       res.status(409).json({ error: "Could not create draft. Please retry." });
       return;
     }
+    // A senior single card opens with its photo picked, as an automatic draft's
+    // is (the club's rule for the grade and kind, then the automatic order: a
+    // premiership card takes the grade's Premiership, then Team or Celebrating,
+    // photo), unless the card carries its own photo. The pick stays automatic,
+    // so an admin's later choice replaces it and nothing replaces theirs (KTD6).
+    const photo =
+      carousel || junior || cardOwnPhoto(cardInput)
+        ? null
+        : await pickDraftPhoto(tenantId, await draftPickOptions(tenantId, row));
     // A single card's sourced photo layers pick their photos (a carousel has none). A
     // junior card's layers stay empty: only the junior pick above may show a child.
     const layerPhotos = carousel || junior ? null : await draftLayerPhotos(row);
-    if (layerPhotos) {
+    if (layerPhotos || photo) {
       const [withPhotos] = await db
         .update(socialDraftsTable)
-        .set({ layerPhotos })
+        .set({
+          ...(layerPhotos ? { layerPhotos } : {}),
+          ...(photo ? await photoColumns(tenantId, photo) : {}),
+        })
         .where(and(eq(socialDraftsTable.id, row.id), eq(socialDraftsTable.tenantId, tenantId)))
         .returning();
       res.status(201).json(await presentSized(withPhotos ?? row));
@@ -832,6 +844,17 @@ router.post(
     res.status(201).json(await presentSized(row));
   },
 );
+
+/** The card input fields a hand-made card's own photo is in (the Create form's photo field). */
+const CARD_INPUT_PHOTO_KEYS = ["photoUrl", "teamPhotoUrl", "squadPhotoUrl", "cardPhotoUrl"];
+
+/** Whether a hand-made card carries its own photo (the admin's choice), so none is picked. */
+function cardOwnPhoto(cardInput: Record<string, unknown>): boolean {
+  return CARD_INPUT_PHOTO_KEYS.some((k) => {
+    const v = cardInput[k];
+    return typeof v === "string" && v.trim() !== "";
+  });
+}
 
 function loadEditorTemplate(tenantId: number, id: number) {
   return db
