@@ -6,19 +6,27 @@
  * restyled or deleted, drawn with the draft's real card. The draft editor's
  * content panels (Cricket, Players, Photos, Uploads, Live stats, Brand) sit
  * beside the editor's own, and Download is in the top bar. Saving stores the
- * design on the draft; the library template never changes. "Make a carousel
- * set" turns the design into pages (stage 2), with the look's matching pages
- * to start from (D9).
+ * design on the draft. When a save changed the card's layout (not just its
+ * text, photo or sponsor settings), the editor then asks whether the kind's
+ * template should take the layout for future cards ("Just this card" is the
+ * default). "Make a carousel set" turns the design into pages (stage 2), with
+ * the look's matching pages to start from (D9).
  */
 import { TOP_BAR_BUTTON } from "@/components/studio-editor/editor-shell";
 import { useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { Layers, Monitor } from "lucide-react";
-import { updateSocialDraft, type SocialDraft } from "@workspace/api-client-react";
-import type { SetDocument } from "@workspace/scorecard/kind-templates";
+import {
+  getGetDraftLayoutForFutureQueryKey,
+  updateSocialDraft,
+  useGetDraftLayoutForFuture,
+  type SocialDraft,
+} from "@workspace/api-client-react";
+import { sameLayout, type SetDocument } from "@workspace/scorecard/kind-templates";
 import { StatusPill } from "@/components/admin-ui";
 import { useDraftContent } from "@/components/studio-editor/draft-panels";
 import { DraftSetDialog } from "@/components/studio-editor/draft-set-dialog";
+import { LayoutForFutureDialog } from "@/components/studio-editor/layout-for-future-dialog";
 import { DownloadMenu } from "@/components/studio-editor/export/download-menu";
 import { ChangePhotoButton, ChangePhotoPanel } from "@/components/studio-editor/change-photo";
 import { SendToReview } from "@/components/studio-editor/send-to-review";
@@ -75,6 +83,15 @@ export function DraftDesignEditor({
   const [setFrom, setSetFrom] = useState<Record<string, unknown> | null>(null);
   const viewport = useViewport();
   const { input, data, bundle, theme, refresh, panels, pageSettings } = useDraftContent(draft);
+  // Whether a layout change may update the kind's template (not a set, not a
+  // junior card whose template senior cards share), and what the prompt names.
+  const futureQ = useGetDraftLayoutForFuture(draft.id, {
+    query: { queryKey: getGetDraftLayoutForFutureQueryKey(draft.id) },
+  });
+  const future = futureQ.data?.eligible ? futureQ.data : null;
+  const [askFuture, setAskFuture] = useState(false);
+  // "Don't ask again for this card", for the rest of this editing session.
+  const [stopAsking, setStopAsking] = useState(false);
 
   // Where it opens (Stage 2): the link's size, else the size it was last
   // designed at, else a carousel's size, else Square for an older draft (as
@@ -133,11 +150,13 @@ export function DraftDesignEditor({
   const host: EditorHost<EditorTemplate> = {
     club: true,
     backHref: STUDIO,
-    save: async (baseVersion, document) => {
+    save: async (baseVersion, document, previous) => {
       await updateSocialDraft(draft.id, {
         adjustments: document as unknown as CardAdjustments,
       } as Parameters<typeof updateSocialDraft>[1]);
       refresh();
+      // Saved on the card first; then, only for a layout change, offer the template.
+      if (future && !stopAsking && !sameLayout(previous, document)) setAskFuture(true);
       return { ...template, version: baseVersion + 1, document };
     },
     reload: async () => {
@@ -243,6 +262,19 @@ export function DraftDesignEditor({
           newStudio ? ({ dirty }) => <SendToReview draftId={draft.id} dirty={dirty} /> : undefined
         }
       />
+      {future && (
+        <LayoutForFutureDialog
+          open={askFuture}
+          draftId={draft.id}
+          kindLabel={future.kindLabel}
+          clubName={bundle?.brand?.name ?? brand.name}
+          lookName={future.lookName}
+          onClose={({ stopAsking: stop }) => {
+            setAskFuture(false);
+            if (stop) setStopAsking(true);
+          }}
+        />
+      )}
       {setFrom && (
         <DraftSetDialog
           open

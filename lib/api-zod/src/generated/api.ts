@@ -11915,6 +11915,38 @@ export const SaveDraftAsTemplateBody = zod.object({
 
 
 /**
+ * Read only. A single card's layout can update the club's template for its kind. Sets and carousels keep their layout on the card. A junior card can only update a template that draws junior cards alone; a kind whose template senior cards share keeps a junior card's layout on the card.
+ * @summary Whether a card's layout can update its kind's template for future cards
+ */
+export const GetDraftLayoutForFutureParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetDraftLayoutForFutureResponse = zod.object({
+  "eligible": zod.boolean().describe('Whether the card\'s layout may update its kind\'s template.'),
+  "kind": zod.string(),
+  "kindLabel": zod.string().describe('The kind\'s readable name (\"Milestone\").'),
+  "lookName": zod.string().nullable().describe('The look of the library template the club\'s template came from, if any.'),
+  "reason": zod.string().nullable().describe('Why the option doesn\'t apply, when it doesn\'t.')
+})
+
+
+/**
+ * Copies the draft's saved layout (not its card data) into the club's default template for the kind, creating it from the library first if the club has none. The template counts as edited, so it stops following library updates. Cards already made, queued ones included, don't change.
+ * @summary Write a card's saved layout into the club's template for its kind
+ */
+export const SaveDraftLayoutForFutureParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const SaveDraftLayoutForFutureResponse = zod.object({
+  "templateId": zod.number(),
+  "kind": zod.string(),
+  "version": zod.number()
+})
+
+
+/**
  * @summary The club's saved Studio editor templates, newest first
  */
 export const ListEditorTemplatesResponseItem = zod.object({

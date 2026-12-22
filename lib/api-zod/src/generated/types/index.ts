@@ -319,6 +319,8 @@ export * from './directoryClub';
 export * from './dismissalType';
 export * from './displayBoard';
 export * from './displayBoardLayout';
+export * from './draftLayoutForFuture';
+export * from './draftLayoutSaved';
 export * from './draftPhotoPool';
 export * from './draftSetDesign';
 export * from './draftSetDesignLayout';
