@@ -84,7 +84,8 @@ import { backgroundDepth } from "@/components/studio-editor/element-insert";
 import { elementSaveContext } from "@/components/studio-editor/element-save";
 import { ElementPropsEditor } from "@/components/studio-editor/element-library";
 import { moveLayerNear } from "@/components/studio-editor/layers-drawer";
-import { FieldsPanel } from "@/components/studio-editor/fields-panel";
+import { FieldsPanel, type SponsorShowControl } from "@/components/studio-editor/fields-panel";
+import { SPONSOR_SHOW_KINDS } from "@workspace/scorecard/card-sponsors";
 import {
   isJuniorRule,
   juniorSafeAddedLayers,
@@ -220,6 +221,7 @@ import { actionForKey, isTypingTarget } from "@/components/studio-editor/shortcu
 import {
   BLANK_PACK_ID,
   packFieldValues,
+  photoAnchorOf,
   packNativeSize,
   resolveCardTokens,
   type FreeLayer,
@@ -1189,6 +1191,9 @@ export function TemplateEditorV2<T extends EditorTemplate>({
     // How the design draws the photo without the toggle (a premiership band fits it whole).
     const defaultFit = layer.photoFit === "contain" ? "contain" : "cover";
     const defaultFade = layer.photoFade;
+    // A design that sets its photo's fit (the premiership band) calls its frame a band.
+    const band = layer.photoFit !== undefined;
+    const defaultPosition = photoAnchorOf(layer) ?? undefined;
     const shared =
       !!slidesMode &&
       !!slide &&
@@ -1202,6 +1207,8 @@ export function TemplateEditorV2<T extends EditorTemplate>({
         scope: "slide",
         defaultFit,
         defaultFade,
+        band,
+        defaultPosition,
         value: slidePhotoPosition(full, key, layer.id, size) ?? own,
         onChange: (next, done) =>
           editFull(
@@ -1216,6 +1223,8 @@ export function TemplateEditorV2<T extends EditorTemplate>({
       scope: slide || draftMode?.wholeSlide ? "slide" : "card",
       defaultFit,
       defaultFade,
+      band,
+      defaultPosition,
       value: own,
       onChange: (next, done) => {
         const patch = { photoPosition: withLayerPhotoPosition(layer, size, next) };
@@ -1225,6 +1234,22 @@ export function TemplateEditorV2<T extends EditorTemplate>({
       },
     };
   };
+  // The "Season sponsor" Logo / Text switch (Fields panel): one premiership
+  // draft's choice, kept on its document (`sponsorShow`). Nothing saved is the
+  // logo, so a draft nobody switched draws exactly as before.
+  const sponsorShowControl: SponsorShowControl | undefined =
+    singleCard && SPONSOR_SHOW_KINDS.has(pageKind)
+      ? {
+          value: full.sponsorShow === "text" ? "text" : "logo",
+          hasLogo: !!shownData.sponsors?.[0]?.logoUrl,
+          onChange: (next) =>
+            editFull((d) => {
+              const { sponsorShow: _old, ...rest } = d;
+              void _old;
+              return next === "text" ? { ...rest, sponsorShow: "text" } : rest;
+            }, true),
+        }
+      : undefined;
   /** A whole-document edit; `done: false` is part of a drag, recorded as one change at its end. */
   const editFull = (fn: (d: EditorTemplateDoc) => EditorTemplateDoc, done: boolean) => {
     if (!done) {
@@ -2251,6 +2276,7 @@ export function TemplateEditorV2<T extends EditorTemplate>({
                   values={values}
                   textSelected={single?.kind === "text"}
                   photoRule={photoRule}
+                  sponsorShow={sponsorShowControl}
                   onInsert={(key) =>
                     single &&
                     edit(

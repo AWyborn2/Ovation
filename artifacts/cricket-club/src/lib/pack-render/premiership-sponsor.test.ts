@@ -5,7 +5,8 @@
  * footer draws that logo on its tile, as the other kinds do: the look's
  * `--accent-ink` plate drawn light and hugging the logo (`data-logo-plate`).
  * Without one it names the sponsor in text, as before. Square and Landscape
- * keep their own footers.
+ * keep their own footers. A draft can choose to name its sponsor even with a
+ * logo (the Fields panel's "Season sponsor" Logo / Text, `sponsorShow`).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -62,7 +63,12 @@ const doc = (look: string): CardAdjustments =>
   ).document;
 
 /** The premiership card with one sponsor, the presenting one, with or without a logo. */
-const render = (look: string, size: CardSize, logoUrl: string) =>
+const render = (
+  look: string,
+  size: CardSize,
+  logoUrl: string,
+  sponsorShow?: CardAdjustments["sponsorShow"],
+) =>
   renderPackCard(
     premiership,
     size,
@@ -76,7 +82,7 @@ const render = (look: string, size: CardSize, logoUrl: string) =>
       presentingSponsorName: NAME,
     } as Partial<PackCardData> as never,
     BLANK_PACK_ID,
-    doc(look),
+    sponsorShow ? { ...doc(look), sponsorShow } : doc(look),
   );
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -184,4 +190,79 @@ describe("Square and Landscape keep their own footers", () => {
         ])
           expect(ids).not.toContain(id);
       });
+});
+
+/** Whether the footer draws the sponsor's logo tile, and whether it names the sponsor. */
+function footerSponsor(html: string, size: CardSize) {
+  const layers = drawnLayers(html, size);
+  return {
+    logo: layers.some((l) => l.el.querySelector(`img[src="${LOGO}"]`)),
+    plate: layers.some((l) => l.id === "card-sponsor-plate"),
+    named: layers.filter((l) => /Sample Sports/i.test(l.el.textContent ?? "")).length,
+  };
+}
+
+describe("the Season sponsor switch (Logo / Text), every look", () => {
+  for (const look of LOOKS)
+    for (const size of SIZES) {
+      it(`${look} at ${size}: Logo, the default, draws the logo; Text names the sponsor`, () => {
+        // No choice saved: exactly the card as before the switch.
+        expect(render(look, size, LOGO, "logo")).toBe(render(look, size, LOGO));
+        expect(footerSponsor(render(look, size, LOGO), size)).toEqual({
+          logo: true,
+          plate: true,
+          named: 0,
+        });
+        expect(footerSponsor(render(look, size, LOGO, "text"), size)).toEqual({
+          logo: false,
+          plate: false,
+          named: 1,
+        });
+        // Text draws as a sponsor with no logo does.
+        expect(render(look, size, LOGO, "text")).toBe(render(look, size, ""));
+      });
+
+      it(`${look} at ${size}: with no logo uploaded, Logo shows the name`, () => {
+        expect(footerSponsor(render(look, size, "", "logo"), size)).toEqual({
+          logo: false,
+          plate: false,
+          named: 1,
+        });
+      });
+    }
+
+  it("leaves other kinds' sponsor logos alone", () => {
+    const html = (sponsorShow?: "text") =>
+      renderPackCard(
+        { kind: "milestone", playerName: "Sam Keeper", milestone: "100" } as never,
+        "portrait",
+        true,
+        tokens,
+        false,
+        {
+          brand: { name: "Sample CC" },
+          sponsors: [{ name: NAME, logoUrl: LOGO }],
+          presentingSponsorName: NAME,
+        } as Partial<PackCardData> as never,
+        BLANK_PACK_ID,
+        {
+          formatVersion: 2,
+          pages: {
+            card: {
+              layers: [
+                {
+                  id: "logo",
+                  kind: "image",
+                  content: "{{sponsor1}}",
+                  geometry: { portrait: { x: 0, y: 80, w: 20, h: 10 } },
+                },
+              ],
+            },
+          },
+          ...(sponsorShow ? { sponsorShow } : {}),
+        } as unknown as CardAdjustments,
+      );
+    expect(html()).toContain(LOGO);
+    expect(html("text")).toContain(LOGO);
+  });
 });

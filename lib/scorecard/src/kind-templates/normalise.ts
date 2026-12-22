@@ -142,7 +142,11 @@ const readKindLayers = (layers: unknown, kind: string): TemplateLayerV2[] => {
  * an empty one.
  */
 export function normaliseDocument(doc: unknown, kind: string): NormalisedDocument {
-  const sponsorLock = isObject(doc) && doc.sponsorLock === true ? { sponsorLock: true } : {};
+  const docFlags = {
+    ...(isObject(doc) && doc.sponsorLock === true ? { sponsorLock: true } : {}),
+    // A draft's season sponsor shown as its name (the Fields panel's Logo / Text).
+    ...(isObject(doc) && doc.sponsorShow === "text" ? { sponsorShow: "text" as const } : {}),
+  };
   if (isDocumentV2(doc)) {
     const pages: Partial<Record<PageKey, TemplatePage>> = {};
     for (const key of PAGE_KEYS) {
@@ -158,7 +162,7 @@ export function normaliseDocument(doc: unknown, kind: string): NormalisedDocumen
       pages,
       ...(isObject(doc.timeline) ? { timeline: { ...doc.timeline } } : {}),
       ...(Array.isArray(doc.palettes) ? { palettes: [...doc.palettes] } : {}),
-      ...sponsorLock,
+      ...docFlags,
       sourceFormat: 2,
     };
   }
@@ -166,7 +170,7 @@ export function normaliseDocument(doc: unknown, kind: string): NormalisedDocumen
   return {
     formatVersion: FORMAT_VERSION,
     pages: { [primaryPage(kind)]: { layers } },
-    ...sponsorLock,
+    ...docFlags,
     sourceFormat: 1,
   };
 }

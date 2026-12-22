@@ -1,8 +1,10 @@
 /**
- * The premiership team photo band (Portrait and Story, every look): a
- * landscape team photo drawn whole (`photoFit: "contain"`) across the card
- * over a blurred copy of itself, its edges faded into the page
- * (`photoFade`), and no text box over the middle 80% of the photo. Also the
+ * The premiership team photo band (Portrait and Story, every look): a team
+ * photo filling a full-width band (`photoFit: "cover"`), centred on its focus
+ * box, else a little above the middle (`photoAnchor` 40% down), its edges
+ * faded into the page (`photoFade`), and no text box over the middle 80% of
+ * the band. "Fit whole photo" (Edit → Photo) still draws the whole photo
+ * over a blurred copy of itself. Also the
  * photo layer's fit and fade on their own: Photo position (with the "Fit whole
  * photo / Fill band" toggle) on a band, per-side fades, and a photo layer
  * without either drawing exactly as before.
@@ -19,7 +21,7 @@ import {
 } from "@/lib/pack-render";
 import type { CardSize, ShareCardInput } from "@/lib/share-card";
 import type { CardAdjustments, FreeLayer } from "./adjustments";
-import { photoFadeAt, photoFadeMaskCss, photoFitAt } from "./adjustments";
+import { photoAnchorOf, photoFadeAt, photoFadeMaskCss, photoFitAt } from "./adjustments";
 
 const BUNDLES = path.resolve(__dirname, "../../../../../lib/template-bundles");
 const LOOKS = [
@@ -69,6 +71,22 @@ const render = (
 
 type Rect = { x: number; y: number; w: number; h: number };
 
+/** A look's design with the band's Photo position set at one size (Edit → Photo). */
+function withBandPosition(
+  adj: CardAdjustments,
+  size: CardSize,
+  position: NonNullable<FreeLayer["photoPosition"]>[CardSize],
+): CardAdjustments {
+  const json = JSON.parse(JSON.stringify(adj)) as {
+    pages: Record<string, { layers: FreeLayer[] }>;
+  };
+  for (const page of Object.values(json.pages))
+    for (const layer of page.layers)
+      if (layer.id === "band-photo")
+        layer.photoPosition = { ...(layer.photoPosition ?? {}), [size]: position };
+  return json as unknown as CardAdjustments;
+}
+
 /** The overlay's own layers (not group children), with their boxes in card pixels. */
 function drawnLayers(html: string, size: (typeof SIZES)[number]) {
   const host = document.createElement("div");
@@ -102,43 +120,157 @@ function containedPhoto(band: Rect): Rect {
 const crosses = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
+/** The share of a photo of `photoAspect` a filling (cover) frame of `frameAspect` shows on each axis. */
+function coverShare(photoAspect: number, frameAspect: number) {
+  return photoAspect > frameAspect
+    ? { vx: frameAspect / photoAspect, vy: 1 }
+    : { vx: 1, vy: photoAspect / frameAspect };
+}
+
+/** The part of the photo (fractions 0–1) a filling frame shows at a focal point (%) and zoom. */
+function visibleWindow(
+  photoAspect: number,
+  band: Rect,
+  focal: { x: number; y: number },
+  zoom: number,
+): Rect {
+  const { vx, vy } = coverShare(photoAspect, band.w / band.h);
+  const w = vx / zoom;
+  const h = vy / zoom;
+  return { x: (focal.x / 100) * (1 - w), y: (focal.y / 100) * (1 - h), w, h };
+}
+
+/** The filling photo's focal point (%) and zoom, read from its style. */
+function coverPlacement(img: HTMLImageElement) {
+  const [x, y] = img.style.objectPosition.split(" ").map((v) => parseFloat(v));
+  const zoom = parseFloat(/scale\(([\d.]+)\)/.exec(img.style.transform)?.[1] ?? "1");
+  return { focal: { x: x!, y: y! }, zoom };
+}
+
+/** Whether `inner` lies inside `outer` (fractions, with a little rounding room). */
+const inside = (inner: Rect, outer: Rect) =>
+  inner.x >= outer.x - 0.002 &&
+  inner.y >= outer.y - 0.002 &&
+  inner.x + inner.w <= outer.x + outer.w + 0.002 &&
+  inner.y + inner.h <= outer.y + outer.h + 0.002;
+
+/** The text layers crossing the middle 80% of `area`. */
+function textOver(layers: ReturnType<typeof drawnLayers>, area: Rect): string[] {
+  const middle: Rect = {
+    x: area.x + area.w * 0.1,
+    y: area.y + area.h * 0.1,
+    w: area.w * 0.8,
+    h: area.h * 0.8,
+  };
+  return layers
+    .filter((l) => !l.el.querySelector("img") && (l.el.textContent ?? "").trim() !== "")
+    .filter((l) => crosses(l.rect, middle))
+    .map((l) => l.id);
+}
+
+/** A squad's focus box on a 3:2 team photo: two rows across the middle. */
+const SQUAD_3X2 = { box: { x: 0.06, y: 0.2, w: 0.88, h: 0.6 }, width: 1500, height: 1000 };
+/** The same on a 4:3 photo: the squad fills more of the frame's height. */
+const SQUAD_4X3 = { box: { x: 0.05, y: 0.18, w: 0.9, h: 0.62 }, width: 1600, height: 1200 };
+
 describe("the premiership team photo band, every look", () => {
   for (const look of LOOKS)
-    for (const size of SIZES)
-      it(`${look} at ${size}: the whole 3:2 photo shows and no text crosses its middle 80%`, () => {
+    for (const size of SIZES) {
+      it(`${look} at ${size}: Fill band covers the band, with no text over its middle 80%`, () => {
         const layers = drawnLayers(render(doc(look), size), size);
         const band = layers.find((l) => l.id === "band-photo");
         expect(band, "the band is drawn").toBeTruthy();
-        // Drawn whole: contained at zoom 1, over a blurred copy of itself.
-        const inner = band!.el.querySelector<HTMLElement>("[data-photo-fit='contain']");
+        // Filled by default: one photo covering the band, no blurred backfill.
+        expect(band!.el.querySelector("[data-photo-fit='contain']")).toBeNull();
+        expect(band!.el.querySelector("img[data-photo-backfill]")).toBeNull();
+        const imgs = band!.el.querySelectorAll<HTMLImageElement>("img");
+        expect(imgs).toHaveLength(1);
+        expect(imgs[0]!.style.objectFit).toBe("cover");
+        expect(imgs[0]!.style.width).toBe("100%");
+        expect(imgs[0]!.style.height).toBe("100%");
+        // Nobody moved it and it has no focus box: a little above the middle.
+        expect(imgs[0]!.style.objectPosition).toBe("50% 40%");
+        // Faded into the page: a mask on the band.
+        expect(band!.el.innerHTML).toMatch(/mask-image:linear-gradient\(to bottom/);
+        // A band across the card (Gold Foil's sits inside its frame), on the card.
+        expect(band!.rect.w / PX[size].w).toBeGreaterThan(0.9);
+        expect(band!.rect.x).toBeGreaterThanOrEqual(0);
+        expect(band!.rect.x + band!.rect.w).toBeLessThanOrEqual(PX[size].w + 0.5);
+        expect(band!.rect.y).toBeGreaterThanOrEqual(0);
+        expect(band!.rect.y + band!.rect.h).toBeLessThanOrEqual(PX[size].h);
+        // No text box over the middle 80% of the band.
+        expect(textOver(layers, band!.rect)).toEqual([]);
+      });
+
+      for (const [name, focus] of [
+        ["3:2", SQUAD_3X2],
+        ["4:3", SQUAD_4X3],
+      ] as const)
+        it(`${look} at ${size}: a ${name} photo's focus box stays inside the filled band`, () => {
+          const layers = drawnLayers(
+            render(doc(look), size, { photoUrl: URL, photoFocus: focus }),
+            size,
+          );
+          const band = layers.find((l) => l.id === "band-photo")!;
+          const img = band.el.querySelector<HTMLImageElement>("img")!;
+          expect(img.style.objectFit).toBe("cover");
+          const { focal, zoom } = coverPlacement(img);
+          const seen = visibleWindow(focus.width / focus.height, band.rect, focal, zoom);
+          expect(inside(focus.box, seen), JSON.stringify({ seen, box: focus.box })).toBe(true);
+        });
+
+      it(`${look} at ${size}: Fit whole photo still shows the whole 3:2 photo`, () => {
+        const fitted = withBandPosition(doc(look), size, {
+          focalX: 0.5,
+          focalY: 0.5,
+          zoom: 1,
+          fit: "contain",
+        });
+        const layers = drawnLayers(render(fitted, size), size);
+        const band = layers.find((l) => l.id === "band-photo")!;
+        const inner = band.el.querySelector<HTMLElement>("[data-photo-fit='contain']");
         expect(inner).toBeTruthy();
         const fg = inner!.querySelector<HTMLImageElement>("img[data-photo='fit']")!;
         expect(fg.style.objectFit).toBe("contain");
         expect(fg.style.transform).toBe("scale(1)");
         expect(inner!.querySelector("img[data-photo-backfill]")).toBeTruthy();
-        // Faded into the page: a mask on the whole band (photo and backfill).
-        expect(inner!.getAttribute("style")).toMatch(/mask-image:linear-gradient\(to bottom/);
-        // The whole photo is on the card, edge to edge across its width.
-        const photo = containedPhoto(band!.rect);
+        const photo = containedPhoto(band.rect);
         expect(photo.x).toBeGreaterThanOrEqual(-0.5);
         expect(photo.x + photo.w).toBeLessThanOrEqual(PX[size].w + 0.5);
         expect(photo.y).toBeGreaterThanOrEqual(0);
         expect(photo.y + photo.h).toBeLessThanOrEqual(PX[size].h);
-        // It spans most of the card's width (a band, not a panel).
         expect(photo.w / PX[size].w).toBeGreaterThan(0.8);
-        // No text box over the middle 80% of the photo.
-        const middle: Rect = {
-          x: photo.x + photo.w * 0.1,
-          y: photo.y + photo.h * 0.1,
-          w: photo.w * 0.8,
-          h: photo.h * 0.8,
-        };
-        const over = layers
-          .filter((l) => !l.el.querySelector("img") && (l.el.textContent ?? "").trim() !== "")
-          .filter((l) => crosses(l.rect, middle))
-          .map((l) => l.id);
-        expect(over).toEqual([]);
+        expect(textOver(layers, photo)).toEqual([]);
       });
+    }
+});
+
+describe("the band's upward bias", () => {
+  it("a 4:3 photo with no focus box loses 40% of its cut off the top, 60% off the bottom", () => {
+    const layers = drawnLayers(render(doc("broadcast-dark"), "portrait"), "portrait");
+    const band = layers.find((l) => l.id === "band-photo")!;
+    const { focal, zoom } = coverPlacement(band.el.querySelector<HTMLImageElement>("img")!);
+    const seen = visibleWindow(4 / 3, band.rect, focal, zoom);
+    const cut = 1 - seen.h;
+    expect(cut).toBeGreaterThan(0.1);
+    expect(seen.y / cut).toBeCloseTo(0.4, 3);
+  });
+
+  it("a squad box taller than the band is cut the same way, keeping the heads", () => {
+    // A 4:3 photo whose squad fills nearly all its height.
+    const focus = { box: { x: 0.05, y: 0.05, w: 0.9, h: 0.9 }, width: 1600, height: 1200 };
+    const layers = drawnLayers(
+      render(doc("broadcast-dark"), "portrait", { photoUrl: URL, photoFocus: focus }),
+      "portrait",
+    );
+    const band = layers.find((l) => l.id === "band-photo")!;
+    const { focal, zoom } = coverPlacement(band.el.querySelector<HTMLImageElement>("img")!);
+    const seen = visibleWindow(4 / 3, band.rect, focal, zoom);
+    const lostTop = seen.y - focus.box.y;
+    const lostBottom = focus.box.y + focus.box.h - (seen.y + seen.h);
+    expect(lostTop).toBeGreaterThan(0);
+    expect(lostTop / (lostTop + lostBottom)).toBeCloseTo(0.4, 2);
+  });
 });
 
 describe("the band without a team photo", () => {
@@ -231,6 +363,44 @@ describe("Photo position on a band", () => {
       player,
     );
     expect(html).toContain("object-position:50% 50%;transform:scale(1)");
+  });
+});
+
+describe("a filling photo's anchor", () => {
+  const anchored = (over: Partial<FreeLayer> = {}) =>
+    bandLayer({ photoFit: "cover", photoAnchor: { focalX: 0.5, focalY: 0.4 }, ...over });
+
+  it("places a photo nobody moved at the anchor, with no focus box", () => {
+    expect(draw(anchored())).toContain("object-position:50% 40%;transform:scale(1)");
+  });
+
+  it("gives way to a hand-set position, and a fitted photo stays centred", () => {
+    expect(
+      draw(anchored({ photoPosition: { portrait: { focalX: 0.3, focalY: 0.7, zoom: 1 } } })),
+    ).toContain("object-position:30% 70%");
+    const fitted = draw(
+      anchored({
+        photoPosition: { portrait: { focalX: 0.5, focalY: 0.5, zoom: 1, fit: "contain" } },
+      }),
+    );
+    expect(fitted).toContain('data-photo-fit="contain"');
+    expect(fitted).toContain("object-position:50% 50%;transform:scale(1)");
+  });
+
+  it("centres a focus box that fits, the same as with no anchor", () => {
+    const focus = { box: { x: 0.3, y: 0.3, w: 0.3, h: 0.2 }, width: 1500, height: 1000 };
+    const at = (layer: FreeLayer) =>
+      render({ layers: [layer] }, "portrait", { photoUrl: URL, photoFocus: focus }, player);
+    const plain = bandLayer({ photoFit: "cover" });
+    expect(at(anchored())).toBe(at(plain));
+  });
+
+  it("photoAnchorOf clamps each axis and is null without one", () => {
+    expect(photoAnchorOf({})).toBeNull();
+    expect(photoAnchorOf({ photoAnchor: { focalX: 2, focalY: -1 } })).toEqual({
+      focalX: 1,
+      focalY: 0,
+    });
   });
 });
 

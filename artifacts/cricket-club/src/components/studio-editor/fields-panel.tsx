@@ -8,6 +8,7 @@ import {
   type PageKey,
   type TokenGroup,
   type RowsPick,
+  type SponsorShow,
 } from "@workspace/scorecard/kind-templates";
 import type { FreeLayer } from "@/lib/pack-render";
 import type { CardSize } from "@/lib/share-card";
@@ -21,6 +22,8 @@ import {
   templateFields,
 } from "./template-ops";
 import { PHOTO_RULE_NOTE, type PhotoRule } from "./junior-photos";
+import { optionBtn } from "./design-controls";
+import { cn } from "@/lib/utils";
 
 const row =
   "flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--ed-line)] bg-[var(--ed-card)] px-3 py-2 text-left text-sm hover:border-[var(--ed-accent)]";
@@ -104,6 +107,56 @@ function AddListChooser({
  * token; otherwise it is added as a new text box. Also the card photo, the
  * club crest and, for list cards, the list element.
  */
+/** The Fields panel's "Season sponsor" switch: how this draft shows its sponsor. */
+export type SponsorShowControl = {
+  /** The draft's choice; "logo" when none is saved. */
+  value: SponsorShow;
+  /** Whether the sponsor has a logo uploaded (without one the card shows the name). */
+  hasLogo: boolean;
+  onChange: (next: SponsorShow) => void;
+};
+
+/** The sponsor switch's note when there's no logo to show. */
+export const NO_SPONSOR_LOGO_NOTE = "No logo uploaded, showing name";
+
+/** Logo / Text for the card's season sponsor (a premiership card's footer). */
+function SponsorShowSwitch({ control }: { control: SponsorShowControl }) {
+  const { value, hasLogo, onChange } = control;
+  return (
+    <section aria-label="Season sponsor">
+      <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--ed-ink2)]">
+        Season sponsor
+      </h3>
+      <div role="radiogroup" aria-label="Show the season sponsor as" className="flex gap-1">
+        {(
+          [
+            ["logo", "Logo"],
+            ["text", "Text"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={value === key}
+            className={cn(optionBtn(value === key), "flex-1")}
+            onClick={() => value !== key && onChange(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-[var(--ed-ink2)]">
+        {!hasLogo && value === "logo"
+          ? NO_SPONSOR_LOGO_NOTE
+          : value === "logo"
+            ? "Shows the sponsor's logo on this card."
+            : "Shows the sponsor's name on this card."}
+      </p>
+    </section>
+  );
+}
+
 export function FieldsPanel({
   kind,
   page,
@@ -113,6 +166,7 @@ export function FieldsPanel({
   onInsert,
   onAdd,
   photoRule = "senior",
+  sponsorShow,
 }: {
   kind: string;
   /** The page on show; its own catalogue when it has one. */
@@ -126,6 +180,8 @@ export function FieldsPanel({
   onAdd: (layer: FreeLayer) => void;
   /** What the page on show may show as its photo (a junior card or set's rule). */
   photoRule?: PhotoRule;
+  /** The "Season sponsor" Logo / Text switch (a premiership draft); absent → none. */
+  sponsorShow?: SponsorShowControl;
 }) {
   const [query, setQuery] = useState("");
   // The performance list being set up before it's added (D4), if any.
@@ -142,6 +198,7 @@ export function FieldsPanel({
     : fields;
   return (
     <div className="flex flex-col gap-5">
+      {sponsorShow && <SponsorShowSwitch control={sponsorShow} />}
       <section>
         <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--ed-ink2)]">
           Fields

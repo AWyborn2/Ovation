@@ -34,7 +34,8 @@ import {
 } from "@workspace/scorecard/kind-templates";
 import type { FreeLayer, PhotoFade, PhotoFit, PhotoPosition } from "@/lib/pack-render";
 import { DEFAULT_PHOTO_TRANSFORM, type CardSize } from "@/lib/share-card";
-import { btn, Section } from "./design-controls";
+import { cn } from "@/lib/utils";
+import { btn, optionBtn, Section } from "./design-controls";
 import { SIZE_LABEL } from "./template-ops";
 
 /** What the Photo position section edits: one photo layer's position at one size. */
@@ -55,6 +56,17 @@ export type PhotoPositionControl = {
    * photo band) names its frame a band.
    */
   defaultFit?: PhotoFit;
+  /**
+   * The design names this photo's frame a band (it sets the photo's fit
+   * itself, as the premiership team photo band does): "Fill band" rather
+   * than "Fill frame". Absent → a band only when the design fits the photo whole.
+   */
+  band?: boolean;
+  /**
+   * Where the photo sits when nobody moved it (the layer's `photoAnchor`, as
+   * focal points 0–1), so the sliders start from what the card shows.
+   */
+  defaultPosition?: { focalX: number; focalY: number };
   /** The design's own edge fade (the layer's `photoFade`); absent → hard edges. */
   defaultFade?: PhotoFade;
 };
@@ -172,17 +184,26 @@ export function PhotoPositionSection({
   photoRef?: RefObject<HTMLElement | null>;
 }) {
   const { size, value, onChange, scope } = control;
-  const shown: PhotoPosition = value ?? DEFAULT_PHOTO_TRANSFORM;
   const sizeName = SIZE_LABEL[size];
+  // The fit the card draws now: this size's own toggle, else the design's.
+  // Both buttons read it, so the design's default shows picked before any
+  // choice is saved.
   const defaultFit = control.defaultFit ?? "cover";
   const fit: PhotoFit = value?.fit ?? defaultFit;
-  const frameName = defaultFit === "contain" ? "band" : "frame";
+  // A filling photo nobody moved sits where the design puts it.
+  const shown: PhotoPosition =
+    value ??
+    (fit === "cover" && control.defaultPosition
+      ? { ...DEFAULT_PHOTO_TRANSFORM, ...control.defaultPosition }
+      : DEFAULT_PHOTO_TRANSFORM);
+  const frameName = (control.band ?? defaultFit === "contain") ? "band" : "frame";
   const change = (key: "focalX" | "focalY" | "zoom", raw: string, done: boolean) =>
     onChange(cleanPosition({ ...shown, [key]: Number(raw) }), done);
   const setFit = (next: PhotoFit) => {
     if (next === fit) return;
     // Back to the design's own way with nothing else moved: no position at all.
-    const base = { ...shown };
+    // A photo nobody moved switches from the middle (a fitted photo has no anchor).
+    const base: PhotoPosition = { ...(value ?? DEFAULT_PHOTO_TRANSFORM) };
     delete base.fit;
     const moved = value !== null;
     if (next === defaultFit && !moved) return onChange(null, true);
@@ -240,7 +261,7 @@ export function PhotoPositionSection({
               type="button"
               role="radio"
               aria-checked={fit === key}
-              className={`${btn} flex-1 ${fit === key ? "border-[var(--ed-accent)] text-[var(--ed-accent)]" : ""}`}
+              className={cn(optionBtn(fit === key), "flex-1")}
               onClick={() => setFit(key)}
             >
               {label}
@@ -294,7 +315,7 @@ export function PhotoPositionSection({
                 type="button"
                 role="radio"
                 aria-checked={preset === key}
-                className={`${btn} flex-1 ${preset === key ? "border-[var(--ed-accent)] text-[var(--ed-accent)]" : ""}`}
+                className={cn(optionBtn(preset === key), "flex-1")}
                 onClick={() => pickPreset(key)}
               >
                 {label}
@@ -308,7 +329,7 @@ export function PhotoPositionSection({
                 type="button"
                 aria-pressed={(fade[side] ?? 0) > 0}
                 aria-label={`Fade ${SIDE_LABEL[side].toLowerCase()} edge`}
-                className={`${btn} flex-1 ${(fade[side] ?? 0) > 0 ? "border-[var(--ed-accent)] text-[var(--ed-accent)]" : ""}`}
+                className={cn(optionBtn((fade[side] ?? 0) > 0), "flex-1")}
                 onClick={() => toggleSide(side)}
               >
                 {SIDE_LABEL[side]}

@@ -167,3 +167,36 @@ describe("focusContainTransform (a photo drawn whole)", () => {
     expect(focusContainTransform(team({ x: 0.5, y: 0.5, w: 0.02, h: 0.02 }), 1.5).zoom).toBe(2.5);
   });
 });
+
+describe("focusTransform with an anchor (a filling band's `photoAnchor`)", () => {
+  const photo = (box: { x: number; y: number; w: number; h: number }) => ({
+    box,
+    width: 1600,
+    height: 1200,
+  });
+  const UP = { focalX: 0.5, focalY: 0.4 };
+
+  it("changes nothing for a box that fits the frame, or with no anchor", () => {
+    const fits = photo({ x: 0.3, y: 0.3, w: 0.3, h: 0.2 });
+    expect(focusTransform(fits, 1.8, UP)).toEqual(focusTransform(fits, 1.8));
+    const tall = photo({ x: 0.05, y: 0.05, w: 0.9, h: 0.9 });
+    expect(focusTransform(tall, 1.8, { focalX: 0.5, focalY: 0.5 })).toEqual(
+      focusTransform(tall, 1.8),
+    );
+  });
+
+  it("cuts a box taller than the frame 40% off the top, 60% off the bottom", () => {
+    const box = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
+    const t = focusTransform(photo(box), 1.8, UP);
+    expect(t.zoom).toBe(1);
+    // A 4:3 photo in a 1.8 frame shows 4/3 ÷ 1.8 of its height.
+    const vy = 4 / 3 / 1.8;
+    const top = t.focalY * (1 - vy);
+    const lostTop = top - box.y;
+    const lostBottom = box.y + box.h - (top + vy);
+    expect(lostTop / (lostTop + lostBottom)).toBeCloseTo(0.4, 2);
+    // Centred, the cut is even.
+    const even = focusTransform(photo(box), 1.8);
+    expect(even.focalY).toBeGreaterThan(t.focalY);
+  });
+});

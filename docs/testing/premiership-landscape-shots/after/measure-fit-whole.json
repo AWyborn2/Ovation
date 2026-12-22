@@ -1,0 +1,272 @@
+{
+  "bold-type/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 364.5,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "bold-type/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 533.75,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "broadcast-dark/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 364.5,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "broadcast-dark/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 533.75,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "club-kit/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 364.5,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "club-kit/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 480,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "gold-foil/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.0390625,
+        "y": 364.5,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "gold-foil/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 89.9921875,
+        "y": 533.75,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "neon-night/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 364.5,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "neon-night/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 533.75,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "sunset/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 186.296875,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "sunset/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 203.515625,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "clubhouse/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 364.5,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "clubhouse/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 537.59375,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "broadcast-classic/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 405,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "broadcast-classic/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 549.109375,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "club-kit-classic/portrait": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90.046875,
+        "y": 364.5,
+        "w": 899.90625,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  },
+  "club-kit-classic/story": {
+    "photo": {
+      "fit": "contain",
+      "frame": {
+        "x": 90,
+        "y": 537.59375,
+        "w": 900,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": true,
+      "crop": null
+    },
+    "crossings": []
+  }
+}

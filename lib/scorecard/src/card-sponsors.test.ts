@@ -4,6 +4,8 @@ import {
   gradeMatchKey,
   maxSponsorLogos,
   sponsorsForCard,
+  sponsorShowsName,
+  SPONSOR_SHOW_KINDS,
   type CardSponsorContext,
   type SponsorLike,
 } from "./card-sponsors";
@@ -151,5 +153,17 @@ describe("cardSponsors: the player's own sponsors", () => {
     expect(cardSponsors(LIST, { kind: "century", playerId: 7 }).playerSponsors).toEqual([]);
     expect(cardSponsors(LIST, { kind: "matchSummary", playerId: 42 }).playerSponsors).toEqual([]);
     expect(cardSponsors(LIST, { kind: "announcement" }).playerSponsors).toEqual([]);
+  });
+});
+
+describe("sponsorShowsName (Season sponsor: Logo / Text)", () => {
+  it("is the premiership card set to Text only", () => {
+    expect(sponsorShowsName("premiership", "text")).toBe(true);
+    expect(sponsorShowsName("premiership", "logo")).toBe(false);
+    expect(sponsorShowsName("premiership", undefined)).toBe(false);
+    // A match result and a team list have no name line to show instead.
+    expect(sponsorShowsName("matchSummary", "text")).toBe(false);
+    expect(sponsorShowsName("teamList", "text")).toBe(false);
+    expect([...SPONSOR_SHOW_KINDS]).toEqual(["premiership"]);
   });
 });

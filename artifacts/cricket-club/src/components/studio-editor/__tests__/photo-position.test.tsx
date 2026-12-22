@@ -353,3 +353,89 @@ describe("Fit whole photo / Fill band and Fade edges", () => {
     expect(radio("None").getAttribute("aria-checked")).toBe("true");
   });
 });
+
+describe("a band that fills by default (the premiership band)", () => {
+  const fillBand = (value: PhotoPosition | null, onChange = vi.fn()) => {
+    renderAt(
+      <PhotoPositionSection
+        control={{
+          size: "portrait",
+          value,
+          onChange,
+          scope: "card",
+          defaultFit: "cover",
+          band: true,
+          defaultPosition: { focalX: 0.5, focalY: 0.4 },
+          defaultFade: { top: 12, bottom: 12, left: 12, right: 12 },
+        }}
+      />,
+      "/",
+    );
+    return onChange;
+  };
+  const radio = (name: string) => screen.getByRole("radio", { name });
+  /** Drawn picked: the accent's border and text, and none of the plain button's own. */
+  const looksPicked = (el: HTMLElement) => {
+    const cls = el.className.split(/\s+/);
+    return (
+      cls.includes("border-[var(--ed-accent)]") &&
+      cls.includes("text-[var(--ed-accent)]") &&
+      !cls.includes("border-[var(--ed-line)]") &&
+      !cls.includes("text-[var(--ed-ink)]")
+    );
+  };
+
+  it("shows Fill band picked, and drawn picked, before anything is saved", () => {
+    fillBand(null);
+    expect(radio("Fill band").getAttribute("aria-checked")).toBe("true");
+    expect(radio("Fit whole photo").getAttribute("aria-checked")).toBe("false");
+    expect(looksPicked(radio("Fill band"))).toBe(true);
+    expect(looksPicked(radio("Fit whole photo"))).toBe(false);
+    // The Fade preset the design has is drawn picked too.
+    expect(looksPicked(radio("Soft"))).toBe(true);
+    expect(looksPicked(radio("None"))).toBe(false);
+    // The sliders start where the card draws the photo: a little above the middle.
+    expect(slider("Photo up–down").value).toBe("0.4");
+  });
+
+  it("Fit whole photo saves a fit from the middle; back to Fill band clears it", () => {
+    const onChange = fillBand(null);
+    fireEvent.click(radio("Fit whole photo"));
+    expect(onChange).toHaveBeenLastCalledWith(
+      { focalX: 0.5, focalY: 0.5, zoom: 1, fit: "contain" },
+      true,
+    );
+    cleanup();
+    const again = fillBand({ focalX: 0.5, focalY: 0.5, zoom: 1, fit: "contain" });
+    expect(radio("Fit whole photo").getAttribute("aria-checked")).toBe("true");
+    expect(looksPicked(radio("Fit whole photo"))).toBe(true);
+    fireEvent.click(radio("Fill band"));
+    expect(again).toHaveBeenLastCalledWith({ focalX: 0.5, focalY: 0.5, zoom: 1 }, true);
+  });
+
+  it("a saved position without its own fit keeps the band's Fill", () => {
+    fillBand({ focalX: 0.3, focalY: 0.6, zoom: 1.2 });
+    expect(radio("Fill band").getAttribute("aria-checked")).toBe("true");
+    expect(slider("Photo up–down").value).toBe("0.6");
+  });
+});
+
+describe("the premiership band in the draft editor", () => {
+  it("opens Edit → Photo with Fill band picked", async () => {
+    const band: FreeLayer = {
+      ...PHOTO,
+      photoFit: "cover",
+      photoAnchor: { focalX: 0.5, focalY: 0.4 },
+      photoFade: { top: 12, bottom: 12, left: 12, right: 12 },
+    };
+    openEditor({ formatVersion: 2, pages: { card: { layers: [band] } } }, () => undefined);
+    await selectPhoto();
+    const fill = screen.getByRole("radio", { name: "Fill band" });
+    expect(fill.getAttribute("aria-checked")).toBe("true");
+    expect(fill.className).toContain("text-[var(--ed-accent)]");
+    expect(fill.className).not.toContain("text-[var(--ed-ink)]");
+    expect(
+      screen.getByRole("radio", { name: "Fit whole photo" }).getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+});
