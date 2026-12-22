@@ -6,7 +6,13 @@
  * crosses the middle 80% of it.
  *
  *   pnpm --filter @workspace/scripts exec tsx ./src/premiership-band-shots.ts \
- *     --out=../docs/testing/premiership-landscape-shots/after [--skip-build] [--no-photo]
+ *     --out=../docs/testing/premiership-landscape-shots/after [--skip-build] [--no-photo] \
+ *     [--sponsor=logo|text]
+ *
+ * `--sponsor=logo` gives the card a made-up sponsor with a dark logo
+ * (`sponsor/sample-sponsor-logo.svg`); `--sponsor=text` the same sponsor with
+ * no logo, so the footer names it in text. Without it the sponsor is the
+ * placeholder crest, as before.
  *
  * Chrome: `CHROME_PATH`, as the fit check finds it.
  */
@@ -38,14 +44,29 @@ const PHOTO = path.join(
   "sample-team-photo-3x2.jpg",
 );
 
-type Args = { out: string; skipBuild: boolean; noPhoto: boolean };
+/** A made-up sponsor logo (not a real company): dark ink on a clear ground. */
+const SPONSOR_LOGO = path.join(
+  REPO_ROOT,
+  "docs",
+  "testing",
+  "premiership-landscape-shots",
+  "sponsor",
+  "sample-sponsor-logo.svg",
+);
+
+type SponsorMode = "placeholder" | "logo" | "text";
+type Args = { out: string; skipBuild: boolean; noPhoto: boolean; sponsor: SponsorMode };
 
 function parseArgs(argv: readonly string[]): Args {
   const get = (name: string) =>
     argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
   const out = get("out");
   if (!out) throw new Error("--out=<dir> is required");
+  const sponsor = (get("sponsor") ?? "placeholder") as SponsorMode;
+  if (!["placeholder", "logo", "text"].includes(sponsor))
+    throw new Error("--sponsor must be logo or text");
   return {
+    sponsor,
     out: path.resolve(process.cwd(), out),
     skipBuild: argv.includes("--skip-build"),
     noPhoto: argv.includes("--no-photo"),
@@ -102,6 +123,19 @@ async function main(): Promise<void> {
   mkdirSync(args.out, { recursive: true });
   const photo = `data:image/jpeg;base64,${readFileSync(PHOTO).toString("base64")}`;
   const report: Record<string, unknown> = {};
+  // A longer name without a logo, so the text footer is tested at length.
+  const sponsorName = {
+    placeholder: "Sample Sponsor",
+    logo: "Sample Sponsor Co",
+    text: "Sample Sports Physiotherapy",
+  }[args.sponsor];
+  const sponsorLogo =
+    args.sponsor === "placeholder"
+      ? "/placeholder-club-logo.svg"
+      : args.sponsor === "logo"
+        ? `data:image/svg+xml;base64,${readFileSync(SPONSOR_LOGO).toString("base64")}`
+        : "";
+  const suffix = `${args.noPhoto ? "-no-photo" : ""}${args.sponsor === "placeholder" ? "" : `-${args.sponsor}`}`;
   await withHarness({ skipBuild: args.skipBuild }, async (session) => {
     for (const look of LOOKS) {
       const file = path.join(REPO_ROOT, "lib", "template-bundles", look, "premiership.json");
@@ -133,22 +167,22 @@ async function main(): Promise<void> {
                 logoUrl: "/placeholder-club-logo.svg",
               },
               hashtag: "#SampleCC",
-              presentingSponsorName: "Sample Sponsor",
-              sponsors: [{ name: "Sample Sponsor", logoUrl: "/placeholder-club-logo.svg" }],
+              presentingSponsorName: sponsorName,
+              sponsors: [{ name: sponsorName, logoUrl: sponsorLogo }],
               photoUrl: teamPhoto,
             },
           },
         });
         report[`${look}/${size}`] = await page.evaluate(MEASURE);
         const png = await shot(page, meta.selector, size);
-        const name = `${look}-${size}${args.noPhoto ? "-no-photo" : ""}.png`;
+        const name = `${look}-${size}${suffix}.png`;
         writeFileSync(path.join(args.out, name), png);
         process.stderr.write(`[shots] ${name} ${png.length} bytes\n`);
         await page.browserContext().close();
       }
     }
   });
-  const reportName = args.noPhoto ? "measure-no-photo.json" : "measure.json";
+  const reportName = `measure${suffix}.json`;
   writeFileSync(path.join(args.out, reportName), `${JSON.stringify(report, null, 2)}\n`);
 }
 

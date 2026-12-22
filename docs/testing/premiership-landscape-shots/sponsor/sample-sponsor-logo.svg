@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160">
+  <!-- A made-up sponsor logo for screenshots (not a real company): dark ink on
+       a transparent ground, so it needs the light tile on a dark card. -->
+  <circle cx="80" cy="80" r="56" fill="#1B2A4A"/>
+  <path d="M52 96 L80 44 L108 96 Z" fill="#F2B233"/>
+  <text x="156" y="78" font-family="Arial, Helvetica, sans-serif" font-size="50" font-weight="700" fill="#1B2A4A">SAMPLE CO</text>
+  <text x="158" y="122" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="400" letter-spacing="6" fill="#1B2A4A">SPONSOR LOGO</text>
+</svg>
