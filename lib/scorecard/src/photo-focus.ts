@@ -97,6 +97,18 @@ function focalFor(centre: number, w: number): number {
   return clamp01((centre - w / 2) / (1 - w));
 }
 
+/**
+ * The focal point for a window of width `w` over a box from `start` of size
+ * `size` (0–1): centred on the box when the box fits the window; otherwise
+ * the window cuts the box in the proportion `anchor` (0.5 evenly, as
+ * centring does; 0.4 takes 40% of the overflow off the start, the top).
+ */
+function focalForBox(start: number, size: number, w: number, anchor: number): number {
+  if (w >= 1) return 0.5;
+  if (size <= w || anchor === 0.5) return focalFor(start + size / 2, w);
+  return clamp01((start + (size - w) * anchor) / (1 - w));
+}
+
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /**
@@ -106,7 +118,15 @@ const round3 = (v: number) => Math.round(v * 1000) / 1000;
  * box can't fit the frame's shape it is centred at zoom 1 and its edges are
  * cut; `focusFit` says how much.
  */
-export function focusTransform(focus: PhotoFocus, frameAspect: number): FocusTransform {
+export function focusTransform(
+  focus: PhotoFocus,
+  frameAspect: number,
+  /**
+   * How a box too big for the frame is cut on each axis (0–1, `PhotoAnchor`):
+   * absent → evenly, centred on the box. A box that fits stays centred.
+   */
+  anchor?: { focalX: number; focalY: number },
+): FocusTransform {
   const photoAspect = focus.width / focus.height;
   if (!(photoAspect > 0) || !(frameAspect > 0)) return { focalX: 0.5, focalY: 0.5, zoom: 1 };
   const { box } = focus;
@@ -114,9 +134,11 @@ export function focusTransform(focus: PhotoFocus, frameAspect: number): FocusTra
   const bw = Math.min(1, box.w * (1 + FOCUS_MARGIN * 2));
   const bh = Math.min(1, box.h * (1 + FOCUS_MARGIN * 2));
   const zoom = Math.max(1, Math.min(FOCUS_ZOOM_MAX, vx / bw, vy / bh));
+  const ax = anchor ? clamp01(anchor.focalX) : 0.5;
+  const ay = anchor ? clamp01(anchor.focalY) : 0.5;
   return {
-    focalX: round3(focalFor(box.x + box.w / 2, vx / zoom)),
-    focalY: round3(focalFor(box.y + box.h / 2, vy / zoom)),
+    focalX: round3(focalForBox(box.x, box.w, vx / zoom, ax)),
+    focalY: round3(focalForBox(box.y, box.h, vy / zoom, ay)),
     zoom: round3(zoom),
   };
 }

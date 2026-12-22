@@ -1,0 +1,344 @@
+{
+  "bold-type/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 364.5,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "bold-type/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 533.75,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "broadcast-dark/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 364.5,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "broadcast-dark/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 533.75,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "club-kit/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 364.5,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "club-kit/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 480,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "gold-foil/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 38.875,
+        "y": 364.5,
+        "w": 1002.234375,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.081,
+        "bottom": 0.121,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "gold-foil/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 38.875,
+        "y": 533.75,
+        "w": 1002.234375,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.081,
+        "bottom": 0.121,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "neon-night/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 364.5,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "neon-night/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 533.75,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "sunset/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 186.296875,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "sunset/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 203.515625,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "clubhouse/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 364.5,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "clubhouse/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 537.59375,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "broadcast-classic/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 405,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "broadcast-classic/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 549.109375,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "club-kit-classic/portrait": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 364.5,
+        "w": 1080,
+        "h": 599.9375
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  },
+  "club-kit-classic/story": {
+    "photo": {
+      "fit": "cover",
+      "frame": {
+        "x": 0,
+        "y": 537.59375,
+        "w": 1080,
+        "h": 600
+      },
+      "wholeWidthShown": true,
+      "backfill": false,
+      "crop": {
+        "top": 0.104,
+        "bottom": 0.156,
+        "objectPosition": "50% 40%"
+      }
+    },
+    "crossings": []
+  }
+}

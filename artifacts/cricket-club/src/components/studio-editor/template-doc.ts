@@ -70,7 +70,11 @@ const asLayers = (v: unknown): FreeLayer[] => (Array.isArray(v) ? (v as FreeLaye
 /** Open a stored document: v2 as it is, v1 as its kind's primary page (layers untouched). */
 export function openTemplate(document: unknown, kind: string): OpenedTemplate {
   const d = (document ?? {}) as Record<string, unknown>;
-  const sponsorLock = d.sponsorLock === true ? { sponsorLock: true } : {};
+  const sponsorLock = {
+    ...(d.sponsorLock === true ? { sponsorLock: true } : {}),
+    // A draft's season sponsor shown as its name (Fields panel, Logo / Text).
+    ...(d.sponsorShow === "text" ? { sponsorShow: "text" as const } : {}),
+  };
   if (isDocumentV2(document)) {
     const pages: TemplateDoc["pages"] = {};
     for (const [key, page] of Object.entries(document.pages ?? {})) {
@@ -181,6 +185,7 @@ export function storedDocument(doc: TemplateDoc, kind: string, sourceFormat: 1 |
     return {
       layers: doc.pages[primaryPage(kind)]?.layers ?? [],
       ...(doc.sponsorLock ? { sponsorLock: true } : {}),
+      ...(doc.sponsorShow === "text" ? { sponsorShow: "text" } : {}),
     };
   }
   const pages: TemplateDoc["pages"] = {};
@@ -192,6 +197,7 @@ export function storedDocument(doc: TemplateDoc, kind: string, sourceFormat: 1 |
     ...(doc.timeline ? { timeline: doc.timeline } : {}),
     ...(doc.palettes?.length ? { palettes: doc.palettes } : {}),
     ...(doc.sponsorLock ? { sponsorLock: true } : {}),
+    ...(doc.sponsorShow === "text" ? { sponsorShow: "text" } : {}),
   };
 }
 

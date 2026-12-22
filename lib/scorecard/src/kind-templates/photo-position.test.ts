@@ -203,3 +203,37 @@ describe("validating a photo's fit and edge fade", () => {
     expect(templateDocumentErrors(text, "player").join(" ")).toMatch(/isn't a photo/);
   });
 });
+
+describe("validating a photo's anchor and a card's sponsor display", () => {
+  const card = (extra: Record<string, unknown>, doc: Record<string, unknown> = {}) => ({
+    formatVersion: 2,
+    pages: { card: { layers: [{ ...PHOTO, ...extra }] } },
+    ...doc,
+  });
+
+  it("takes a photo layer's photoAnchor in 0–1, and refuses it elsewhere or out of range", () => {
+    expect(
+      templateDocumentErrors(card({ photoAnchor: { focalX: 0.5, focalY: 0.4 } }), "player"),
+    ).toEqual([]);
+    for (const bad of [
+      { photoAnchor: { focalX: 0.5, focalY: 1.2 } },
+      { photoAnchor: { focalX: 0.5 } },
+      { photoAnchor: { focalX: 0.5, focalY: 0.4, zoom: 1 } },
+      { photoAnchor: "top" },
+    ])
+      expect(templateDocumentErrors(card(bad), "player").length).toBeGreaterThan(0);
+    const text = {
+      formatVersion: 2,
+      pages: { card: { layers: [{ ...TEXT, photoAnchor: { focalX: 0.5, focalY: 0.4 } }] } },
+    };
+    expect(templateDocumentErrors(text, "player").join(" ")).toMatch(/isn't a photo/);
+  });
+
+  it("takes sponsorShow logo or text, and nothing else", () => {
+    expect(templateDocumentErrors(card({}, { sponsorShow: "text" }), "premiership")).toEqual([]);
+    expect(templateDocumentErrors(card({}, { sponsorShow: "logo" }), "premiership")).toEqual([]);
+    expect(
+      templateDocumentErrors(card({}, { sponsorShow: "name" }), "premiership").join(" "),
+    ).toMatch(/sponsorShow/);
+  });
+});

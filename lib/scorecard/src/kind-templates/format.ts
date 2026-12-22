@@ -370,6 +370,16 @@ export const PHOTO_FADE_PRESETS = { soft: 12, strong: 24 } as const;
  */
 export const PHOTO_FITS = ["cover", "contain"] as const;
 export type PhotoFit = (typeof PHOTO_FITS)[number];
+/**
+ * A filling photo's default place in its frame (focal point 0–1 on each axis),
+ * for a photo nobody positioned: with no focus box the frame shows the photo
+ * at this point, and with a box too big for the frame the frame cuts the box
+ * in this proportion (0.4 down: 40% of what is lost comes off the top, so
+ * heads stay in). A box that fits stays centred in the frame. The premiership
+ * team photo band sits a little high (`focalY` 0.4) so faces stay in when a
+ * 4:3 photo is cropped top and bottom.
+ */
+export type PhotoAnchor = { focalX: number; focalY: number };
 /** The zoom range Photo position allows (the photo placement sliders' range). */
 export const PHOTO_POSITION_ZOOM = [0.5, 3] as const;
 
@@ -486,6 +496,11 @@ export type PhotoLayerV2 = LayerCommon & {
   photoFit?: PhotoFit;
   /** The photo's edge fade (`PhotoFade`); absent → hard edges, as before. */
   photoFade?: PhotoFade;
+  /**
+   * Where a filling (`cover`) photo sits in its frame when nobody positioned
+   * it (`PhotoAnchor`); absent → centred, as before.
+   */
+  photoAnchor?: PhotoAnchor;
   source?: PhotoLayerSource;
 };
 
@@ -563,7 +578,18 @@ export type TemplateDocumentV2 = {
   palettes?: DerivedPalette[];
   /** Keep the sponsor strip on the card: its slots can't be hidden while on. */
   sponsorLock?: boolean;
+  /** How this card shows its season sponsor (`SponsorShow`); absent → its logo. */
+  sponsorShow?: SponsorShow;
 };
+
+/**
+ * How a card shows its one season sponsor (a premiership card's footer, set
+ * per draft in the editor's Fields panel): `logo` shows the sponsor's logo
+ * plate (the default, and what an absent value means), `text` the sponsor's
+ * name line instead. With no logo uploaded the card shows the name either way.
+ */
+export const SPONSOR_SHOWS = ["logo", "text"] as const;
+export type SponsorShow = (typeof SPONSOR_SHOWS)[number];
 
 /** A stored v1 document: one page of layers (the pilot's templates, the starters). */
 export type TemplateDocumentV1 = {

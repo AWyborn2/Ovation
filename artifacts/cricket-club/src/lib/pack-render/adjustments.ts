@@ -101,6 +101,9 @@ export type PhotoFade = { top?: number; bottom?: number; left?: number; right?: 
 /** How a photo fills its frame: `cover` crops to fill, `contain` shows it whole (`PHOTO_FITS`). */
 export type PhotoFit = "cover" | "contain";
 
+/** A filling photo's default focal point (0–1), for a photo nobody positioned (`PhotoAnchor`). */
+export type PhotoAnchor = { focalX: number; focalY: number };
+
 /** A free layer's box, in percent of the artboard; rotation in degrees. */
 export type LayerBox = { x: number; y: number; w: number; h: number; rotate?: number };
 
@@ -173,6 +176,11 @@ export type FreeLayer = {
   photoFit?: PhotoFit;
   /** The photo's edge fade (`kind: "photo"`); absent → hard edges, as before. */
   photoFade?: PhotoFade;
+  /**
+   * Where a filling photo sits when nobody positioned it (`kind: "photo"`,
+   * `PhotoAnchor` in the format): focal point 0–1. Absent → centred, as before.
+   */
+  photoAnchor?: PhotoAnchor;
   style?: TemplateTextStyle;
   animation?: LayerAnimation;
   /** The sizes this layer is on; absent means every size (kind templates). */
@@ -197,6 +205,11 @@ export type CardAdjustments = {
   images?: Record<string, string>;
   /** Keep the sponsor strip on the card: its slots can't be hidden while on. */
   sponsorLock?: boolean;
+  /**
+   * How a premiership card shows its season sponsor (`SponsorShow`): `text`
+   * shows the sponsor's name line instead of its logo; absent → the logo.
+   */
+  sponsorShow?: "logo" | "text";
   /** The editor's page on show: the colour behind its layers (`TemplatePage.background`). */
   background?: string;
   /**
@@ -841,15 +854,30 @@ export function photoFadeMaskCss(fade: Required<PhotoFade>): string {
   ].join(";");
 }
 
+/**
+ * A photo layer's own default focal point (`photoAnchor`), each axis clamped
+ * to 0–1; null when it has none (centred, as before).
+ */
+export function photoAnchorOf(layer: Pick<FreeLayer, "photoAnchor">): PhotoAnchor | null {
+  const a = layer.photoAnchor;
+  if (!a || typeof a !== "object") return null;
+  const unit = (v: unknown) => Math.max(0, Math.min(1, num(v, 0.5)));
+  return { focalX: unit(a.focalX), focalY: unit(a.focalY) };
+}
+
 /** A photo's focus box as a layer's photo adjust for this frame; null without one. */
 function focusPhoto(
   focus: PhotoFocus | null | undefined,
   ctx: FreeLayerContext,
   fit: PhotoFit = "cover",
+  anchor: PhotoAnchor | null = null,
 ): PhotoAdjust | null {
   const frame = ctx.framePx;
   if (!focus || !frame || !(frame.w > 0) || !(frame.h > 0)) return null;
-  const t = (fit === "contain" ? focusContainTransform : focusTransform)(focus, frame.w / frame.h);
+  const t =
+    fit === "contain"
+      ? focusContainTransform(focus, frame.w / frame.h)
+      : focusTransform(focus, frame.w / frame.h, anchor ?? undefined);
   const pct = (v: number) => Math.round(v * 1000) / 10;
   return { focalX: pct(t.focalX), focalY: pct(t.focalY), zoom: t.zoom };
 }
@@ -864,16 +892,21 @@ function renderPhoto(layer: FreeLayer, size: CardSize, ctx: FreeLayerContext): s
   const url = own?.url || ctx.photoUrl;
   if (!url) return null;
   const fit = photoFitAt(layer, size);
+  // A filling photo's own default place in its frame (the design's
+  // `photoAnchor`: the premiership band sits a little high); a fitted one
+  // stays centred.
+  const anchor = fit === "cover" ? photoAnchorOf(layer) : null;
   // A hand-set position wins (the admin's Photo position for this size, then
   // the card's sliders, which move the card's photo only, then the layer's
   // own, which only an edit sets: no bundled design positions its photo);
-  // then the photo's focus box; then centred.
+  // then the photo's focus box (cut at the anchor when it overflows); then
+  // the anchor; then centred.
   const t = positionPhoto(layer, size) ??
     (own ? null : sliderPhoto(ctx.photoTransform)) ??
     resolveGeometry(layer.photo, undefined, size)?.value ??
-    focusPhoto(own ? own.focus : ctx.photoFocus, ctx, fit) ?? {
-      focalX: 50,
-      focalY: 50,
+    focusPhoto(own ? own.focus : ctx.photoFocus, ctx, fit, anchor) ?? {
+      focalX: anchor ? Math.round(anchor.focalX * 1000) / 10 : 50,
+      focalY: anchor ? Math.round(anchor.focalY * 1000) / 10 : 50,
       zoom: 1,
     };
   const fade = photoFadeAt(layer, size);

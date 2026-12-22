@@ -13,10 +13,12 @@ import {
   cardTemplatesTable,
   libraryTemplatesTable,
   libraryTemplateVersionsTable,
+  socialDraftRevisionsTable,
   socialDraftsTable,
   templateLooksTable,
   tenantsTable,
 } from "@workspace/db";
+import { TEMPLATE_BUNDLES } from "@workspace/template-bundles";
 import { placeholderDocument } from "@workspace/scorecard/kind-templates";
 import { documentCoverage } from "./coverage";
 import { writeFitResult } from "./fit";
@@ -253,5 +255,119 @@ describe("unedited copies follow a passed library version", () => {
     // A design an admin supplied or edited stays.
     expect((await readDraft(supplied.id)).adjustments).toEqual(V1);
     expect((await readDraft(handEdited.id)).adjustments).toEqual(V1);
+  });
+});
+
+/** The layers the premiership footer's sponsor logo tile added (#710). */
+const SPONSOR_TILE = ["card-sponsor-label", "card-sponsor-plate", "card-sponsor-logo"];
+
+type Doc = { pages: Record<string, { layers: Array<{ id?: string }> }> };
+const layerIds = (doc: unknown) =>
+  Object.values((doc as Doc).pages).flatMap((p) => p.layers.map((l) => l.id));
+
+describe("a premiership copy made before the sponsor logo tile", () => {
+  it("takes the tile from the library, with its queued card and a revision", async () => {
+    const club = await tenant(5);
+    const current = TEMPLATE_BUNDLES.find((b) => b.slug === "broadcast-dark")!.templates.find(
+      (t) => t.kind === "premiership",
+    )!.file.document as Doc;
+    // The design as it was before the tile: the footer named the sponsor in text.
+    const before = structuredClone(current);
+    for (const page of Object.values(before.pages))
+      page.layers = page.layers.filter((l) => !SPONSOR_TILE.includes(l.id ?? ""));
+    expect(layerIds(before)).not.toContain("card-sponsor-logo");
+    expect(layerIds(current)).toContain("card-sponsor-logo");
+
+    const [t] = await db
+      .insert(libraryTemplatesTable)
+      .values({
+        slug: `follow-prem-${STAMP}/premiership`,
+        lookId,
+        kind: "premiership",
+        name: "Follow premiership",
+        origin: "bundle",
+        currentVersion: 2,
+        listed: true,
+      })
+      .returning();
+    extraTemplates.push(t!.id);
+    await db.insert(libraryTemplateVersionsTable).values([
+      {
+        templateId: t!.id,
+        version: 1,
+        document: before,
+        coverage: documentCoverage(before, "premiership"),
+        fitStatus: "pass",
+      },
+      {
+        templateId: t!.id,
+        version: 2,
+        document: current,
+        coverage: documentCoverage(current, "premiership"),
+        fitStatus: "pass",
+      },
+    ]);
+    // The club's default premiership design, taken at version 1 and never edited.
+    const [prem] = await db
+      .insert(cardTemplatesTable)
+      .values({
+        tenantId: club,
+        name: "Premiership",
+        source: "kind",
+        baseKind: "premiership",
+        cardKinds: ["premiership"],
+        adjustments: before,
+        version: 2,
+        isKindDefault: true,
+        originTemplateId: t!.id,
+        originVersion: 1,
+      })
+      .returning();
+    const [queued] = await db
+      .insert(socialDraftsTable)
+      .values({
+        tenantId: club,
+        engine: "premiership",
+        cardInput: { kind: "premiership", grade: "Colts", year: 2026 },
+        adjustments: before,
+        templateVersion: 2,
+        templateRef: { copyId: prem!.id, version: 2 },
+      })
+      .returning();
+    // A card whose design an admin changed by hand keeps it.
+    const [handEdited] = await db
+      .insert(socialDraftsTable)
+      .values({
+        tenantId: club,
+        engine: "premiership",
+        cardInput: { kind: "premiership", grade: "A Grade", year: 2026 },
+        adjustments: before,
+        templateVersion: 2,
+        templateRef: { copyId: prem!.id, version: 2 },
+        designEditedAt: new Date(),
+      })
+      .returning();
+
+    expect(await followLibraryUpdates([t!.id])).toEqual({ copies: 1, drafts: 1 });
+
+    const after = await readCopy(prem!.id);
+    expect(after.originVersion).toBe(2);
+    expect(after.version).toBe(3);
+    expect(after.editedAt).toBeNull();
+    for (const id of SPONSOR_TILE) expect(layerIds(after.adjustments)).toContain(id);
+
+    const card = await readDraft(queued!.id);
+    for (const id of SPONSOR_TILE) expect(layerIds(card.adjustments)).toContain(id);
+    expect(card.templateRef).toEqual({ copyId: prem!.id, version: 3 });
+    const revisions = await db
+      .select()
+      .from(socialDraftRevisionsTable)
+      .where(eq(socialDraftRevisionsTable.draftId, queued!.id));
+    expect(revisions.map((r) => r.reason)).toEqual(["template"]);
+    expect(layerIds(revisions[0]!.adjustments)).not.toContain("card-sponsor-logo");
+
+    expect(layerIds((await readDraft(handEdited!.id)).adjustments)).not.toContain(
+      "card-sponsor-logo",
+    );
   });
 });

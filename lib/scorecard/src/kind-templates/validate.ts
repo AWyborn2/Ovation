@@ -43,6 +43,7 @@ import {
   PHOTO_FADE_SIDES,
   PHOTO_FITS,
   PHOTO_POSITION_ZOOM,
+  SPONSOR_SHOWS,
   PHOTO_SOURCE_PLAYER_PICKS,
   STACK_ALIGNS,
   STACK_DIRECTIONS,
@@ -184,6 +185,7 @@ const LAYER_KEYS = new Set([
   "photoPosition",
   "photoFit",
   "photoFade",
+  "photoAnchor",
   "style",
   "animation",
   "sizes",
@@ -304,6 +306,7 @@ function photoFade(errors: Errors, where: string, v: unknown): void {
     if (v[side] !== undefined) numberIn(errors, `${where}.${side}`, v[side], 0, PHOTO_FADE_MAX);
 }
 const PHOTO_FADE_KEYS = new Set<string>(PHOTO_FADE_SIDES);
+const PHOTO_ANCHOR_KEYS = new Set(["focalX", "focalY"]);
 const isPhotoFit = (v: unknown): boolean =>
   typeof v === "string" && (PHOTO_FITS as readonly string[]).includes(v);
 
@@ -746,6 +749,17 @@ function checkLayerBody(
     if (layer.kind !== "photo") errors.push(`${where} isn't a photo, so it can't have a fade.`);
     else photoFade(errors, `${where}.photoFade`, layer.photoFade);
   }
+  if (layer.photoAnchor !== undefined) {
+    const anchor = layer.photoAnchor;
+    if (layer.kind !== "photo")
+      errors.push(`${where} isn't a photo, so it can't have a photo anchor.`);
+    else if (!isObject(anchor)) errors.push(`${where}.photoAnchor must be a focal point.`);
+    else {
+      knownKeys(errors, `${where}.photoAnchor`, anchor, PHOTO_ANCHOR_KEYS);
+      numberIn(errors, `${where}.photoAnchor.focalX`, anchor.focalX, 0, 1);
+      numberIn(errors, `${where}.photoAnchor.focalY`, anchor.focalY, 0, 1);
+    }
+  }
   checkStyle(errors, `${where}.style`, layer.style, scope.v2);
   if (layer.animation !== undefined) {
     if (
@@ -1004,10 +1018,15 @@ function v2DocumentErrors(doc: Record<string, unknown>, kind: string): string[] 
     errors,
     "The template",
     doc,
-    new Set(["formatVersion", "pages", "timeline", "palettes", "sponsorLock"]),
+    new Set(["formatVersion", "pages", "timeline", "palettes", "sponsorLock", "sponsorShow"]),
   );
   if (doc.formatVersion !== FORMAT_VERSION) errors.push(`formatVersion must be ${FORMAT_VERSION}.`);
   flag(errors, "sponsorLock", doc.sponsorLock);
+  if (
+    doc.sponsorShow !== undefined &&
+    !(SPONSOR_SHOWS as readonly unknown[]).includes(doc.sponsorShow)
+  )
+    errors.push(`sponsorShow must be one of ${SPONSOR_SHOWS.join(", ")}.`);
   if (doc.palettes !== undefined) {
     if (
       !Array.isArray(doc.palettes) ||

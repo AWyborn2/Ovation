@@ -17,6 +17,7 @@ import { isSetKind, planCardSet } from "../card-sets/plan";
 import { getPackManifest } from "../pack-templates/registry";
 import type { ShareCardInput, CardSize } from "../share-card";
 import { maxSponsorLogos } from "../share-card/sponsor-limit";
+import { sponsorShowsName } from "@workspace/scorecard/card-sponsors";
 import type { CardThemeLike } from "./tokens";
 import type { BoundInput, PackCardData, PackColourMode, PackTokens } from "./types";
 import { fieldDefaults, hasLandscapeFormat, resolveTemplate, selectFormatHtml } from "./templates";
@@ -256,6 +257,9 @@ export function renderPackCard(
     // The tenant's logos and sponsors too, for v2 image tokens and conditions.
     const withData: BoundInput = { values: {}, images: { ...bound.images }, rows: {} };
     if (data) applyPackData(withData, data, input.kind);
+    // Season sponsor as Text (the Fields panel's Logo / Text): the logo layers
+    // drop out and the name line shows, as for a sponsor with no logo.
+    if (sponsorShowsName(input.kind, adj?.sponsorShow)) delete withData.images["sponsor1"];
     const layers = renderFreeLayers(
       withInningsWording(adj, input),
       size,
@@ -318,6 +322,10 @@ export function renderPackCard(
   if (data) applyPackData(bound, data, input.kind);
   // Editor image overrides (e.g. a club-library photo) win over the input and tenant data.
   if (adj?.images) Object.assign(bound.images, adj.images);
+  // A premiership card set to show its season sponsor as Text (the Fields
+  // panel's Logo / Text): no logo, so the footer's name line shows instead,
+  // as it does when the sponsor has no logo. Nothing saved: the logo, as before.
+  if (sponsorShowsName(input.kind, adj?.sponsorShow)) delete bound.images["sponsor1"];
   // Editor field overrides win over the input and the tenant overlay.
   const values = applyFieldOverrides({ ...fieldDefaults(template), ...bound.values }, adj);
   // The monogram stand-in for a crest: the tenant's initials unless overridden.

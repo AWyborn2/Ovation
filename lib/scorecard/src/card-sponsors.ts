@@ -39,6 +39,24 @@ export const PLAYER_SPONSOR_KINDS: ReadonlySet<string> = new Set([
 export const PLAYER_SPONSOR_FIELDS = ["playerSponsorName", "playerSponsor2Name"] as const;
 export const PLAYER_SPONSOR_IMAGES = ["playerSponsorLogo", "playerSponsor2Logo"] as const;
 
+/**
+ * Card kinds whose season sponsor can show as its name instead of its logo,
+ * per draft (the editor's Fields panel, "Season sponsor": Logo / Text, the
+ * document's `sponsorShow`). Only the premiership footer has a name line made
+ * for it (shown when the logo isn't); a match result and a team list draw
+ * their one logo in the sponsor strip with no name line to fall back to.
+ */
+export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set(["premiership"]);
+
+/**
+ * Whether a card of `kind` drops its sponsor logo for the sponsor's name: the
+ * draft chose Text (`sponsorShow: "text"`). Absent or "logo" keeps the logo,
+ * exactly as before the choice existed.
+ */
+export function sponsorShowsName(kind: string, sponsorShow: unknown): boolean {
+  return sponsorShow === "text" && SPONSOR_SHOW_KINDS.has(kind);
+}
+
 /** The most sponsor logos a card of `kind` shows; undefined = the renderer's own cap. */
 export function maxSponsorLogos(kind: string): number | undefined {
   return ONE_SPONSOR_KINDS.has(kind) ? 1 : undefined;
