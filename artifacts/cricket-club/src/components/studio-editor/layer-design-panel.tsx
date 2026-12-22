@@ -4,8 +4,10 @@
  *
  * - Stack: a group's direction, gap and alignment, its children's order, and
  *   making or undoing a stack (depth limited to `MAX_STACK_DEPTH`).
+ * - A photo layer's photo first (`photo-position.tsx`, `PhotoEditSections`):
+ *   Replace photo, Photo (fit, zoom, left-right, up-down) and Fade edges, with
+ *   everything below under More settings, closed until opened.
  * - Photo source: where a photo layer's photo comes from (`photo-source-picker.tsx`).
- * - Photo position: where the photo sits in its frame on a draft (`photo-position.tsx`).
  * - Show when: the field, photo, sponsors and junior conditions.
  * - Text fit: lines, smallest size and ellipsis.
  * - Style: a colour or gradient fill (`gradient-editor.tsx`), a text fill, a
@@ -15,6 +17,7 @@
  * - Motion: an entrance and a loop, with a preview.
  * - Vector: swap the drawing's colours for tokens or hexes.
  */
+import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, Play } from "lucide-react";
 import {
   BLEND_MODES,
@@ -40,7 +43,11 @@ import { ClipEditor } from "./clip-editor";
 import { btn, ColourField, field, label, NumberField, Section } from "./design-controls";
 import { GradientEditor } from "./gradient-editor";
 import { PhotoSourcePicker } from "./photo-source-picker";
-import { PhotoPositionSection, type PhotoPositionControl } from "./photo-position";
+import {
+  PhotoEditSections,
+  type PhotoEditFocus,
+  type PhotoPositionControl,
+} from "./photo-position";
 import type { PhotoRule } from "./junior-photos";
 import { ShadowListEditor } from "./shadow-editor";
 import { DEFAULT_GRADIENT, isGradient } from "./gradient-ops";
@@ -102,6 +109,14 @@ export type LayerDesignPanelProps = {
    * (designing a template) shows no Photo position section.
    */
   photoPosition?: PhotoPositionControl;
+  /**
+   * The photo's Replace photo controls (the host's Change photo): shown first
+   * in a photo layer's Edit, above Photo and Fade edges.
+   */
+  replacePhoto?: ReactNode;
+  /** Move to a photo section as Edit opens (the toolbar's Replace); `onPhotoFocused` clears it. */
+  photoFocus?: PhotoEditFocus | null;
+  onPhotoFocused?: () => void;
 };
 
 export function LayerDesignPanel({
@@ -115,6 +130,9 @@ export function LayerDesignPanel({
   onPlay,
   photoRule,
   photoPosition,
+  replacePhoto,
+  photoFocus,
+  onPhotoFocused,
 }: LayerDesignPanelProps) {
   const style = (layer.style ?? {}) as TemplateStyleV2;
   const setStyle = (patch: Partial<TemplateStyleV2>, done?: boolean) =>
@@ -149,10 +167,11 @@ export function LayerDesignPanel({
     setStyle({ border: sides.length === BORDER_SIDES.length ? rest : { ...rest, sides } });
   };
 
-  return (
-    <div className="space-y-3 text-sm" data-testid="layer-design-panel">
-      <p className="font-semibold">{layer.name ?? layer.kind}</p>
-
+  // A photo layer opens on its photo: Replace photo, Photo and Fade edges
+  // first, everything else under More settings (closed until asked for).
+  const photoFirst = layer.kind === "photo" && (!!photoPosition || !!replacePhoto);
+  const rest = (
+    <>
       {layer.kind === "group" && (
         <Section title="Stack">
           <div className="flex flex-wrap gap-2">
@@ -281,8 +300,6 @@ export function LayerDesignPanel({
           />
         </Section>
       )}
-
-      {layer.kind === "photo" && photoPosition && <PhotoPositionSection control={photoPosition} />}
 
       <Section title="Show when">
         <label className={label}>
@@ -743,6 +760,31 @@ export function LayerDesignPanel({
             ))}
           </ul>
         </Section>
+      )}
+    </>
+  );
+
+  return (
+    <div className="space-y-3 text-sm" data-testid="layer-design-panel">
+      <p className="font-semibold">{layer.name ?? layer.kind}</p>
+
+      {photoFirst ? (
+        <>
+          <PhotoEditSections
+            replace={replacePhoto}
+            control={photoPosition}
+            focus={photoFocus}
+            onFocused={onPhotoFocused}
+          />
+          <details data-testid="more-settings" className="border-t border-[var(--ed-line)] pt-3">
+            <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-[var(--ed-ink2)]">
+              More settings
+            </summary>
+            <div className="mt-3 space-y-3">{rest}</div>
+          </details>
+        </>
+      ) : (
+        rest
       )}
     </div>
   );
