@@ -96,8 +96,9 @@ import { ApplyTemplateDialog } from "@/components/studio-editor/apply-template-d
 import { LayerDesignPanel } from "@/components/studio-editor/layer-design-panel";
 import {
   cleanPosition,
-  PhotoPositionSection,
+  PhotoEditSections,
   withLayerPhotoPosition,
+  type PhotoEditFocus,
   type PhotoPositionControl,
 } from "@/components/studio-editor/photo-position";
 import { useLayerPhotoPreview } from "@/components/studio-editor/use-layer-photo-preview";
@@ -256,7 +257,6 @@ const RAIL: RailItem[] = [
  * layer's settings, its photo, and the page's own settings.
  */
 const EDIT_PANEL = "edit";
-const REPLACE_PANEL = "replace";
 const PAGE_PANEL = "page";
 /**
  * Edit page in the rail: always on show, so there is a route to the page's
@@ -662,11 +662,17 @@ export type EditorActionsContext = {
   /**
    * A set draft's design as it stands, and an edit to it that goes through
    * history like any other (a slide's own layout, studio-create S9). `show`
-   * puts that slide on the canvas.
+   * puts that slide on the canvas. The edit clears the selection unless
+   * `keepSelection` (a slide's photo choice, which keeps every layer: made
+   * from a photo layer's Edit, that Edit stays open).
    */
   setDesign?: {
     doc: EditorTemplateDoc;
-    edit: (fn: (doc: EditorTemplateDoc) => EditorTemplateDoc, show?: string) => void;
+    edit: (
+      fn: (doc: EditorTemplateDoc) => EditorTemplateDoc,
+      show?: string,
+      opts?: { keepSelection?: boolean },
+    ) => void;
   };
 };
 
@@ -687,7 +693,8 @@ export function TemplateEditorV2<T extends EditorTemplate>({
   host: EditorHost<T>;
   /**
    * Panels the host adds to the slot beside the rail (Change photo as
-   * `PHOTO_PANEL`, a slide's Layout). A photo layer's Replace opens the photo one.
+   * `PHOTO_PANEL`, a slide's Layout). A photo layer's Edit shows the photo one
+   * first, as Replace photo.
    */
   sidePanels?: (ctx: EditorActionsContext) => EditorSidePanel[];
   /** Edit a set draft's real slides instead of the template's sample pages. */
@@ -820,8 +827,11 @@ export function TemplateEditorV2<T extends EditorTemplate>({
   const [savingElement, setSavingElement] = useState(false);
   const [inside, setInside] = useState<string | null>(null);
   // The one panel slot beside the rail: whatever was opened last (a rail tool,
-  // the toolbar's Replace, Edit or Position, or Edit page) replaces it.
+  // the toolbar's Edit or Position, or Edit page) replaces it.
   const [panel, setPanel] = useState<string | null>(viewport.w >= 1024 ? "fields" : null);
+  // A photo's Edit opened at one of its sections (the toolbar's Replace: Replace photo).
+  const [photoFocus, setPhotoFocus] = useState<PhotoEditFocus | null>(null);
+  const clearPhotoFocus = useCallback(() => setPhotoFocus(null), []);
   // Thumbnails (the canvas and the strip) or Scroll (every page stacked).
   const [pagesView, setPagesViewState] = useState<PagesView>(readPagesView);
   const setPagesView = (v: PagesView) => {
@@ -1565,10 +1575,14 @@ export function TemplateEditorV2<T extends EditorTemplate>({
           },
           setDesign: {
             doc: full,
-            edit: (fn: (doc: EditorTemplateDoc) => EditorTemplateDoc, show?: string) => {
+            edit: (
+              fn: (doc: EditorTemplateDoc) => EditorTemplateDoc,
+              show?: string,
+              opts?: { keepSelection?: boolean },
+            ) => {
               setHistory((h) => commit(h, fn(h.present)));
               if (show !== undefined) setSlideKey(show);
-              enterScope(null);
+              if (!opts?.keepSelection) enterScope(null);
             },
           },
         }
@@ -1577,19 +1591,20 @@ export function TemplateEditorV2<T extends EditorTemplate>({
   const sides = sidePanels?.(ctx) ?? [];
   const photoSide = sides.find((s) => s.id === PHOTO_PANEL);
 
-  // A photo layer's Replace: its photo (Change photo) and Photo position.
+  // A photo layer's Edit: Replace photo (the host's Change photo), Photo and
+  // Fade edges first. The toolbar's Replace is a shortcut to Replace photo there.
   const photoLayer = focus?.kind === "photo" ? focus : null;
   const photoPos = photoLayer ? photoPositionFor(photoLayer) : undefined;
-  const canReplace = !!photoLayer && (!!photoSide || !!photoPos);
+  const canReplace = !!photoLayer && !!photoSide;
   // The slide-level Change photo (the top bar's, Edit page's) moves the same
   // photo as the layer's Replace: the slide's photo layer, the selected one
   // first, else the top-most on this size.
   const slidePhotoLayer = photoLayer ?? topPhotoLayer(layersOnSize(doc, format), format);
   const slidePhotoPos = slidePhotoLayer ? photoPositionFor(slidePhotoLayer) : undefined;
+  // The same sections as a photo layer's Edit (Replace photo, Photo, Fade edges).
   const slidePhotoBody = photoSide && (
-    <div className="space-y-4">
-      {photoSide.body}
-      {slidePhotoPos && <PhotoPositionSection control={slidePhotoPos} />}
+    <div className="space-y-3 text-sm" data-testid="slide-photo-panel">
+      <PhotoEditSections replace={photoSide.body} control={slidePhotoPos} />
     </div>
   );
   // A layer's panels follow the selection: Edit page with none, and a layer
@@ -1597,12 +1612,11 @@ export function TemplateEditorV2<T extends EditorTemplate>({
   const selKey = selection.join(" ");
   useEffect(() => {
     setPanel((p) => {
-      if (!selKey) return p === EDIT_PANEL || p === REPLACE_PANEL ? PAGE_PANEL : p;
+      if (!selKey) return p === EDIT_PANEL ? PAGE_PANEL : p;
       if (p === PAGE_PANEL) return EDIT_PANEL;
-      if (p === REPLACE_PANEL && !canReplace) return EDIT_PANEL;
       return p;
     });
-  }, [selKey, canReplace]);
+  }, [selKey]);
 
   const kindWord = (l: EditorLayer | null): string =>
     !l
@@ -1620,7 +1634,6 @@ export function TemplateEditorV2<T extends EditorTemplate>({
     const railItem = rail.find((r) => r.id === id);
     if (railItem) return railItem.label;
     if (id === EDIT_PANEL) return `Edit ${kindWord(selected.length > 1 ? null : focus)}`;
-    if (id === REPLACE_PANEL) return "Change photo";
     if (id === PAGE_PANEL) return "Edit page";
     if (id === ADD_PAGE_PANEL) return pagesNav?.addOptions?.length ? "Add a page" : null;
     return sides.find((s) => s.id === id)?.title ?? null;
@@ -1633,11 +1646,15 @@ export function TemplateEditorV2<T extends EditorTemplate>({
         ...(canReplace
           ? [
               {
-                id: REPLACE_PANEL,
+                // A shortcut: the photo's Edit, opened at Replace photo.
+                id: "replace",
                 label: "Replace",
                 icon: ImageUp,
-                onClick: () => setPanel(REPLACE_PANEL),
-                active: panel === REPLACE_PANEL,
+                onClick: () => {
+                  setPanel(EDIT_PANEL);
+                  setPhotoFocus("replace");
+                },
+                active: false,
               },
             ]
           : []),
@@ -1853,6 +1870,10 @@ export function TemplateEditorV2<T extends EditorTemplate>({
             setSelection([]);
           }}
           onPlay={() => setPlaying((n) => n + 1)}
+          photoPosition={photoLayer ? photoPos : undefined}
+          replacePhoto={photoLayer && photoSide ? photoSide.body : undefined}
+          photoFocus={photoFocus}
+          onPhotoFocused={clearPhotoFocus}
         />
       ) : (
         <p className="text-sm text-[var(--ed-ink2)]">
@@ -1875,13 +1896,6 @@ export function TemplateEditorV2<T extends EditorTemplate>({
           {stackNote}
         </p>
       )}
-    </div>
-  );
-
-  const replacePanel = (
-    <div className="space-y-4">
-      {photoSide?.body}
-      {photoPos && <PhotoPositionSection control={photoPos} />}
     </div>
   );
 
@@ -2260,7 +2274,6 @@ export function TemplateEditorV2<T extends EditorTemplate>({
               )}
               {panel === "position" && layerList}
               {panel === EDIT_PANEL && editPanel}
-              {panel === REPLACE_PANEL && replacePanel}
               {panel === PAGE_PANEL && pagePanel}
               {panel === PHOTO_PANEL ? slidePhotoBody : sides.find((s) => s.id === panel)?.body}
               {panel === ADD_PAGE_PANEL && pagesNav?.addOptions && pagesNav.onAdd && (

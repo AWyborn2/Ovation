@@ -1,6 +1,6 @@
 /**
- * Photo position (New Studio): a draft's photo layer shows Left–right,
- * Up–down and Zoom sliders and Reset in the Layer panel; the position is
+ * Photo position (New Studio): a draft's photo layer shows Zoom, Left–right
+ * and Up–down sliders and Reset first in its Edit (the Photo section); the position is
  * saved per size on the layer and reopens as saved. A set slide's own is kept
  * in the set's arrangement and drawn on that slide alone, and Edit this slide
  * moves it onto the slide's own layout.
@@ -91,13 +91,13 @@ async function selectPhoto() {
   await waitFor(() => expect(overlay("ph")).toBeTruthy());
   fireEvent.pointerDown(overlay("ph")!);
   fireEvent.pointerUp(overlay("ph")!);
-  // The toolbar's Replace: the photo and its Photo position, beside the rail.
+  // The toolbar's Edit: the photo's own controls first, beside the rail.
   fireEvent.click(
     within(screen.getByRole("toolbar", { name: "Layer tools" })).getByRole("button", {
-      name: "Replace",
+      name: "Edit",
     }),
   );
-  await screen.findByRole("region", { name: "Photo position" });
+  await screen.findByRole("region", { name: "Photo" });
 }
 
 describe("Photo position in the draft editor", () => {
@@ -152,7 +152,7 @@ describe("Photo position in the draft editor", () => {
     // A new size clears the selection: pick the photo again on Story.
     fireEvent.pointerDown(overlay("ph")!);
     fireEvent.pointerUp(overlay("ph")!);
-    if (!screen.queryByRole("region", { name: "Photo position" })) await selectPhoto();
+    if (!screen.queryByRole("region", { name: "Photo" })) await selectPhoto();
     await waitFor(() => expect(slider("Photo left–right").value).toBe("0.5"));
     expect(screen.getByText(/Not moved yet/)).toBeTruthy();
   });
@@ -168,12 +168,15 @@ describe("Photo position in the draft editor", () => {
     await waitFor(() => expect(overlay("tx")).toBeTruthy());
     fireEvent.pointerDown(overlay("tx")!);
     fireEvent.pointerUp(overlay("tx")!);
-    // A text layer has no Replace; its Edit has no Photo position.
+    // A text layer has no Replace; its Edit is as before: no photo sections,
+    // nothing tucked under More settings.
     const bar = screen.getByRole("toolbar", { name: "Layer tools" });
     expect(within(bar).queryByRole("button", { name: "Replace" })).toBeNull();
     fireEvent.click(within(bar).getByRole("button", { name: "Edit" }));
     await screen.findByRole("region", { name: "Show when" });
-    expect(screen.queryByRole("region", { name: "Photo position" })).toBeNull();
+    for (const name of ["Replace photo", "Photo", "Fade edges"])
+      expect(screen.queryByRole("region", { name })).toBeNull();
+    expect(screen.queryByTestId("more-settings")).toBeNull();
   });
 });
 

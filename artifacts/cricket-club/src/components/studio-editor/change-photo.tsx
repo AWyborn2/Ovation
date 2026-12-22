@@ -304,10 +304,17 @@ export function SlidePhotoPanel({
       junior={isJuniorRule(rule)}
       currentUrl={slide.data.photoUrl ?? null}
       own={!!own}
+      // A photo choice keeps every layer, so a photo layer's Edit stays open on it.
       onPick={(choice) =>
-        design.edit((doc) => withSlidePhotoChoice(doc, slide.key, choice), slide.key)
+        design.edit((doc) => withSlidePhotoChoice(doc, slide.key, choice), slide.key, {
+          keepSelection: true,
+        })
       }
-      onAuto={() => design.edit((doc) => withSlidePhotoChoice(doc, slide.key, null), slide.key)}
+      onAuto={() =>
+        design.edit((doc) => withSlidePhotoChoice(doc, slide.key, null), slide.key, {
+          keepSelection: true,
+        })
+      }
     />
   );
 }

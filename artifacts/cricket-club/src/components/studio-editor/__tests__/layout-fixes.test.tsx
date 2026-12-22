@@ -410,7 +410,17 @@ describe("4. the slide-level Change photo", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change photo" }));
     await panelIs("photo");
     expect(within(slot()).getByTestId("host-photo-panel")).toBeTruthy();
-    const pos = within(slot()).getByRole("region", { name: "Photo position" });
+    // The same sections as a photo layer's Edit: Replace photo, Photo, Fade edges.
+    const names = within(slot())
+      .getAllByRole("region")
+      .map((r) => r.getAttribute("aria-label"));
+    expect(names).toEqual(["Replace photo", "Photo", "Fade edges"]);
+    expect(
+      within(within(slot()).getByRole("region", { name: "Replace photo" })).getByTestId(
+        "host-photo-panel",
+      ),
+    ).toBeTruthy();
+    const pos = within(slot()).getByRole("region", { name: "Photo" });
     const slider = within(pos).getByRole("slider", { name: "Photo left–right" });
     fireEvent.change(slider, { target: { value: "0.2" } });
     fireEvent.pointerUp(slider);
@@ -457,6 +467,22 @@ const DRAFT = {
   adjustments: DOC,
 };
 
+/** The club's photo library, as the Change photo grid lists it. */
+const LIBRARY = [7, 8].map((id) => ({
+  id,
+  url: `/api/storage/objects/library/p${id}`,
+  thumbUrl: `/api/storage/objects/library/t${id}`,
+  width: 1600,
+  height: 1200,
+  season: 2026,
+  grade: "A Grade",
+  takenAt: null,
+  createdAt: "2026-11-01T00:00:00Z",
+  playerIds: [],
+  photoTypes: [],
+  matchFormat: null,
+}));
+
 function openSet() {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: 1366 });
   Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
@@ -484,6 +510,7 @@ function openSet() {
               };
       else if (/social-drafts\/956$/.test(url)) payload = DRAFT;
       else if (/photo-pool/.test(url)) payload = { photoIds: [], playerIds: [], junior: false };
+      else if (/\/api\/club-photos/.test(url)) payload = LIBRARY;
       else if (/tenant-plan/.test(url))
         payload = { plan: "club", newStudio: true, entitlements: { socialStudio: true } };
       else if (/social-settings/.test(url))
@@ -511,7 +538,12 @@ describe("4. a set slide's Change photo", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Change photo" }));
     await panelIs("photo");
     expect(within(slot()).getByTestId("change-photo")).toBeTruthy();
-    const pos = within(slot()).getByRole("region", { name: "Photo position" });
+    expect(
+      within(within(slot()).getByRole("region", { name: "Replace photo" })).getByTestId(
+        "change-photo",
+      ),
+    ).toBeTruthy();
+    const pos = within(slot()).getByRole("region", { name: "Photo" });
     expect(within(pos).getByText(/This slide only/)).toBeTruthy();
     const slider = within(pos).getByRole("slider", { name: "Photo up–down" });
     fireEvent.change(slider, { target: { value: "0.3" } });
@@ -528,6 +560,80 @@ describe("4. a set slide's Change photo", () => {
     expect(Object.keys(photoFor ?? {})).toEqual([GAME]);
     const own = Object.values(photoFor![GAME] as Record<string, Record<string, unknown>>)[0]!;
     expect(own).toEqual({ portrait: { focalX: 0.5, focalY: 0.3, zoom: 1 } });
+  });
+});
+
+describe("4. a set slide's photo, all in one place", () => {
+  const putDocs = (requests: ReturnType<typeof openSet>) =>
+    requests
+      .filter((r) => r.method === "PUT" && /set-design$/.test(r.url))
+      .map(
+        (r) =>
+          (
+            r.body as {
+              document: {
+                arrangement?: {
+                  ownPhotos?: Record<string, unknown>;
+                  photoFor?: Record<string, Record<string, unknown>>;
+                };
+              };
+            }
+          ).document.arrangement,
+      );
+
+  it("the slide-level Change photo's Fade edges write this slide's fade override", async () => {
+    const requests = openSet();
+    const strip = await screen.findByRole("navigation", { name: "Slides" });
+    fireEvent.click(within(strip).getByRole("button", { name: /^2\. A Grade/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change photo" }));
+    await panelIs("photo");
+    const fade = within(slot()).getByRole("region", { name: "Fade edges" });
+    fireEvent.click(within(fade).getByRole("radio", { name: "Soft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(putDocs(requests)).toHaveLength(1));
+    const photoFor = putDocs(requests)[0]!.photoFor;
+    expect(Object.keys(photoFor ?? {})).toEqual([GAME]);
+    expect(Object.values(photoFor![GAME]!)[0]).toEqual({
+      portrait: {
+        focalX: 0.5,
+        focalY: 0.5,
+        zoom: 1,
+        fade: { top: 12, bottom: 12, left: 12, right: 12 },
+      },
+    });
+  });
+
+  it("Replace photo works from inside the photo's Edit: library, then Back to automatic", async () => {
+    const requests = openSet();
+    const strip = await screen.findByRole("navigation", { name: "Slides" });
+    fireEvent.click(within(strip).getByRole("button", { name: /^2\. A Grade/ }));
+    // The game slide's team page photo.
+    await click("team-l2");
+    fireEvent.click(tool("Edit")!);
+    await panelIs("edit");
+    const names = within(screen.getByTestId("layer-design-panel"))
+      .getAllByRole("region")
+      .map((r) => r.getAttribute("aria-label"))
+      .slice(0, 3);
+    expect(names).toEqual(["Replace photo", "Photo", "Fade edges"]);
+    const replace = () => within(slot()).getByRole("region", { name: "Replace photo" });
+    fireEvent.click(within(replace()).getByText("From library"));
+    fireEvent.click(await within(replace()).findByLabelText("Use library photo 8"));
+    // The photo's Edit stays open on the new photo, back at the menu.
+    await waitFor(() => expect(within(replace()).getByText("Random")).toBeTruthy());
+    expect(slot().getAttribute("data-panel")).toBe("edit");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(putDocs(requests)).toHaveLength(1));
+    expect(putDocs(requests)[0]!.ownPhotos?.[GAME]).toMatchObject({ photoId: 8 });
+
+    fireEvent.click(within(replace()).getByText("Back to automatic photo"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(false),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(putDocs(requests)).toHaveLength(2));
+    // The slide is back on its automatic photo: no own photo is stored for it.
+    expect(putDocs(requests)[1]?.ownPhotos?.[GAME]).toBeUndefined();
   });
 });
 

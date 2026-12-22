@@ -116,9 +116,23 @@ export function NumberField({
   );
 }
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({
+  title,
+  children,
+  sectionRef,
+}: {
+  title: string;
+  children: React.ReactNode;
+  /** A section the editor moves to (the photo layer's Edit lands on Photo): focusable by script. */
+  sectionRef?: React.Ref<HTMLElement>;
+}) {
   return (
-    <section aria-label={title} className="space-y-2 border-t border-[var(--ed-line)] pt-3">
+    <section
+      ref={sectionRef}
+      aria-label={title}
+      tabIndex={sectionRef ? -1 : undefined}
+      className="space-y-2 border-t border-[var(--ed-line)] pt-3 focus:outline-none"
+    >
       <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--ed-ink2)]">{title}</h3>
       {children}
     </section>

@@ -1,8 +1,8 @@
 /**
  * One panel slot, Position, and the Pages view (New Studio, Nov 2026, Ash's
  * feedback): every tool opens in the one panel beside the rail, the last one
- * opened replacing it; the toolbar above the canvas offers Replace (a photo),
- * Edit and Position by the layer's type; a click on the empty page opens Edit
+ * opened replacing it; the toolbar above the canvas offers Edit and Position
+ * by the layer's type (a photo's Replace is a shortcut into its Edit); a click on the empty page opens Edit
  * page; Position (Arrange and Layers) is the single way in to a page's
  * layers; and a set's pages show as Thumbnails (the strip, the default) or
  * Scroll (every slide stacked), remembered in this browser.
@@ -201,7 +201,7 @@ describe("the contextual toolbar, by layer type", () => {
     expectNothingOverCanvas();
   });
 
-  it("a photo layer adds Replace: its photo and Photo position, in the slot", async () => {
+  it("a photo layer's Edit is the one place: Replace photo, Photo, Fade edges, then More settings", async () => {
     openCard();
     await pick("ph");
     expect(
@@ -210,16 +210,58 @@ describe("the contextual toolbar, by layer type", () => {
         .slice(0, 3)
         .map((b) => b.textContent?.trim()),
     ).toEqual(["Replace", "Edit", "Position"]);
-    fireEvent.click(tool("Replace")!);
-    expect(slot().getAttribute("data-panel")).toBe("replace");
-    expect(within(slot()).getByTestId("host-photo-panel")).toBeTruthy();
-    expect(within(slot()).getByRole("region", { name: "Photo position" })).toBeTruthy();
-    // Edit is the layer's design settings (filters, style, show when).
     fireEvent.click(tool("Edit")!);
+    expect(slot().getAttribute("data-panel")).toBe("edit");
     expect(within(slot()).getByRole("heading", { name: "Edit photo" })).toBeTruthy();
-    expect(within(slot()).getByTestId("layer-design-panel")).toBeTruthy();
-    expect(within(slot()).queryByRole("region", { name: "Photo position" })).toBeNull();
+    const panel = within(slot()).getByTestId("layer-design-panel");
+    // Top to bottom, in the document's order.
+    const order = [
+      within(panel).getByRole("region", { name: "Replace photo" }),
+      within(panel).getByRole("region", { name: "Photo" }),
+      within(panel).getByRole("region", { name: "Fade edges" }),
+      within(panel).getByTestId("more-settings"),
+    ];
+    for (let i = 1; i < order.length; i++)
+      expect(
+        order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // Replace photo is the host's Change photo itself, inside Edit.
+    expect(
+      within(within(panel).getByRole("region", { name: "Replace photo" })).getByTestId(
+        "host-photo-panel",
+      ),
+    ).toBeTruthy();
+    // The rest of the layer's settings wait, closed, under More settings.
+    const more = within(panel).getByTestId("more-settings") as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    for (const name of ["Photo source", "Show when", "Style", "Motion"])
+      expect(more.contains(within(panel).getByRole("region", { name }))).toBe(true);
     expectNothingOverCanvas();
+  });
+
+  it("the toolbar's Replace is a shortcut: Edit, scrolled to and focused on Replace photo", async () => {
+    const scrolled: Element[] = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      openCard();
+      await pick("ph");
+      fireEvent.click(tool("Replace")!);
+      // No separate Replace panel: the photo's Edit, at Replace photo.
+      expect(slot().getAttribute("data-panel")).toBe("edit");
+      expect(within(slot()).getByRole("heading", { name: "Edit photo" })).toBeTruthy();
+      const replace = within(slot()).getByRole("region", { name: "Replace photo" });
+      await waitFor(() => expect(document.activeElement).toBe(replace));
+      expect(scrolled).toContain(replace);
+      // Photo and Fade edges are right there under it.
+      expect(within(slot()).getByRole("region", { name: "Photo" })).toBeTruthy();
+      expect(within(slot()).getByRole("region", { name: "Fade edges" })).toBeTruthy();
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "scrollIntoView", had);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it("a different layer changes the toolbar, and the open panel follows", async () => {
@@ -235,15 +277,16 @@ describe("the contextual toolbar, by layer type", () => {
     expect(within(slot()).getByRole("heading", { name: "Edit layer" })).toBeTruthy();
   });
 
-  it("with no Change photo or Photo position to offer, a photo has no Replace", async () => {
-    // A template being designed (no draft) has neither.
+  it("with no Change photo to offer, a photo has no Replace; its Edit still has Photo and Fade edges", async () => {
+    // The host offers no Change photo (no photo panel).
     openCard(undefined, false);
     await pick("ph");
-    // Photo position is a draft's, so Replace still shows for this draft card.
-    expect(tool("Replace")).toBeTruthy();
-    fireEvent.click(tool("Replace")!);
+    expect(tool("Replace")).toBeNull();
+    fireEvent.click(tool("Edit")!);
     expect(within(slot()).queryByTestId("host-photo-panel")).toBeNull();
-    expect(within(slot()).getByRole("region", { name: "Photo position" })).toBeTruthy();
+    expect(within(slot()).queryByRole("region", { name: "Replace photo" })).toBeNull();
+    expect(within(slot()).getByRole("region", { name: "Photo" })).toBeTruthy();
+    expect(within(slot()).getByRole("region", { name: "Fade edges" })).toBeTruthy();
   });
 });
 
