@@ -9431,6 +9431,24 @@ export interface SaveDraftTemplateRequest {
   name: string;
 }
 
+export interface DraftLayoutForFuture {
+  /** Whether the card's layout may update its kind's template. */
+  eligible: boolean;
+  kind: string;
+  /** The kind's readable name ("Milestone"). */
+  kindLabel: string;
+  /** The look of the library template the club's template came from, if any. */
+  lookName: string | null;
+  /** Why the option doesn't apply, when it doesn't. */
+  reason: string | null;
+}
+
+export interface DraftLayoutSaved {
+  templateId: number;
+  kind: string;
+  version: number;
+}
+
 export interface EditorTemplate {
   id: number;
   name: string;

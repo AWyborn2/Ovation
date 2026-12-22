@@ -6610,6 +6610,58 @@ paths:
         "404":
           description: Draft not found
 
+  /social-drafts/{id}/layout-for-future:
+    get:
+      operationId: getDraftLayoutForFuture
+      tags: [socialCards]
+      summary: Whether a card's layout can update its kind's template for future cards
+      description: >-
+        Read only. A single card's layout can update the club's template for its
+        kind. Sets and carousels keep their layout on the card. A junior card can
+        only update a template that draws junior cards alone; a kind whose
+        template senior cards share keeps a junior card's layout on the card.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Whether the option applies, and what the prompt names
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftLayoutForFuture"
+        "404":
+          description: Draft not found
+    post:
+      operationId: saveDraftLayoutForFuture
+      tags: [socialCards]
+      summary: Write a card's saved layout into the club's template for its kind
+      description: >-
+        Copies the draft's saved layout (not its card data) into the club's
+        default template for the kind, creating it from the library first if the
+        club has none. The template counts as edited, so it stops following
+        library updates. Cards already made, queued ones included, don't change.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The template that now holds the layout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftLayoutSaved"
+        "400":
+          description: The layout can't update a template (a set, a junior card without a junior template, or an invalid layout)
+        "404":
+          description: Draft not found
+        "409":
+          description: The template changed while saving; try again
+
   /editor-templates:
     get:
       operationId: listEditorTemplates
@@ -25541,6 +25593,38 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+
+    DraftLayoutForFuture:
+      type: object
+      required: [eligible, kind, kindLabel, lookName, reason]
+      properties:
+        eligible:
+          type: boolean
+          description: Whether the card's layout may update its kind's template.
+        kind:
+          type: string
+        kindLabel:
+          type: string
+          description: The kind's readable name ("Milestone").
+        lookName:
+          type: string
+          nullable: true
+          description: The look of the library template the club's template came from, if any.
+        reason:
+          type: string
+          nullable: true
+          description: Why the option doesn't apply, when it doesn't.
+
+    DraftLayoutSaved:
+      type: object
+      required: [templateId, kind, version]
+      properties:
+        templateId:
+          type: integer
+        kind:
+          type: string
+        version:
+          type: integer
 
     EditorTemplate:
       type: object

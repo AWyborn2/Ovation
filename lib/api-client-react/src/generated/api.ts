@@ -160,6 +160,8 @@ import type {
   DeleteClubPhotosRequest,
   DeleteJuniorLibraryPhotos200,
   DirectoryClub,
+  DraftLayoutForFuture,
+  DraftLayoutSaved,
   DraftPhotoPool,
   DraftSetDesign,
   DraftSweepRequest,
@@ -21538,6 +21540,155 @@ export const useSaveDraftAsTemplate = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getSaveDraftAsTemplateMutationOptions(options));
+    }
+
+export const getGetDraftLayoutForFutureUrl = (id: number,) => {
+
+
+
+
+  return `/api/social-drafts/${id}/layout-for-future`
+}
+
+/**
+ * Read only. A single card's layout can update the club's template for its kind. Sets and carousels keep their layout on the card. A junior card can only update a template that draws junior cards alone; a kind whose template senior cards share keeps a junior card's layout on the card.
+ * @summary Whether a card's layout can update its kind's template for future cards
+ */
+export const getDraftLayoutForFuture = async (id: number, options?: RequestInit): Promise<DraftLayoutForFuture> => {
+
+  return customFetch<DraftLayoutForFuture>(getGetDraftLayoutForFutureUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDraftLayoutForFutureQueryKey = (id: number,) => {
+    return [
+    `/api/social-drafts/${id}/layout-for-future`
+    ] as const;
+    }
+
+
+export const getGetDraftLayoutForFutureQueryOptions = <TData = Awaited<ReturnType<typeof getDraftLayoutForFuture>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDraftLayoutForFuture>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDraftLayoutForFutureQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDraftLayoutForFuture>>> = ({ signal }) => getDraftLayoutForFuture(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDraftLayoutForFuture>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDraftLayoutForFutureQueryResult = NonNullable<Awaited<ReturnType<typeof getDraftLayoutForFuture>>>
+export type GetDraftLayoutForFutureQueryError = ErrorType<void>
+
+
+/**
+ * @summary Whether a card's layout can update its kind's template for future cards
+ */
+
+export function useGetDraftLayoutForFuture<TData = Awaited<ReturnType<typeof getDraftLayoutForFuture>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDraftLayoutForFuture>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDraftLayoutForFutureQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSaveDraftLayoutForFutureUrl = (id: number,) => {
+
+
+
+
+  return `/api/social-drafts/${id}/layout-for-future`
+}
+
+/**
+ * Copies the draft's saved layout (not its card data) into the club's default template for the kind, creating it from the library first if the club has none. The template counts as edited, so it stops following library updates. Cards already made, queued ones included, don't change.
+ * @summary Write a card's saved layout into the club's template for its kind
+ */
+export const saveDraftLayoutForFuture = async (id: number, options?: RequestInit): Promise<DraftLayoutSaved> => {
+
+  return customFetch<DraftLayoutSaved>(getSaveDraftLayoutForFutureUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getSaveDraftLayoutForFutureMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDraftLayoutForFuture>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveDraftLayoutForFuture>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['saveDraftLayoutForFuture'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveDraftLayoutForFuture>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  saveDraftLayoutForFuture(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveDraftLayoutForFutureMutationResult = NonNullable<Awaited<ReturnType<typeof saveDraftLayoutForFuture>>>
+
+    export type SaveDraftLayoutForFutureMutationError = ErrorType<void>
+
+    /**
+ * @summary Write a card's saved layout into the club's template for its kind
+ */
+export const useSaveDraftLayoutForFuture = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDraftLayoutForFuture>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveDraftLayoutForFuture>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getSaveDraftLayoutForFutureMutationOptions(options));
     }
 
 export const getListEditorTemplatesUrl = () => {

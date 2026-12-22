@@ -71,6 +71,7 @@ import {
   setTemplateKind,
 } from "../lib/template-library/draw";
 import { TemplateLibraryError } from "../lib/template-library/errors";
+import { layoutForFuture, saveLayoutForFuture } from "../lib/layout-for-future";
 import { loadDraftSetDesign, saveDraftSetDesign } from "../lib/template-library/set-design";
 import { isSetDocument } from "@workspace/scorecard/kind-templates";
 import { checkedSlidePhotos, SlidePhotoError, slidePhotoPool } from "../lib/slide-photos";
@@ -916,6 +917,68 @@ router.post(
       })
       .returning();
     res.status(201).json(presentTemplate(row));
+  },
+);
+
+/**
+ * Whether a card's layout can update its kind's template for future cards, and
+ * the names the editor's prompt shows. Reads only (never creates a template).
+ */
+router.get(
+  "/social-drafts/:id/layout-for-future",
+  requireAdmin,
+  async (req, res): Promise<void> => {
+    const id = parseId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Invalid id" });
+      return;
+    }
+    const tenantId = getTenantId(req);
+    const draft = await loadDraft(tenantId, id);
+    if (!draft) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    res.json(await layoutForFuture(tenantId, draft));
+  },
+);
+
+/**
+ * The card's saved layout (not its data) becomes its kind's template for
+ * future cards: the club's default copy, which counts as edited from here.
+ * Cards already made, queued ones included, keep their design.
+ */
+router.post(
+  "/social-drafts/:id/layout-for-future",
+  requireAdmin,
+  requireEntitlement("socialStudio"),
+  async (req, res): Promise<void> => {
+    const id = parseId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Invalid id" });
+      return;
+    }
+    const tenantId = getTenantId(req);
+    const draft = await loadDraft(tenantId, id);
+    if (!draft) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const adminId = (req as RequestWithAdmin).admin?.id ?? null;
+    try {
+      const saved = await saveLayoutForFuture(tenantId, draft, adminId);
+      req.log.info(
+        { tenantId, draftId: id, adminId, ...saved },
+        "card layout saved to its kind's template for future cards",
+      );
+      res.json(saved);
+    } catch (err) {
+      if (err instanceof TemplateLibraryError) {
+        res.status(err.status).json(err.body);
+        return;
+      }
+      throw err;
+    }
   },
 );
 

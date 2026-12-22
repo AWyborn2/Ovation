@@ -354,8 +354,15 @@ export type EditorHost<T extends EditorTemplate = EditorTemplate> = {
   /** Club previews use the club's brand and latest cards; the console previews samples. */
   club: boolean;
   backHref: string;
-  /** Saves the document; rejects as the generated client does (409 carries the conflict). */
-  save: (baseVersion: number, document: Record<string, unknown>) => Promise<T>;
+  /**
+   * Saves the document; rejects as the generated client does (409 carries the
+   * conflict). `previous` is the document as last saved, stored the same way.
+   */
+  save: (
+    baseVersion: number,
+    document: Record<string, unknown>,
+    previous: Record<string, unknown>,
+  ) => Promise<T>;
   /** The stored template again, after a conflict. */
   reload: () => Promise<T | undefined>;
   /** Chips beside the title for the saved template at `version`. */
@@ -1303,6 +1310,9 @@ export function TemplateEditorV2<T extends EditorTemplate>({
         (full.setDesign
           ? storedSetDocument(full)
           : storedDocument(full, kind, sourceFormat)) as Record<string, unknown>,
+        (lastSaved.setDesign
+          ? storedSetDocument(lastSaved)
+          : storedDocument(lastSaved, kind, sourceFormat)) as Record<string, unknown>,
       );
       setBaseVersion(t.version);
       setCurrent(t);

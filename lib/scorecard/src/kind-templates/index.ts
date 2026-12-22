@@ -28,3 +28,4 @@ export * from "./set-slides";
 export * from "./slide-photo";
 export * from "./photo-frame";
 export * from "./publishable";
+export * from "./layout-only";
