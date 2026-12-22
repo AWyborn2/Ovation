@@ -19,6 +19,7 @@ import {
   type PackCardData,
 } from "@/lib/pack-render";
 import type { CardSize, ShareCardInput } from "@/lib/share-card";
+import { cardSponsorData } from "@/lib/pack-card-data";
 import type { CardAdjustments } from "./adjustments";
 import { LOGO_PLATE_ATTR } from "./logo-plate-fit";
 
@@ -264,5 +265,87 @@ describe("the Season sponsor switch (Logo / Text), every look", () => {
       );
     expect(html()).toContain(LOGO);
     expect(html("text")).toContain(LOGO);
+  });
+});
+
+/**
+ * The club's sponsors as the Studio has them, through the shared rule
+ * (`cardSponsorData` → `cardSponsors`) to the card. Every sponsor ticks only
+ * the team list card types, as Halls Head's do: a premiership card used to get
+ * no logo while its name line named the presenting sponsor.
+ */
+describe("the premiership footer sponsor from the club's sponsors", () => {
+  const PRESENTING_LOGO = "https://example.test/major-partner.png";
+  const BANK_LOGO = "https://example.test/community-bank.png";
+  const bundle = (presenting: boolean) => ({
+    activeSponsors: [
+      {
+        name: "Major Partner",
+        logoUrl: PRESENTING_LOGO,
+        cardKinds: ["teamList", "teamListRound"],
+        isPresenting: presenting,
+      },
+      {
+        name: "Community Bank Halls Head",
+        logoUrl: BANK_LOGO,
+        cardKinds: ["teamList", "teamListRound"],
+        grades: ["Female A Grade", "Female B Grade"],
+      },
+    ],
+  });
+  const card = (grade: string, presenting = true, sponsorShow?: "text") => {
+    const input = { ...(premiership as object), grade } as ShareCardInput;
+    const sponsors = cardSponsorData(bundle(presenting), input, true);
+    const html = renderPackCard(
+      input,
+      "portrait",
+      true,
+      tokens,
+      false,
+      {
+        brand: { name: "Sample CC", logoUrl: "https://example.test/crest.png" },
+        hashtag: "#SampleCC",
+        ...sponsors,
+      } as Partial<PackCardData> as never,
+      BLANK_PACK_ID,
+      sponsorShow ? { ...doc("broadcast-dark"), sponsorShow } : doc("broadcast-dark"),
+    );
+    const layers = drawnLayers(html, "portrait");
+    return {
+      sponsors,
+      logo: (url: string) => layers.some((l) => l.el.querySelector(`img[src="${url}"]`)),
+      plate: layers.some((l) => l.id === "card-sponsor-plate"),
+      text: layers.map((l) => l.el.textContent ?? "").join(" "),
+    };
+  };
+
+  it("with no sponsor ticked for premierships, draws the presenting sponsor's logo tile", () => {
+    const c = card("B Grade");
+    expect(c.sponsors.presentingSponsorName).toBe("Major Partner");
+    expect(c.logo(PRESENTING_LOGO)).toBe(true);
+    expect(c.plate).toBe(true);
+    // Set to Text, the name line names the same sponsor.
+    const t = card("B Grade", true, "text");
+    expect(t.logo(PRESENTING_LOGO)).toBe(false);
+    expect(t.text).toMatch(/Major Partner/i);
+  });
+
+  it("a Female A Grade premiership draws the Female A team sponsor, and names it", () => {
+    const c = card("Female A Grade");
+    expect(c.sponsors.presentingSponsorName).toBe("Community Bank Halls Head");
+    expect(c.logo(BANK_LOGO)).toBe(true);
+    expect(c.logo(PRESENTING_LOGO)).toBe(false);
+    const t = card("Female A Grade", true, "text");
+    expect(t.text).toMatch(/Community Bank Halls Head/i);
+    expect(t.text).not.toMatch(/Major Partner/i);
+  });
+
+  it("with no presenting sponsor and none ticked, draws no sponsor at all", () => {
+    const c = card("B Grade", false);
+    expect(c.sponsors.sponsors).toEqual([]);
+    expect(c.sponsors.presentingSponsorName).toBeNull();
+    expect(c.logo(PRESENTING_LOGO)).toBe(false);
+    expect(c.plate).toBe(false);
+    expect(c.text).not.toMatch(/Major Partner/i);
   });
 });

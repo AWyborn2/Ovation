@@ -111,17 +111,24 @@ function AddListChooser({
 export type SponsorShowControl = {
   /** The draft's choice; "logo" when none is saved. */
   value: SponsorShow;
-  /** Whether the sponsor has a logo uploaded (without one the card shows the name). */
+  /**
+   * Whether a sponsor resolved for the card at all (a team's own sponsor, one
+   * ticked for the card type, or the club's presenting sponsor). Absent: yes.
+   */
+  hasSponsor?: boolean;
+  /** Whether the card's sponsor has a logo uploaded (without one the card shows the name). */
   hasLogo: boolean;
   onChange: (next: SponsorShow) => void;
 };
 
-/** The sponsor switch's note when there's no logo to show. */
+/** The sponsor switch's note when the card's sponsor has no logo to show. */
 export const NO_SPONSOR_LOGO_NOTE = "No logo uploaded, showing name";
+/** The sponsor switch's note when no sponsor resolves for the card at all. */
+export const NO_SPONSOR_SET_NOTE = "No sponsor set for this card";
 
 /** Logo / Text for the card's season sponsor (a premiership card's footer). */
 function SponsorShowSwitch({ control }: { control: SponsorShowControl }) {
-  const { value, hasLogo, onChange } = control;
+  const { value, hasSponsor = true, hasLogo, onChange } = control;
   return (
     <section aria-label="Season sponsor">
       <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--ed-ink2)]">
@@ -147,11 +154,13 @@ function SponsorShowSwitch({ control }: { control: SponsorShowControl }) {
         ))}
       </div>
       <p className="mt-1 text-xs text-[var(--ed-ink2)]">
-        {!hasLogo && value === "logo"
-          ? NO_SPONSOR_LOGO_NOTE
-          : value === "logo"
-            ? "Shows the sponsor's logo on this card."
-            : "Shows the sponsor's name on this card."}
+        {!hasSponsor
+          ? NO_SPONSOR_SET_NOTE
+          : !hasLogo && value === "logo"
+            ? NO_SPONSOR_LOGO_NOTE
+            : value === "logo"
+              ? "Shows the sponsor's logo on this card."
+              : "Shows the sponsor's name on this card."}
       </p>
     </section>
   );

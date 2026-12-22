@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildPackData,
+  cardIsJunior,
   cardSponsorData,
   tenantHashtag,
   kindSponsors,
@@ -238,5 +239,51 @@ describe("cardSponsorData (player sponsors)", () => {
       presentingSponsorName: null,
       playerSponsors: [],
     });
+  });
+});
+
+describe("cardSponsorData (team sponsor first, presenting fallback)", () => {
+  const bundle = {
+    activeSponsors: [
+      { name: "Club Major", logoUrl: "/major.png", cardKinds: ["teamList"], isPresenting: true },
+      {
+        name: "Community Bank",
+        logoUrl: "/bank.png",
+        cardKinds: ["teamList"],
+        grades: ["Female A Grade"],
+      },
+    ],
+  };
+
+  it("a premiership carries its team's sponsor, else the presenting sponsor", () => {
+    expect(cardSponsorData(bundle, { kind: "premiership", grade: "Female A Grade" }, true)).toEqual(
+      {
+        sponsors: [{ name: "Community Bank", logoUrl: "/bank.png" }],
+        presentingSponsorName: "Community Bank",
+        playerSponsors: [],
+      },
+    );
+    expect(cardSponsorData(bundle, { kind: "premiership", grade: "B Grade" }, true)).toEqual({
+      sponsors: [{ name: "Club Major", logoUrl: "/major.png" }],
+      presentingSponsorName: "Club Major",
+      playerSponsors: [],
+    });
+  });
+
+  it("a junior card (its flag, or Junior Highlights) gets no fallback", () => {
+    expect(cardIsJunior({ kind: "juniorHighlights" })).toBe(true);
+    expect(cardIsJunior({ kind: "matchDay", junior: true })).toBe(true);
+    expect(cardIsJunior({ kind: "matchDay" })).toBe(false);
+    expect(
+      cardSponsorData(bundle, { kind: "matchDay", grade: "Female A Grade", junior: true }, true)
+        .sponsors,
+    ).toEqual([]);
+    expect(
+      cardSponsorData(bundle, { kind: "juniorHighlights", grade: "Under 12" }, true).sponsors,
+    ).toEqual([]);
+    // Its name line is the club's presenting sponsor, as before.
+    expect(
+      cardSponsorData(bundle, { kind: "ladder", junior: true }, true).presentingSponsorName,
+    ).toBe("Club Major");
   });
 });

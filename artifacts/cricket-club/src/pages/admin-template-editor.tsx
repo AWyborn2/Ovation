@@ -1248,6 +1248,8 @@ export function TemplateEditorV2<T extends EditorTemplate>({
     singleCard && SPONSOR_SHOW_KINDS.has(pageKind)
       ? {
           value: full.sponsorShow === "text" ? "text" : "logo",
+          // The card's resolved sponsor (the strip's first): none at all, or none with a logo.
+          hasSponsor: !!shownData.sponsors?.[0],
           hasLogo: !!shownData.sponsors?.[0]?.logoUrl,
           onChange: (next) =>
             editFull((d) => {
