@@ -31,7 +31,7 @@ import { DEFAULT_TEMPLATES, CAPTION_VARIATIONS } from "./social-cards-helpers";
 import { objectUrl } from "./photo-store";
 import { draftPhotoFocus } from "./photo-focus-snapshot";
 import { draftFrameAspect } from "./photo-frame-aspect";
-import { PLAYER_SPONSOR_KINDS } from "@workspace/scorecard/card-sponsors";
+import { gradeMatchKey, PLAYER_SPONSOR_KINDS } from "@workspace/scorecard/card-sponsors";
 
 /**
  * What every auto-draft carries from the moment it is created (Social Studio
@@ -241,6 +241,27 @@ const newestFirst = () => [
   desc(sql`coalesce(${clubPhotosTable.takenAt}, ${clubPhotosTable.createdAt})`),
   desc(clubPhotosTable.id),
 ];
+
+/**
+ * A grade column that names `grade`, compared as `gradeMatchKey` does (case,
+ * spaces and punctuation aside: "Colts", "colts " and "COLTS" are one grade),
+ * since a hand-made card's grade is typed while the photo library's and the
+ * photo rules' come from the club's grade list. A grade with no letters or
+ * digits matches exactly.
+ */
+function gradeIs(column: SQL | typeof clubPhotosTable.grade, grade: string): SQL {
+  const key = gradeMatchKey(grade);
+  if (!key) return sql`${column} = ${grade}`;
+  return sql`regexp_replace(lower(${column}), '[^a-z0-9]', '', 'g') = ${key}`;
+}
+
+/**
+ * Card kinds whose preferred photo types outrank the frame fit: a premiership
+ * card wants the grade's Premiership photo, then a Team or Celebrating one,
+ * whatever their focus boxes (the band draws the whole photo). The fit then
+ * only breaks ties within a type.
+ */
+export const TYPE_FIRST_KINDS: ReadonlySet<string> = new Set(["premiership"]);
 
 /**
  * Rank a photo by the card's preferred photo types: 0 for a photo with the
@@ -492,6 +513,7 @@ async function randomGradePhoto(
   types: readonly PhotoType[],
   format: MatchFormat | null,
   frameAspect: number | null = null,
+  typeFirst = false,
 ): Promise<string | null> {
   const fit = fitRank(frameAspect);
   const rows = await db
@@ -506,15 +528,24 @@ async function randomGradePhoto(
     .where(
       and(
         eq(clubPhotosTable.tenantId, tenantId),
-        eq(clubPhotosTable.grade, grade),
+        gradeIs(clubPhotosTable.grade, grade),
         shapeAllowed(frameAspect),
       ),
     )
     .orderBy(...newestFirst());
   if (rows.length === 0) return null;
+  const bestFitting = <T extends { fit: unknown }>(pool: readonly T[]): readonly T[] => {
+    const best = Math.min(...pool.map((r) => Number(r.fit)));
+    return pool.filter((r) => Number(r.fit) === best);
+  };
+  if (typeFirst) {
+    // The rule's narrowing, then the card's preferred types, then the best fit.
+    const ruled = ruleType ? preferredPool(rows, [ruleType]) : rows;
+    const pool = bestFitting(preferredPool(ruled, types));
+    return objectUrl(seededPick(formatPool(pool, format), seed).objectPath);
+  }
   // The photos that fit the card's frame best, then the rule's own narrowing.
-  const bestFit = Math.min(...rows.map((r) => Number(r.fit)));
-  const fitting = rows.filter((r) => Number(r.fit) === bestFit);
+  const fitting = bestFitting(rows);
   const ruled = ruleType ? preferredPool(fitting, [ruleType]) : fitting;
   return objectUrl(seededPick(formatPool(preferredPool(ruled, types), format), seed).objectPath);
 }
@@ -679,10 +710,13 @@ async function pickByRuleKind(
     .where(
       and(
         eq(cardPhotoRulesTable.tenantId, tenantId),
-        eq(cardPhotoRulesTable.grade, opts.grade),
+        gradeIs(sql`${cardPhotoRulesTable.grade}`, opts.grade),
         eq(cardPhotoRulesTable.cardKind, kind),
       ),
-    );
+    )
+    // The rule saved for exactly this grade, when two spellings both have one.
+    .orderBy(sql`(${cardPhotoRulesTable.grade} = ${opts.grade}) DESC`, cardPhotoRulesTable.id)
+    .limit(1);
   if (!rule) return null;
   // `random` and `player` rules are retired for the policy kinds.
   if (PHOTO_POLICY[kind] && rule.mode !== "fixed") return null;
@@ -727,6 +761,7 @@ async function pickByRuleKind(
     types,
     format,
     aspectOf(opts),
+    TYPE_FIRST_KINDS.has(kind),
   );
   return url ? { url, source: "auto:rule-random" } : null;
 }
@@ -781,18 +816,20 @@ export async function pickDraftPhoto(
   if (opts.grade) {
     // The card's preferred photo types first, then its match format; then a
     // team shot (no individual player tags) over a player's action photo; then
-    // the newest.
+    // the newest. The frame fit comes first, except on a premiership card,
+    // whose types outrank it (TYPE_FIRST_KINDS).
     const playerTagged = sql`EXISTS (SELECT 1 FROM ${clubPhotoPlayersTable} WHERE ${clubPhotoPlayersTable.photoId} = ${clubPhotosTable.id} AND ${clubPhotoPlayersTable.tenantId} = ${tenantId})`;
-    const ranks = [fitRank(aspectOf(opts)), typeRank(types), formatRank(format)].filter(
-      (r): r is SQL => r !== null,
-    );
+    const fit = fitRank(aspectOf(opts));
+    const typed = typeRank(types);
+    const ordered = opts.kind && TYPE_FIRST_KINDS.has(opts.kind) ? [typed, fit] : [fit, typed];
+    const ranks = [...ordered, formatRank(format)].filter((r): r is SQL => r !== null);
     const [gradePhoto] = await db
       .select({ objectPath: clubPhotosTable.objectPath })
       .from(clubPhotosTable)
       .where(
         and(
           eq(clubPhotosTable.tenantId, tenantId),
-          eq(clubPhotosTable.grade, opts.grade),
+          gradeIs(clubPhotosTable.grade, opts.grade),
           shapeAllowed(aspectOf(opts)),
         ),
       )
@@ -814,7 +851,7 @@ async function gradeTeamPhoto(tenantId: number, opts: PhotoPickOptions): Promise
     .where(
       and(
         eq(clubPhotosTable.tenantId, tenantId),
-        eq(clubPhotosTable.grade, opts.grade),
+        gradeIs(clubPhotosTable.grade, opts.grade),
         sql`${clubPhotosTable.photoTypes} && ARRAY['team','celebrating']::text[]`,
         shapeAllowed(aspectOf(opts)),
       ),
@@ -1039,9 +1076,15 @@ export async function draftPickOptions(
             return matchDraftFeaturedPlayer(tenantId, d);
           }
         : playerId,
-    // The draft's own design when it is templated, else the club's template.
+    // The draft's own design when it is templated, else the club's template;
+    // a premiership card's at the draft's own size (DRAFT_SIZE_FRAME_KINDS).
     frameAspect: () =>
-      draftFrameAspect(tenantId, kind, d.templateVersion !== null ? d.adjustments : undefined),
+      draftFrameAspect(
+        tenantId,
+        kind,
+        d.templateVersion !== null ? d.adjustments : undefined,
+        d.designSize,
+      ),
   };
 }
 
@@ -1130,7 +1173,8 @@ async function repickAutoDraftPhotos(
   let changed = 0;
   for (const d of open) {
     const opts = await draftPickOptions(tenantId, d);
-    if (opts.junior || (scope && opts.grade !== scope.grade)) continue;
+    if (opts.junior || (scope && gradeMatchKey(opts.grade) !== gradeMatchKey(scope.grade)))
+      continue;
     const photo = await pickDraftPhoto(tenantId, opts);
     // The design's sourced photo layers re-pick with the draft's photo.
     const { draftLayerPhotos } = await import("./layer-photos");
