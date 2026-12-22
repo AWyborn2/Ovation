@@ -379,12 +379,14 @@ export async function renderDraftSlides(
   );
 
   const sponsorsOn = settings.sponsorsEnabled;
-  // The same rule the Studio preview uses: a team list's own sponsor, and on a
-  // card about one player that player's sponsors (player sponsors).
+  // The same rule the Studio preview uses: a team's own sponsor, on a card
+  // about one player that player's sponsors (player sponsors), else the club
+  // strip or the presenting sponsor. A junior card keeps its own rule.
   const strip = cardSponsors(sponsors, {
     kind,
     grade: typeof input.grade === "string" ? input.grade : null,
     playerId: junior ? null : draft.subjectPlayerId,
+    junior: junior || kind === "juniorHighlights",
   });
   const shortName = brand.shortName;
   // The same tenant payload the Studio preview passes (lib/pack-card-data.ts):

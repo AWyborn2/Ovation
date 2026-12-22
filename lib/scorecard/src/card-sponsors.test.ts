@@ -167,3 +167,168 @@ describe("sponsorShowsName (Season sponsor: Logo / Text)", () => {
     expect([...SPONSOR_SHOW_KINDS]).toEqual(["premiership"]);
   });
 });
+
+/**
+ * Team sponsor first, then the presenting sponsor as a fallback (Dec 2026).
+ * Modelled on Halls Head: every sponsor ticks only Team List and Round Team
+ * Lists, Community Bank sponsors the Female A and B teams, and a premiership
+ * card used to get an empty strip while its "presented by" line still named
+ * the presenting sponsor.
+ */
+describe("sponsorsForCard: team sponsor first, presenting sponsor fallback", () => {
+  const TEAM_LISTS = ["teamList", "teamListRound"];
+  const CLUB = [
+    { name: "Major Partner", cardKinds: TEAM_LISTS, isPresenting: true, logoUrl: "major.png" },
+    {
+      name: "Community Bank Halls Head",
+      cardKinds: TEAM_LISTS,
+      grades: ["Female A Grade", "Female B Grade"],
+      logoUrl: "bank.png",
+    },
+    { name: "A Grade Co", cardKinds: TEAM_LISTS, grades: ["A Grade"], logoUrl: "a.png" },
+    { name: "Gallery", cardKinds: TEAM_LISTS, logoUrl: "gallery.png" },
+    { name: "Sam's Sponsor", cardKinds: [], players: [{ id: 42 }], logoUrl: "sam.png" },
+  ];
+  const strip = (ctx: CardSponsorContext, list: SponsorLike[] = CLUB) => names(list, ctx);
+
+  it("a premiership card with no sponsor ticked for it carries the presenting sponsor", () => {
+    expect(strip({ kind: "premiership", grade: "B Grade" })).toEqual(["Major Partner"]);
+    expect(strip({ kind: "premiership" })).toEqual(["Major Partner"]);
+    const r = cardSponsors(CLUB, { kind: "premiership", grade: "B Grade" });
+    expect(r.sponsors[0]!.logoUrl).toBe("major.png");
+    expect(r.presentingName).toBe("Major Partner");
+  });
+
+  it("a Female A Grade premiership carries the Female A team sponsor, and the name line agrees", () => {
+    const r = cardSponsors(CLUB, { kind: "premiership", grade: "Female A Grade" });
+    expect(r.sponsors.map((s) => s.name)).toEqual(["Community Bank Halls Head"]);
+    expect(r.presentingName).toBe("Community Bank Halls Head");
+    expect(r.playerSponsors).toEqual([]);
+  });
+
+  it("a game day fixture card follows its team's sponsor too", () => {
+    expect(strip({ kind: "matchDay", grade: "female b grade" })).toEqual([
+      "Community Bank Halls Head",
+    ]);
+    expect(cardSponsors(CLUB, { kind: "matchDay", grade: "A Grade" }).presentingName).toBe(
+      "A Grade Co",
+    );
+    // No team sponsor: the presenting sponsor, as for any other card.
+    expect(strip({ kind: "matchDay", grade: "C Grade" })).toEqual(["Major Partner"]);
+  });
+
+  it("other kinds with a grade keep the club strip, not the team's sponsor", () => {
+    for (const kind of ["gradeLeader", "record", "matchSummary", "ladder"])
+      expect(strip({ kind, grade: "Female A Grade" }), kind).toEqual(["Major Partner"]);
+  });
+
+  it("a sponsor ticked for the kind still wins over the presenting fallback", () => {
+    const list = [...CLUB, { name: "Flags Co", cardKinds: ["premiership"], logoUrl: "f.png" }];
+    expect(strip({ kind: "premiership", grade: "B Grade" }, list)).toEqual(["Flags Co"]);
+    expect(cardSponsors(list, { kind: "premiership", grade: "B Grade" }).presentingName).toBe(
+      "Major Partner",
+    );
+  });
+
+  it("leaves a team list as it was", () => {
+    expect(strip({ kind: "teamList", grade: "Female A Grade" })).toEqual([
+      "Community Bank Halls Head",
+    ]);
+    expect(strip({ kind: "teamList", grade: "B Grade" })).toEqual(["Major Partner", "Gallery"]);
+    expect(strip({ kind: "teamList", grade: null })).toEqual(["Major Partner", "Gallery"]);
+    // The existing team list fixtures (top of this file) still read the same.
+    expect(names(SPONSORS, { kind: "teamList", grade: "A Grade" })).toEqual(["A Grade Co"]);
+    expect(names(SPONSORS, { kind: "teamList", grade: "B Grade" })).toEqual([
+      "Presenting",
+      "Gallery",
+    ]);
+  });
+
+  it("names a team list's own sponsor on its name line (it used to name the presenting one)", () => {
+    expect(cardSponsors(CLUB, { kind: "teamList", grade: "A Grade" }).presentingName).toBe(
+      "A Grade Co",
+    );
+    expect(cardSponsors(CLUB, { kind: "teamList", grade: "B Grade" }).presentingName).toBe(
+      "Major Partner",
+    );
+  });
+
+  it("leaves a player's card as it was", () => {
+    const r = cardSponsors(CLUB, { kind: "century", grade: "Female A Grade", playerId: 42 });
+    expect(r.sponsors.map((s) => s.name)).toEqual(["Sam's Sponsor"]);
+    expect(r.presentingName).toBe("Sam's Sponsor");
+    // A player without sponsors: never another player's, never the team's.
+    const other = cardSponsors(CLUB, { kind: "century", grade: "Female A Grade", playerId: 7 });
+    expect(other.sponsors.map((s) => s.name)).toEqual(["Major Partner"]);
+    expect(other.presentingName).toBe("Major Partner");
+    expect(other.playerSponsors).toEqual([]);
+  });
+
+  it("never falls back to a presenting sponsor that step 3 leaves out", () => {
+    // A presenting sponsor tagged with another team stays off a team list.
+    const teamPresenting = [
+      { name: "Big Co", cardKinds: ["ladder"], grades: ["A Grade"], isPresenting: true },
+    ];
+    expect(strip({ kind: "teamList", grade: "B Grade" }, teamPresenting)).toEqual([]);
+    // A presenting sponsor tagged with a player stays off another player's card.
+    const playerPresenting = [
+      { name: "Big Co", cardKinds: ["ladder"], players: [{ id: 9 }], isPresenting: true },
+    ];
+    expect(strip({ kind: "milestone", playerId: 3 }, playerPresenting)).toEqual([]);
+  });
+
+  it("with no presenting sponsor, a card with nothing ticked keeps an empty strip", () => {
+    const noPresenting = CLUB.map((s) => ({ ...s, isPresenting: false }));
+    const r = cardSponsors(noPresenting, { kind: "premiership", grade: "B Grade" });
+    expect(r.sponsors).toEqual([]);
+    expect(r.presentingName).toBeNull();
+    expect(strip({ kind: "ladder" }, noPresenting)).toEqual([]);
+  });
+
+  it("keeps the one-sponsor cap on the kinds that had it", () => {
+    expect(maxSponsorLogos("premiership")).toBe(1);
+    expect(maxSponsorLogos("matchSummary")).toBe(1);
+    expect(maxSponsorLogos("teamList")).toBe(1);
+    expect(maxSponsorLogos("matchDay")).toBeUndefined();
+  });
+});
+
+describe("sponsorsForCard: junior cards keep their rule", () => {
+  const TEAM_LISTS = ["teamList"];
+  const CLUB = [
+    { name: "Major Partner", cardKinds: TEAM_LISTS, isPresenting: true },
+    { name: "Junior Co", cardKinds: TEAM_LISTS, grades: ["Under 12 Gold"] },
+    { name: "Results Co", cardKinds: ["matchSummary"] },
+  ];
+  const strip = (ctx: CardSponsorContext) => names(CLUB, ctx);
+
+  it("never reaches the presenting sponsor by the fallback", () => {
+    for (const kind of ["premiership", "matchDay", "ladder", "juniorHighlights", "bigMoment"])
+      expect(strip({ kind, grade: "Under 13", junior: true }), kind).toEqual([]);
+    // The same cards, senior, do.
+    expect(strip({ kind: "ladder" })).toEqual(["Major Partner"]);
+  });
+
+  it("takes no team sponsor beyond a team list's", () => {
+    expect(strip({ kind: "matchDay", grade: "Under 12 Gold", junior: true })).toEqual([]);
+    expect(strip({ kind: "premiership", grade: "Under 12 Gold", junior: true })).toEqual([]);
+    // A junior team list carries its team's own sponsor, as it always did.
+    expect(strip({ kind: "teamList", grade: "Under 12 Gold", junior: true })).toEqual([
+      "Junior Co",
+    ]);
+  });
+
+  it("still carries the club-wide sponsors ticked for its kind", () => {
+    expect(strip({ kind: "matchSummary", junior: true })).toEqual(["Results Co"]);
+    expect(strip({ kind: "teamList", grade: "Under 9", junior: true })).toEqual(["Major Partner"]);
+  });
+
+  it("keeps its name line on the club's presenting sponsor", () => {
+    expect(cardSponsors(CLUB, { kind: "ladder", junior: true }).presentingName).toBe(
+      "Major Partner",
+    );
+    expect(
+      cardSponsors(CLUB, { kind: "matchDay", grade: "Under 12 Gold", junior: true }).presentingName,
+    ).toBe("Major Partner");
+  });
+});

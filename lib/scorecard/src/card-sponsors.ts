@@ -85,11 +85,33 @@ export type SponsorLike = {
 
 export type CardSponsorContext = {
   kind: string;
-  /** The card's grade (team lists). */
+  /** The card's grade (team lists, premierships, game day fixtures). */
   grade?: string | null;
   /** The one player the card is about (player-centred kinds). */
   playerId?: number | null;
+  /**
+   * A junior card. Junior cards keep the sponsor rule they had before the
+   * team-first and presenting fallback steps (Dec 2026): a team list's own
+   * sponsor, else the club-wide sponsors ticked for the kind, and nothing more.
+   */
+  junior?: boolean | null;
 };
+
+/**
+ * Card kinds that are one team's card: when the card's grade has its own
+ * sponsor (a sponsor tagged with that grade), that sponsor is the card's
+ * sponsor, whatever card types it ticks. A team list always worked this way;
+ * a premiership card and a game day fixture card joined it in Dec 2026, so a
+ * Female A Grade premiership shows the Female A team's sponsor.
+ */
+export const TEAM_SPONSOR_KINDS: ReadonlySet<string> = new Set([
+  "teamList",
+  "premiership",
+  "matchDay",
+]);
+
+/** Where a card's sponsors came from (see `resolveCardSponsors`). */
+export type CardSponsorSource = "player" | "team" | "club" | "presenting" | "none";
 
 const hasTeams = (sp: SponsorLike) => (sp.grades ?? []).some((g) => gradeMatchKey(g));
 const hasPlayers = (sp: SponsorLike) => (sp.players ?? []).length > 0;
@@ -115,60 +137,81 @@ function sponsoredPlayer(ctx: CardSponsorContext): number | null {
   return id;
 }
 
+/** The sponsors tagged with `grade` (its team sponsors), in library order. */
+function teamSponsors<S extends SponsorLike>(
+  sponsors: readonly S[],
+  grade: string | null | undefined,
+): S[] {
+  const key = gradeMatchKey(grade);
+  return key
+    ? sponsors.filter((sp) => (sp.grades ?? []).some((g) => gradeMatchKey(g) === key))
+    : [];
+}
+
 /**
- * The sponsors a card carries, in strip order:
+ * The sponsors a card carries, in strip order, and where they came from:
  *
- *  - a card about one player with sponsors of their own carries those only;
- *  - a team list whose grade has its own sponsor carries that sponsor only;
- *  - otherwise the club-wide sponsors for the kind, the presenting sponsor
- *    first, leaving out another team's sponsor on a team list and every
- *    player sponsor on a player card.
+ *  1. a card about one player with sponsors of their own carries those only;
+ *  2. a team's card (`TEAM_SPONSOR_KINDS`) whose grade has its own sponsor
+ *     carries that sponsor only (a junior card: team lists only, as before);
+ *  3. otherwise the club-wide sponsors ticked for the kind, the presenting
+ *     sponsor first, leaving out another team's sponsor on a team list and
+ *     every player sponsor on a player card;
+ *  4. when that leaves nothing, the club's presenting sponsor, so its logo
+ *     shows wherever its name does. Never on a junior card, and never where
+ *     step 3 leaves it out (another team's sponsor on a team list, a player
+ *     sponsor on a player card).
  */
+export function resolveCardSponsors<S extends SponsorLike>(
+  sponsors: readonly S[],
+  ctx: CardSponsorContext,
+): { sponsors: S[]; source: CardSponsorSource } {
+  const { kind } = ctx;
+  const junior = ctx.junior === true;
+  const playerId = sponsoredPlayer(ctx);
+  if (playerId !== null) {
+    const own = sponsors.filter((sp) => (sp.players ?? []).some((p) => p.id === playerId));
+    if (own.length > 0) return { sponsors: own, source: "player" };
+  }
+  if (TEAM_SPONSOR_KINDS.has(kind) && (!junior || kind === "teamList")) {
+    const own = teamSponsors(sponsors, ctx.grade);
+    if (own.length > 0) return { sponsors: own, source: "team" };
+  }
+  const leaveOut =
+    kind === "teamList" ? hasTeams : PLAYER_SPONSOR_KINDS.has(kind) ? hasPlayers : () => false;
+  const club = presentingFirst(sponsors.filter((sp) => !leaveOut(sp) && clubWide(sp, kind)));
+  if (club.length > 0) return { sponsors: club, source: "club" };
+  const presenting = junior ? undefined : sponsors.find((sp) => sp.isPresenting);
+  if (presenting && !leaveOut(presenting)) return { sponsors: [presenting], source: "presenting" };
+  return { sponsors: [], source: "none" };
+}
+
+/** The sponsors a card carries, in strip order (`resolveCardSponsors`). */
 export function sponsorsForCard<S extends SponsorLike>(
   sponsors: readonly S[],
   ctx: CardSponsorContext,
 ): S[] {
-  const { kind } = ctx;
-  const playerId = sponsoredPlayer(ctx);
-  if (playerId !== null) {
-    const own = sponsors.filter((sp) => (sp.players ?? []).some((p) => p.id === playerId));
-    if (own.length > 0) return own;
-  }
-  if (kind === "teamList") {
-    const key = gradeMatchKey(ctx.grade);
-    const own = key
-      ? sponsors.filter((sp) => (sp.grades ?? []).some((g) => gradeMatchKey(g) === key))
-      : [];
-    if (own.length > 0) return [...own];
-    return presentingFirst(sponsors.filter((sp) => !hasTeams(sp) && clubWide(sp, kind)));
-  }
-  if (PLAYER_SPONSOR_KINDS.has(kind)) {
-    return presentingFirst(sponsors.filter((sp) => !hasPlayers(sp) && clubWide(sp, kind)));
-  }
-  return presentingFirst(sponsors.filter((sp) => clubWide(sp, kind)));
+  return resolveCardSponsors(sponsors, ctx).sponsors;
 }
 
 /**
  * The card's strip, its "presented by" name and the player's own sponsors.
  * On a player's card that carries their sponsors, the line names the first of
- * them and `playerSponsors` lists them (the `{{playerSponsor…}}` fields);
- * otherwise the line names the club's presenting sponsor (null when there is
- * none) and `playerSponsors` is empty.
+ * them and `playerSponsors` lists them (the `{{playerSponsor…}}` fields). On a
+ * team's card that carries its team's sponsor, the line names that sponsor,
+ * so the name and the logo agree. Otherwise the line names the club's
+ * presenting sponsor (null when there is none) and `playerSponsors` is empty.
  */
 export function cardSponsors<S extends SponsorLike>(
   sponsors: readonly S[],
   ctx: CardSponsorContext,
 ): { sponsors: S[]; presentingName: string | null; playerSponsors: S[] } {
-  const strip = sponsorsForCard(sponsors, ctx);
-  const playerId = sponsoredPlayer(ctx);
+  const { sponsors: strip, source } = resolveCardSponsors(sponsors, ctx);
   const first = strip[0];
-  const ownStrip =
-    playerId !== null &&
-    first !== undefined &&
-    strip.every((sp) => (sp.players ?? []).some((p) => p.id === playerId));
+  const named = (source === "player" || source === "team") && first !== undefined;
   return {
     sponsors: strip,
-    presentingName: ownStrip ? first.name : (sponsors.find((sp) => sp.isPresenting)?.name ?? null),
-    playerSponsors: ownStrip ? strip : [],
+    presentingName: named ? first.name : (sponsors.find((sp) => sp.isPresenting)?.name ?? null),
+    playerSponsors: source === "player" ? strip : [],
   };
 }

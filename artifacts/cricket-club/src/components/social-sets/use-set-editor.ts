@@ -127,7 +127,13 @@ export function useSetEditor(id: number) {
 
   // Active sponsors filtered to the slide's kind (same predicate the modal uses).
   const slideSponsors = (slide: WorkingSlide): { name: string; logoUrl: string }[] =>
-    kindSponsors(bundle, slide.input.kind, sponsorsOn, cardGrade(slide.input));
+    kindSponsors(
+      bundle,
+      slide.input.kind,
+      sponsorsOn,
+      cardGrade(slide.input),
+      slideIsJunior(slide),
+    );
 
   // The tenant's designated presenting (primary) sponsor NAME → the pack cards'
   // "presented by <sponsor>" line. NOT kind-filtered (headline sponsor shown on

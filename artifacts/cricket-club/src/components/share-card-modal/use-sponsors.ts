@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { SocialSettingsBundle } from "@workspace/api-client-react";
 import type { CardSponsor, ShareCardInput } from "@/lib/share-card";
 import { cardSponsors, maxSponsorLogos } from "@/lib/share-card/sponsor-limit";
-import { cardGrade } from "@/lib/pack-card-data";
+import { cardGrade, cardIsJunior } from "@/lib/pack-card-data";
 
 // Resolves the sponsor strip for the current card: only when sponsors are
 // enabled, the admin has not toggled them off, and the sponsor applies to this
@@ -23,12 +23,14 @@ export function useSponsors({
 }) {
   const strip = useMemo(() => {
     if (!bundle?.settings.sponsorsEnabled || !includeSponsors || !input) return null;
-    // A team list carries its team's own sponsor, a player's card the
-    // player's sponsors, else the club strip with the presenting one first.
+    // A team's card carries its team's own sponsor, a player's card the
+    // player's sponsors, else the club strip with the presenting one first,
+    // else the presenting sponsor alone (never on a junior card).
     return cardSponsors(bundle?.activeSponsors ?? [], {
       kind: input.kind,
       grade: cardGrade(input),
       playerId,
+      junior: cardIsJunior(input),
     });
   }, [bundle, includeSponsors, input, playerId]);
 
@@ -44,7 +46,8 @@ export function useSponsors({
   );
 
   // The "presented by <sponsor>" line: the club's presenting sponsor, or on a
-  // player's card that carries their sponsors, the first of them. Gated like
+  // player's card that carries their sponsors (a team's card that carries its
+  // team's sponsor), the first of them. Gated like
   // the strip, so the line only appears when sponsors are enabled and included.
   const presentingSponsorName = strip?.presentingName ?? null;
 
