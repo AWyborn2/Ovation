@@ -1,6 +1,6 @@
 {
   "name": "Neon Night premiership",
-  "version": 4,
+  "version": 5,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1694,14 +1694,39 @@
             },
             "id": "card-l42",
             "link": "card-l42",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "geometry": {
               "square": {
                 "x": 6,
                 "y": 91.61,
                 "w": 46.08,
                 "h": 1.94
-              },
+              }
+            },
+            "sig": "text:0b2xmmd14shu72"
+          },
+          {
+            "kind": "text",
+            "content": "season proudly supported by {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#EAFBFF9E",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.16,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.2
+            },
+            "fit": {
+              "minScale": 1,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-sponsor-text-ps",
+            "link": "card-l42",
+            "sizes": ["portrait", "story"],
+            "geometry": {
               "portrait": {
                 "x": 6,
                 "y": 93.29,
@@ -1715,7 +1740,99 @@
                 "h": 1.09
               }
             },
+            "showWhen": {
+              "noField": "sponsor1"
+            },
             "sig": "text:0b2xmmd14shu72"
+          },
+          {
+            "kind": "text",
+            "content": "Season supported by",
+            "style": {
+              "color": "#EAFBFF9E",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.16,
+              "uppercase": true,
+              "align": "left",
+              "lineHeight": 1.2
+            },
+            "id": "card-sponsor-label",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 93.29,
+                "w": 23.5,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 95.28,
+                "w": 23.5,
+                "h": 1.09
+              }
+            },
+            "sig": "text:1q6zotq1613ye3"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--accent-ink)",
+              "radius": 6.48,
+              "opacity": 0.92
+            },
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "id": "card-sponsor-plate",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 30.5,
+                "y": 92.07,
+                "w": 18,
+                "h": 4
+              },
+              "story": {
+                "x": 30.5,
+                "y": 94.42,
+                "w": 18,
+                "h": 2.81
+              }
+            },
+            "sig": "shape:0940kyt12rml8w"
+          },
+          {
+            "kind": "image",
+            "content": "{{sponsor1}}",
+            "style": {
+              "radius": 6.48
+            },
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "id": "card-sponsor-logo",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 30.5,
+                "y": 92.07,
+                "w": 18,
+                "h": 4
+              },
+              "story": {
+                "x": 30.5,
+                "y": 94.42,
+                "w": 18,
+                "h": 2.81
+              }
+            },
+            "sig": "image:047j3h50otvmqq"
           },
           {
             "kind": "text",

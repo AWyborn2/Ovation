@@ -1,6 +1,6 @@
 {
   "name": "Club Kit premiership",
-  "version": 5,
+  "version": 6,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1589,25 +1589,13 @@
               "sponsors": true
             },
             "id": "card-l48",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "geometry": {
               "square": {
                 "x": 6,
                 "y": 90.77,
                 "w": 26.2,
                 "h": 2.22
-              },
-              "portrait": {
-                "x": 6,
-                "y": 92.62,
-                "w": 26.2,
-                "h": 1.78
-              },
-              "story": {
-                "x": 6,
-                "y": 94.81,
-                "w": 26.2,
-                "h": 1.25
               }
             },
             "sig": "text:05tcnfi1nlv2yr",
@@ -1654,18 +1642,6 @@
                 "w": 9,
                 "h": 4
               },
-              "portrait": {
-                "x": 32.39,
-                "y": 91.96,
-                "w": 9,
-                "h": 3.2
-              },
-              "story": {
-                "x": 32.39,
-                "y": 94.35,
-                "w": 9,
-                "h": 2.25
-              },
               "landscape": {
                 "x": 17.01,
                 "y": 89.95,
@@ -1673,7 +1649,8 @@
                 "h": 4
               }
             },
-            "sig": "shape:0uqnfxw1r2aslb"
+            "sig": "shape:0uqnfxw1r2aslb",
+            "sizes": ["square", "landscape"]
           },
           {
             "kind": "image",
@@ -1686,6 +1663,120 @@
                 "w": 8,
                 "h": 4
               },
+              "landscape": {
+                "x": 17.27,
+                "y": 89.95,
+                "w": 4.2,
+                "h": 4
+              }
+            },
+            "sig": "image:16m2gfo0dd71nj",
+            "sizes": ["square", "landscape"]
+          },
+          {
+            "kind": "text",
+            "content": "season supported by {{sponsorPresentedBy}}",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.7,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5,
+              "uppercase": true
+            },
+            "fit": {
+              "minScale": 1,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-sponsor-text-ps",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.62,
+                "w": 42.5,
+                "h": 1.78
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 42.5,
+                "h": 1.25
+              }
+            },
+            "sig": "text:198k3u41xqx8ft"
+          },
+          {
+            "kind": "text",
+            "content": "SEASON SUPPORTED BY",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.7,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "id": "card-sponsor-label",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.62,
+                "w": 26.2,
+                "h": 1.78
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 26.2,
+                "h": 1.25
+              }
+            },
+            "sig": "text:05tcnfi1nlv2yr"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--accent-ink)",
+              "opacity": 0.92
+            },
+            "id": "card-sponsor-plate",
+            "geometry": {
+              "portrait": {
+                "x": 32.39,
+                "y": 91.96,
+                "w": 9,
+                "h": 3.2
+              },
+              "story": {
+                "x": 32.39,
+                "y": 94.35,
+                "w": 9,
+                "h": 2.25
+              }
+            },
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "sig": "shape:0djohs10ec9280"
+          },
+          {
+            "kind": "image",
+            "content": "{{sponsor1}}",
+            "id": "card-sponsor-logo",
+            "geometry": {
               "portrait": {
                 "x": 32.89,
                 "y": 91.96,
@@ -1697,13 +1788,11 @@
                 "y": 94.35,
                 "w": 8,
                 "h": 2.25
-              },
-              "landscape": {
-                "x": 17.27,
-                "y": 89.95,
-                "w": 4.2,
-                "h": 4
               }
+            },
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "sponsor1"
             },
             "sig": "image:16m2gfo0dd71nj"
           },
