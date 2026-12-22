@@ -13,7 +13,7 @@ import { TemplateEditorV2, type EditorTemplate } from "@/pages/admin-template-ed
 import { previewSample } from "@/lib/kind-templates/samples";
 import { buildPackData } from "@/lib/pack-card-data";
 import { renderAt } from "@/test/render";
-import { FieldsPanel, NO_SPONSOR_LOGO_NOTE } from "../fields-panel";
+import { FieldsPanel, NO_SPONSOR_LOGO_NOTE, NO_SPONSOR_SET_NOTE } from "../fields-panel";
 
 afterEach(() => {
   cleanup();
@@ -36,7 +36,12 @@ const radio = (name: string) =>
   );
 
 describe("the Season sponsor switch", () => {
-  const panel = (value: "logo" | "text", hasLogo: boolean, onChange = vi.fn()) => {
+  const panel = (
+    value: "logo" | "text",
+    hasLogo: boolean,
+    onChange = vi.fn(),
+    hasSponsor?: boolean,
+  ) => {
     renderAt(
       <FieldsPanel
         kind="premiership"
@@ -45,7 +50,7 @@ describe("the Season sponsor switch", () => {
         textSelected={false}
         onInsert={vi.fn()}
         onAdd={vi.fn()}
-        sponsorShow={{ value, hasLogo, onChange }}
+        sponsorShow={{ value, hasLogo, onChange, hasSponsor }}
       />,
       "/",
     );
@@ -71,6 +76,22 @@ describe("the Season sponsor switch", () => {
   it("says the name shows when there's no logo uploaded", () => {
     panel("logo", false);
     expect(screen.getByText("No logo uploaded, showing name")).toBeTruthy();
+    expect(screen.queryByText(NO_SPONSOR_SET_NOTE)).toBeNull();
+  });
+
+  it("says no sponsor is set when none resolves for the card", () => {
+    panel("logo", false, vi.fn(), false);
+    expect(screen.getByText("No sponsor set for this card")).toBeTruthy();
+    expect(screen.queryByText(NO_SPONSOR_LOGO_NOTE)).toBeNull();
+    cleanup();
+    panel("text", false, vi.fn(), false);
+    expect(screen.getByText(NO_SPONSOR_SET_NOTE)).toBeTruthy();
+  });
+
+  it("says nothing is missing when the resolved sponsor has a logo", () => {
+    panel("logo", true, vi.fn(), true);
+    expect(screen.queryByText(NO_SPONSOR_LOGO_NOTE)).toBeNull();
+    expect(screen.queryByText(NO_SPONSOR_SET_NOTE)).toBeNull();
   });
 
   it("isn't offered without a control (a template, another kind)", () => {
@@ -94,6 +115,8 @@ function openDraft(
   document: Record<string, unknown>,
   logoUrl: string,
   save: (doc: Record<string, unknown>) => void,
+  /** The card's resolved sponsors; absent → one, with `logoUrl`. */
+  sponsors?: Array<{ name: string; logoUrl: string }>,
 ) {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
   vi.stubGlobal(
@@ -136,8 +159,8 @@ function openDraft(
         input: previewSample(kind, "Test CC") as unknown as Record<string, unknown>,
         data: {
           ...buildPackData(),
-          sponsors: [{ name: NAME, logoUrl }],
-          presentingSponsorName: NAME,
+          sponsors: sponsors ?? [{ name: NAME, logoUrl }],
+          presentingSponsorName: sponsors && !sponsors.length ? null : NAME,
         },
       }}
     />,
@@ -180,6 +203,13 @@ describe("the Season sponsor switch in a premiership draft", () => {
     await screen.findByRole("region", { name: "Season sponsor" });
     expect(radio("Logo").getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText(NO_SPONSOR_LOGO_NOTE)).toBeTruthy();
+  });
+
+  it("with no sponsor resolved for the card, the switch says none is set", async () => {
+    openDraft("premiership", premiershipDoc(), "", () => undefined, []);
+    await screen.findByRole("region", { name: "Season sponsor" });
+    expect(screen.getByText(NO_SPONSOR_SET_NOTE)).toBeTruthy();
+    expect(screen.queryByText(NO_SPONSOR_LOGO_NOTE)).toBeNull();
   });
 
   it("isn't offered on another kind's draft", async () => {

@@ -265,13 +265,20 @@ function EditorApp({ draftId }: { draftId: number }) {
 
   // A team list carries its team's own sponsor.
   const grade = cardGrade(input);
+  // A junior draft keeps a junior card's sponsor rule.
+  const juniorDraft = isJuniorDraft(draft);
   const data = useMemo(
     () => ({
       ...buildPackData({
         brand: withGroundPhoto(bundle?.brand ?? brand, brand),
         hashtag: tenantHashtag(bundle),
         // The club's strip, a team's own sponsor, or the card's player's sponsors.
-        ...cardSponsorData(bundle, { kind: input.kind, grade }, true, draft.subjectPlayerId),
+        ...cardSponsorData(
+          bundle,
+          { kind: input.kind, grade, junior: juniorDraft },
+          true,
+          draft.subjectPlayerId,
+        ),
         packColourModes: bundle?.settings.packColourModes,
         names: bundle?.cardNames,
       }),
@@ -289,6 +296,7 @@ function EditorApp({ draftId }: { draftId: number }) {
       brand,
       input.kind,
       grade,
+      juniorDraft,
       draft.subjectPlayerId,
       draft.photoUrl,
       draft.photoFocus,

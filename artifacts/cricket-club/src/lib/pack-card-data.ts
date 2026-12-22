@@ -242,12 +242,14 @@ export function kindSponsors(
   bundle: PackSettingsSource | null | undefined,
   kind: CardKind,
   enabled: boolean,
-  /** The card's grade: a team list carries its team's own sponsor. */
+  /** The card's grade: a team's card carries its team's own sponsor. */
   grade?: string | null,
+  /** A junior card: no team-first or presenting fallback beyond what it had. */
+  junior?: boolean,
 ): Array<{ name: string; logoUrl: string }> {
   if (!enabled || !bundle?.activeSponsors) return [];
   // The presenting (headline) sponsor's logo leads the strip.
-  return sponsorsForCard(bundle.activeSponsors, { kind, grade }).map((sp) => ({
+  return sponsorsForCard(bundle.activeSponsors, { kind, grade, junior }).map((sp) => ({
     name: sp.name,
     logoUrl: sp.logoUrl,
   }));
@@ -255,13 +257,14 @@ export function kindSponsors(
 
 /**
  * A card's sponsor strip and "presented by" name, as the server's post render
- * works them out (`cardSponsors`): a team list's own sponsor, and on a card
- * about one player that player's sponsors (player sponsors). Empty strip and
- * no name when the sponsor strip is off.
+ * works them out (`cardSponsors`): a team's own sponsor, on a card about one
+ * player that player's sponsors (player sponsors), else the club strip or the
+ * presenting sponsor. Empty strip and no name when the sponsor strip is off.
+ * `input.junior` (or a Junior Highlights card) keeps a junior card's rule.
  */
 export function cardSponsorData(
   bundle: PackSettingsSource | null | undefined,
-  input: { kind: string; grade?: unknown },
+  input: { kind: string; grade?: unknown; junior?: unknown },
   enabled: boolean,
   /** The one player the card is about (a draft's `subjectPlayerId`). */
   playerId?: number | null,
@@ -276,6 +279,7 @@ export function cardSponsorData(
     kind: input.kind,
     grade: cardGrade(input),
     playerId,
+    junior: cardIsJunior(input),
   });
   return {
     sponsors: strip.sponsors.map((sp) => ({ name: sp.name, logoUrl: sp.logoUrl })),
@@ -284,7 +288,12 @@ export function cardSponsorData(
   };
 }
 
-/** The grade a card is for, when it carries one (team lists). */
+/** Whether a card input is a junior card (its `junior` flag, or a Junior Highlights card). */
+export function cardIsJunior(input: { kind: string; junior?: unknown }): boolean {
+  return input.kind === "juniorHighlights" || input.junior === true;
+}
+
+/** The grade a card is for, when it carries one (team lists, premierships). */
 export function cardGrade(input: { kind: string }): string | null {
   const g = (input as { grade?: unknown }).grade;
   return typeof g === "string" && g ? g : null;
