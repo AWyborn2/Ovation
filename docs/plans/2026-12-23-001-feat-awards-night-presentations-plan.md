@@ -1,0 +1,249 @@
+---
+title: Awards Night Presentations (club-branded award slide shows) - Plan
+type: feat
+date: 2026-12-23
+topic: awards-night-presentations
+artifact_readiness: ready-for-review
+execution: code
+---
+
+# Awards Night Presentations - Plan
+
+## In plain words
+
+At the end of the season a club admin opens **Admin → Awards → Awards Night**, picks the season,
+and the app builds a full slide show from the awards the club already keeps: a title slide, a
+slide for each award (nominees, then a "reveal" of the winner with their photo and season stats),
+sponsor slides and a thank-you slide. Everything is in the club's own colours, logo and fonts,
+using the same designs (packs) as Social Studio.
+
+On the night, the presenter opens the show full screen on the venue screen and clicks through it
+with a keyboard or a presentation clicker. A second "presenter view" on their laptop shows the
+next slide, notes (what to say) and a timer. The show can also be downloaded as a **PDF**, a
+**PowerPoint (PPTX)** or a folder of images, for clubs that want to run it on someone else's
+laptop.
+
+Winners stay **secret until the night**. After the night, one click publishes the winners to the
+public honour roll and drops a ready-to-post social card for each winner into the Social Studio
+queue.
+
+```
+ Awards admin (existing)            Season stats (central, existing)
+ awards + winners + voting/points   top scorers, wickets, stat lines
+            │                                   │
+            └───────────────┬───────────────────┘
+                            ▼
+              Awards Night builder (NEW)
+      award_presentations: one per club per season/event
+      ordered slides: title · section · nominees · reveal · sponsor · thanks
+                            │
+             Social Studio renderer (existing, + 16:9 size, + award kind)
+                            │
+        ┌───────────────────┼────────────────────────┐
+        ▼                   ▼                        ▼
+  Present live (NEW)   Download (NEW formats)   After the night (NEW)
+  full screen +        PDF · PPTX · PNG zip     publish winners to honour roll
+  presenter view       (MP4 later)              + social card per winner
+  (/present/:token)                             into the Social Studio queue
+```
+
+## Goal Capsule
+
+- **Objective:** a club can run its whole end-of-season awards night from Ovation: on-brand slides
+  built from data it already has, a reliable presenter mode, downloadable files, and social posts
+  afterwards, with no designer and no PowerPoint fiddling.
+- **Why now:** most PCA clubs hold presentation nights in March and April 2027, straight after the
+  Grand Finals. Ship the core (Phases 0 to 4) by mid-March 2027.
+- **SaaS angle:** this is a showcase feature. It is the night the whole club, its sponsors and its
+  committee look at the product on a big screen. It sells the platform to the next club in the
+  room and gives sponsors a reason to pay (sponsor slides per award).
+- **Pattern to copy:**
+  - Data: the curated awards tables (`lib/db/src/schema/awards.ts`) stay the source of truth.
+  - Rendering: Social Studio packs and the server harness (`/__card-render`,
+    `artifacts/api-server/src/lib/card-video-renderer.ts`), so a slide looks identical in preview,
+    on screen and in every download.
+  - Deck shape: card set templates' fixed and repeating pages (`lib/scorecard/src/kind-templates/set-document.ts`).
+  - Playback look: honours kiosk transitions and theming (`components/honours-display/player/transitions.ts`, `theme.ts`).
+  - Token-gated full-screen route: the kiosk's `/tv/:token` (`routes/honour-display.ts`).
+- **Stop conditions:** stop and ask Ash if the work would show a winner publicly before the admin
+  publishes results, write to `central.*`, blend junior and senior data, add a paid external
+  service, or need a new secret.
+- **Tail ownership:** Ash runs each new migration's SQL in the Production SQL runner **before**
+  republishing. Assistant sessions cannot reach production.
+
+## What exists today (research, 23/12/2026)
+
+| Area          | What is already there                                                                                                                                                                                                                               | What is missing for awards night                                                                                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Awards data   | `awards` (title, order, mechanism manual / voted / points, `pointsGrade`), `award_winners` (season, linked players, free-text name, published). Admin page `pages/admin-awards.tsx`. Halls Head has ~16 awards (seed `scripts/src/seed-awards.ts`). | No citation, no nominees or runners-up, no grade on manual awards, no award sponsor, no winner photo choice.                                                                  |
+| 3-2-1 voting  | Ballots, live tally, finalise (`routes/award-voting.ts`, `lib/voting.ts`).                                                                                                                                                                          | Finalise saves only the winners; the ranked tally (natural nominees) is thrown away. Winner names come from the native `players` table, so central-read clubs get "#id".      |
+| Points awards | Config per award and season, leaderboard, finalise (`routes/award-points.ts`).                                                                                                                                                                      | **Bug:** `computeLeaderboard` (`api-server/src/lib/points.ts:99`) reads only native `matches` / `match_player_lines`. Every club except Halls Head gets an empty leaderboard. |
+| Season stats  | `centralClubTotalsBySeason`, `centralSeasonLeaders`, `centralPlayerSeasons`, `centralGradeSeasonSocial`, milestones and records (`lib/db/src/central/*`).                                                                                           | Not connected to awards at all.                                                                                                                                               |
+| Social Studio | Packs, layer editor, club branding (`club-kit-vars.ts`), sponsors with "presented by", server PNG / JPG / PDF / MP4 / GIF renders, card sets with fixed and repeating pages.                                                                        | No 16:9 size (sizes are square, portrait, story, retired 1200×630). No award card kind. Sets capped at 10 slides. PDF is A4 only. No PPTX.                                    |
+| Honours kiosk | Full-screen, token-gated, branded rotation with good transitions. Shows award honour rolls.                                                                                                                                                         | Timer-only loop with no next / previous / reveal; the loop should not be reused for a live show.                                                                              |
+| Juniors       | Junior photos and honours (premierships, office bearers) behind `/api/juniors/*`.                                                                                                                                                                   | No junior award tables at all.                                                                                                                                                |
+
+## Key decisions
+
+- **KD1. New entity, not a card set.** An awards night is its own table (`award_presentations`)
+  with its own ordered slide list. Card sets are tuned for social carousels (2 to 10 slides,
+  platform sizes, posting) and an awards night has 30 to 60 slides. We reuse the set _shape_
+  (fixed pages plus a repeating page per award) and the renderer, not the table.
+- **KD2. Slides are data, the look is a pack.** Each slide stores what it shows (award id,
+  winner ids, notes), never baked pixels. Changing the pack or club colours re-skins the whole
+  show. Winners added late appear automatically.
+- **KD3. One renderer for everything.** Live slides, PDF, PPTX and PNG all come from
+  `renderPackCard` at a new **widescreen 1920×1080** size, so what the admin previews is exactly
+  what appears on the night.
+- **KD4. Live player is new; its parts are borrowed.** A small presenter state machine
+  (slide index plus reveal step) replaces the kiosk's timer loop. It reuses the kiosk's
+  transitions, skins and full-screen handling.
+- **KD5. Secrecy by default.** A winner recorded for a season with a presentation in "draft" or
+  "ready" status is saved **unpublished**. Public `/awards`, honour boards, the kiosk and social
+  prefill never see it. The presenter link carries a token and never appears in public pages.
+  "Publish results" after the night flips them all to published in one step.
+- **KD6. Senior first, juniors later.** v1 covers senior awards. Junior awards need their own
+  `junior_award*` tables and `/api/juniors/awards*` routes (juniors isolation), planned as Phase 7.
+- **KD7. OpenAPI first.** Every new endpoint goes into `lib/api-spec/openapi.yaml` and is
+  generated with `pnpm --filter @workspace/api-spec run codegen`. No hand-edited generated files.
+
+## Phases and units
+
+Each unit is its own PR. Phases 0 to 4 are the March 2027 target; 5 and 6 can follow.
+
+### Phase 0: make awards data right for every club (prerequisite)
+
+- **U0a. Points awards read central.** When `shouldReadCentral` is on, `computeLeaderboard`
+  tallies from `central.match_batting` / `match_bowling` / fielding filtered by the club's
+  `club_id` through `central-queries.ts`, using `matchStage` for the finals switch. Keep fill-in
+  exclusion and merges. Add a `*-consistency.test.ts` comparing native and central totals for
+  Halls Head (club 1).
+- **U0b. Voting finalise names.** Resolve winner names through `withAwardRecipients`
+  (tenant id space) instead of the native `players` table.
+- **U0c. Keep the ranked tally.** Finalising voted and points awards stores the top N
+  (default 3) as **placings** (see U1a), not just the winner.
+
+### Phase 1: richer award records
+
+- **U1a. Migration `00NN_award_presentation_fields.sql`** (idempotent, `IF NOT EXISTS`):
+  - `awards`: `grade text NULL` (for manual awards too), `category text NULL`
+    (e.g. "Club awards", "Grade awards", "Special awards"), `sponsor_id integer NULL`
+    (references `sponsors`), `presenter_name text NULL`.
+  - `award_winners`: `placing integer NOT NULL DEFAULT 1` (1 = winner, 2+ = runner-up or
+    nominee), `citation text NOT NULL DEFAULT ''`, `photo_id integer NULL` (a club photo or
+    player image), `stat_line_override text NULL`.
+  - All existing rows read as winners (`placing = 1`); public reads filter `placing = 1`, so
+    nothing visible changes.
+- **U1b. Admin UI.** In the award drawer: grade, category, award sponsor, presenter. In the
+  winner form: placing, citation (with a character guide), photo picker from the player's
+  images and the club photo library.
+- **U1c. Stat-based suggestions.** For the chosen season, show "Suggested from stats" beside
+  awards with a grade: top run scorer, wicket taker and keeper from `centralClubTotalsBySeason`.
+  The admin accepts or ignores; nothing is saved automatically.
+
+### Phase 2: the Awards Night builder
+
+- **U2a. Migration `00NN_award_presentations.sql`:** table `award_presentations`
+  (`id, tenant_id, season, title, event_date, venue, status ('draft' | 'ready' | 'presented' |
+'published'), pack_id, theme_id, slides jsonb, presenter_token, created_at, updated_at`).
+  Tenant-scoped like other curated tables; isolation test added to `tenant-isolation.test.ts`.
+- **U2b. Slide types** (in `lib/scorecard`, shared with mobile later):
+  `title`, `welcome` (president's message), `section` (e.g. "A Grade awards"), `nominees`,
+  `reveal` (winner, photo, stat line, citation, award sponsor), `seasonInNumbers` (club totals,
+  centuries, five-fors from central), `premiership` (reuses the existing kind), `sponsor`,
+  `inMemoriam` (optional), `thanks`. Each slide has `id`, `type`, its data refs, `notes` and
+  `skip`.
+- **U2c. Auto-build.** "Build from this season's awards" creates the deck in order:
+  title → welcome → each category (section, then per award: nominees if placings exist, then
+  reveal) → season in numbers → sponsors → thanks. Award order follows `displayOrder`, so the
+  big medal comes last.
+- **U2d. Builder page** `pages/admin-awards-night.tsx`: slide list with drag to reorder,
+  skip, duplicate, add slide, per-slide notes, live 16:9 preview, pack and colour picker.
+  Warnings for awards with no winner yet, winners with no photo, long citations.
+
+### Phase 3: widescreen size and award designs
+
+- **U3a. Add `widescreen` 1920×1080** to `TEMPLATE_SIZES` (`kind-templates/document.ts`), `SIZES`
+  (`share-card/types.ts`), `NATIVE` and `SHARED_K` (`pack-render/tokens.ts`), and the fit checks.
+  Offered only to the awards night builder at first, so social size pickers do not change.
+- **U3b. New `award` ShareCardInput kind** (award title, season label, winner names, photo,
+  stat line, citation, placing, award sponsor) plus a `bindInput` branch, kind fields in
+  `kind-templates/fields.ts` and a label.
+- **U3c. Templates** for the slide types in two packs first (club-kit and gold-foil suit a
+  formal night), widescreen variants plus portrait and story for the social follow-up (U6a).
+  Reveal slides use layer motion (rise / pop) for the winner name.
+
+### Phase 4: present it live
+
+- **U4a. Presenter route** `/present/:token`: full screen, loads the deck once and keeps it in
+  memory (works if the venue Wi-Fi drops after loading). Keys: → / space / PageDown = next step,
+  ← / PageUp = back, B = blank screen, Home / End. Most presentation clickers send these keys.
+  Two-step reveal: the reveal slide first shows "And the winner is…", the next click shows the
+  winner. Transitions from `honours-display/player/transitions.ts`.
+- **U4b. Presenter view** `/present/:token/presenter`: current and next slide, notes, clock and
+  elapsed timer. Stays in sync with the audience window through `BroadcastChannel` on the same
+  laptop (no server round trip).
+- **U4c. Token handling:** generate, rotate and revoke the presenter link like the kiosk token.
+  The token works only while the deck is `ready` or `presented`.
+- **U4d. Rehearsal mode** in the builder: the same player in a window, with a "REHEARSAL"
+  watermark, so a committee member can practise without the live link.
+
+### Phase 5: downloads
+
+- **U5a. PDF 16:9:** extend `renderHtmlToPdf` with a page size option; one page per slide
+  (reveal slides print the revealed state). Uses the existing Puppeteer renderer.
+- **U5b. PPTX:** add `pptxgenjs` to the api-server; each slide is a full-bleed 1920×1080 PNG
+  from `renderCardStill`, with the slide notes as speaker notes. Editable text in PPTX is out of
+  scope for v1 (flag: clubs may ask for it).
+- **U5c. PNG zip:** reuse the set editor's zip export.
+- **U5d. (Later) MP4 loop** for a pre-function slideshow, using the existing ffmpeg pipeline.
+
+### Phase 6: after the night
+
+- **U6a. Publish results:** one button sets the season's winners to published, sets the deck
+  to `published` and drafts one social card per winner (portrait and story, same pack) into the
+  Social Studio queue as `awaiting_review`. Nothing posts without an admin approving it, as
+  today.
+- **U6b. Before the night (optional):** "Nominees announced" carousel drafts, only for awards
+  where the admin ticks "nominees are public".
+
+### Phase 7: junior awards (later)
+
+- `junior_awards` and `junior_award_winners` tables, `/api/juniors/awards*` routes, keyed on
+  junior participant ids, approved junior photos only. Junior presentation decks stay separate
+  from senior decks (juniors isolation). Plan this once senior v1 is in use.
+
+## Risks and things to check
+
+- **Spoilers.** The biggest real-world risk. KD5 plus tests that public `/awards`, honour
+  boards, the kiosk feed, social prefill and the mobile app never return a winner of a
+  `draft` / `ready` deck.
+- **Venue tech.** Old projectors, 4:3 screens, no internet. Mitigations: deck loads fully before
+  the night, a "letterbox" option for 4:3, and PDF / PPTX as the fallback.
+- **Mid-migration stats.** Central and native reads both exist. All new stat reads go through
+  `central-queries.ts` and are covered by consistency tests (U0a).
+- **Fill-ins.** `player_id >= 90000` stays excluded from suggestions and stat lines.
+- **Dormant entitlements and billing.** Gate behind the existing `curation` / `socialStudio`
+  entitlements; do not depend on billing being live.
+- **Data governance.** A club presenting its own season to its own members at its own function
+  is close to the 6 Oct 2026 Meta-publishing exception, but stats still come from scraped
+  scorecards. Keep it pilot / non-commercial framing until the licence work lands, and confirm
+  with Ash before marketing "awards night" as a paid feature.
+
+## Open decisions for Ash
+
+1. **First delivery:** live presenter in the app (Phase 4) or downloadable PPTX / PDF (Phase 5)
+   first? The plan assumes live first, with PDF as the fallback.
+2. **Secrecy rule:** hide winners automatically while a deck is in draft (KD5), or leave it to
+   the admin to untick "published" per winner?
+3. **Juniors in v1?** The plan says no.
+4. **Placings:** how many nominees per award to show (default 3)?
+
+## Verification
+
+- Unit tests for slide auto-build order, reveal step logic, and widescreen fit checks.
+- Isolation tests: one tenant cannot read another's decks or presenter token.
+- Spoiler tests listed above.
+- `pnpm` typecheck, lint and existing `*-consistency.test.ts` suites green.
+- Manual: build a Halls Head 2025/26 deck in dev, present it with a clicker, export PDF and PPTX
+  and open both.
