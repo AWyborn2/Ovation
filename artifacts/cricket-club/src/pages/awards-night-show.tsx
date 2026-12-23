@@ -340,7 +340,7 @@ function AudienceView({
           onClick={(e) => e.stopPropagation()}
         >
           <span className="tabular-nums">
-            {position.step + 1} / {steps.length}
+            Slide {(current?.slide ?? 0) + 1} of {show.slides.length}
           </span>
           <button type="button" className="underline" onClick={toggleFullscreen}>
             Full screen (F)

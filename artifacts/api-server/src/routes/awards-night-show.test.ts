@@ -264,7 +264,7 @@ describe("awards night show", () => {
     ];
     await db
       .update(awardPresentationsTable)
-      .set({ slides })
+      .set({ slides: slides as (typeof awardPresentationsTable.$inferInsert)["slides"] })
       .where(eq(awardPresentationsTable.id, deckId));
     const res = await request(app).get(`/api/awards-nights/${deckId}/show`).set("Cookie", cookie);
     expect(res.status).toBe(200);
