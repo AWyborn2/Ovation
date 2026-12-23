@@ -404,7 +404,7 @@ describe("feats draft as Big Moment cards (KTD3)", () => {
   });
 });
 
-describe("a games milestone draft's career line (Dec 2026)", () => {
+describe("a games milestone draft's career figures and premierships (Dec 2026)", () => {
   const games: CentralAchievement = {
     ...career,
     boardKey: "games",
@@ -419,6 +419,11 @@ describe("a games milestone draft's career line (Dec 2026)", () => {
     stumpings: 9,
     highScore: "101*",
     bestBowling: "5/12",
+    premierships: 2,
+    premiershipList: [
+      { grade: "A Grade", season: "2019/20" },
+      { grade: "B Grade", season: "2015/16" },
+    ],
   };
 
   it("asks for each games milestone's career through its match, and nothing else", () => {
@@ -462,6 +467,8 @@ describe("a games milestone draft's career line (Dec 2026)", () => {
       careerStumpings: 9,
       careerHighScore: "101*",
       careerBestBowling: "5/12",
+      careerPremierships: 2,
+      careerPremiershipList: "A Grade 2019/20 · B Grade 2015/16",
     });
     // A runs milestone's request is never made; with none, its input is unchanged.
     expect(withCareer(runsDraft!, new Map())).toBe(runsDraft!.cardInput);

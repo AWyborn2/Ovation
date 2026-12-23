@@ -30,8 +30,7 @@ import {
   type CrossingLine,
 } from "../lib/milestone-crossings";
 import { FILL_IN_THRESHOLD } from "@workspace/scorecard";
-import type { CareerThroughTotals } from "@workspace/db/central-queries";
-import { loadMilestoneCareers } from "../lib/milestone-career";
+import { loadMilestoneCareers, type MilestoneCareer } from "../lib/milestone-career";
 
 const router: IRouter = Router();
 
@@ -95,10 +94,11 @@ export type MilestoneItem = {
   recent: boolean;
   /**
    * Games career crossings on a central-data club only: the player's senior
-   * club career up to and including the milestone match (the games milestone
-   * card's career line). Absent otherwise.
+   * club career up to and including the milestone match and their
+   * premierships (the games milestone card's stats row and premierships
+   * line). Absent otherwise.
    */
-  career?: CareerThroughTotals | null;
+  career?: MilestoneCareer | null;
 };
 
 // Date parsing lives in ../lib/match-date so it can be unit-tested without a
@@ -407,7 +407,7 @@ async function buildCentralMilestones(
           })),
         overlay,
       ),
-    new Map<string, CareerThroughTotals>(),
+    new Map<string, MilestoneCareer>(),
   );
 
   const items: MilestoneItem[] = raw.map((m) => {

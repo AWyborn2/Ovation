@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { db, capRegisterTable, socialDraftsTable } from "@workspace/db";
-import type { CareerThroughTotals, CentralAchievement } from "@workspace/db/central-queries";
+import type { CentralAchievement } from "@workspace/db/central-queries";
 import { loadMatchContexts } from "./achievement-match";
 import {
   careerCardFields,
   loadMilestoneCareers,
+  type MilestoneCareer,
   type MilestoneCareerRequest,
 } from "./milestone-career";
 import { GRADE_TO_CAP_CATEGORY } from "./cap-sync";
@@ -318,7 +319,7 @@ export function gamesCareerRequests(
 /** A draft's card input with its career fields (games milestones with a career only). */
 export function withCareer(
   d: AchievementDraft,
-  careers: ReadonlyMap<string, CareerThroughTotals>,
+  careers: ReadonlyMap<string, MilestoneCareer>,
 ): Record<string, unknown> {
   const career = careers.get(d.sourceKey);
   if (!career || d.cardInput.kind !== "milestone") return d.cardInput;

@@ -704,6 +704,7 @@ export * from './milestoneBoardSettingsUpdateDisplayMode';
 export * from './milestoneCareerTotals';
 export * from './milestoneItem';
 export * from './milestoneItemKind';
+export * from './milestonePremiership';
 export * from './milestonesBoard';
 export * from './moveClubPhotosRequest';
 export * from './nameMatchCandidate';

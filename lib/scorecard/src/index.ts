@@ -42,9 +42,18 @@ export {
 export {
   isGamesMilestone,
   milestoneCareerLines,
+  milestonePremierships,
+  milestoneStatsLine,
+  milestoneStatsRow,
+  milestoneTierRepeats,
+  STATS_ROW_COLUMNS,
+  STATS_ROW_TIGHT_CHARS,
   thousands,
   type MilestoneCareerFields,
   type MilestoneCareerLines,
+  type MilestonePremierships,
+  type StatsColumn,
+  type StatsColumnKey,
 } from "./milestone-career";
 export { buildScorecard } from "./mapping";
 export { FILL_IN_THRESHOLD, isFillInPlayerId } from "./fill-in";

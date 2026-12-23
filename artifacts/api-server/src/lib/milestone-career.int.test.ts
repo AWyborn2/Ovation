@@ -10,7 +10,10 @@
  *     match add nothing;
  *   - the keeper rule's inputs: catches and stumpings apart;
  *   - a fill-in (crosswalk id 90000 and up) gets no career, and a private
- *     player gets no item at all.
+ *     player gets no item at all;
+ *   - the player's premierships, the count their player profile shows: the
+ *     club's premiership team lists linked by GUID or by player id, each
+ *     premiership once (#707).
  * Real-DB integration test (DATABASE_URL, with CENTRAL_DATABASE_URL on the
  * same CI DB); it writes its own central rows under club ids no other suite
  * uses and removes them.
@@ -22,6 +25,8 @@ import {
   db,
   milestoneBoardSettingsTable,
   playerIdMapTable,
+  premiershipPlayersTable,
+  premiershipsTable,
   socialDraftsTable,
   socialSettingsTable,
   tenantsTable,
@@ -156,6 +161,25 @@ beforeAll(async () => {
   // The fill-in and the private player score too (never shown).
   await bat(M(7), G_FILL, 60);
   await bat(M(7), G_PRIV, 70);
+  // Premierships on the club's own board: one listing the keeper by GUID, one
+  // by player id (a hand-curated list), one by both (still one premiership),
+  // and one the private player won (never read for anyone else).
+  const prems = await db
+    .insert(premiershipsTable)
+    .values([
+      { tenantId, year: 2020, grade: "A Grade", competition: "Peel", matchDate: "2020-03-15" },
+      { tenantId, year: 2017, grade: "B Grade", competition: "Peel", matchDate: "2017-03-12" },
+      { tenantId, year: 2016, grade: "A Grade", competition: "Peel", matchDate: null },
+      { tenantId, year: 2015, grade: "A Grade", competition: "Peel", matchDate: null },
+    ])
+    .returning({ id: premiershipsTable.id });
+  await db.insert(premiershipPlayersTable).values([
+    { tenantId, premiershipId: prems[0]!.id, participantId: G_STAR, name: "Sam Keeper" },
+    { tenantId, premiershipId: prems[1]!.id, playerId: 41, name: "Sam Keeper" },
+    { tenantId, premiershipId: prems[2]!.id, participantId: G_STAR, name: "Sam Keeper" },
+    { tenantId, premiershipId: prems[2]!.id, playerId: 41, name: "Sam Keeper", isCaptain: true },
+    { tenantId, premiershipId: prems[3]!.id, participantId: G_PRIV, name: "Pat Private" },
+  ]);
 });
 
 afterAll(async () => {
@@ -170,6 +194,8 @@ afterAll(async () => {
   await db.execute(
     sql`delete from central.players where participant_id in (${G_STAR}, ${G_FILL}, ${G_PRIV})`,
   );
+  await db.delete(premiershipPlayersTable).where(eq(premiershipPlayersTable.tenantId, tenantId));
+  await db.delete(premiershipsTable).where(eq(premiershipsTable.tenantId, tenantId));
   await db.delete(socialDraftsTable).where(eq(socialDraftsTable.tenantId, tenantId));
   await db.delete(socialSettingsTable).where(eq(socialSettingsTable.tenantId, tenantId));
   await db
@@ -188,6 +214,15 @@ const THROUGH_MILESTONE = {
   highScore: "75*",
   bestBowling: "4/18",
 };
+/** The keeper's premierships, newest first (a final in March closes the season before). */
+const PREMIERSHIPS = {
+  premierships: 3,
+  premiershipList: [
+    { grade: "A Grade", season: "2019/20" },
+    { grade: "B Grade", season: "2016/17" },
+    { grade: "A Grade", season: "2015/16" },
+  ],
+};
 
 describe("a games milestone's career, through the milestone match", () => {
   it("Create's milestone prefill: the board's games crossing carries the bounded career", async () => {
@@ -204,7 +239,7 @@ describe("a games milestone's career, through the milestone match", () => {
       value: 50,
       matchId: MILESTONE,
       playerId: 41,
-      career: THROUGH_MILESTONE,
+      career: { ...THROUGH_MILESTONE, ...PREMIERSHIPS },
     });
     // A fill-in's crossing has no career; a private player has no item at all.
     const fill = items.find((i) => i.kind === "career" && i.playerId === 90001);
@@ -235,6 +270,8 @@ describe("a games milestone's career, through the milestone match", () => {
       careerStumpings: 1,
       careerHighScore: "75*",
       careerBestBowling: "4/18",
+      careerPremierships: 3,
+      careerPremiershipList: "A Grade 2019/20 · B Grade 2016/17 · A Grade 2015/16",
     });
     // No draft for the fill-in or the private player.
     expect(drafts.some((d) => d.subjectPlayerId === 90001)).toBe(false);
@@ -251,8 +288,9 @@ describe("a games milestone's career, through the milestone match", () => {
       { key: "fill", participantId: G_FILL, throughMatchId: MILESTONE },
       { key: "private", participantId: G_PRIV, throughMatchId: MILESTONE },
     ]);
-    expect(careers.get("milestone")).toEqual(THROUGH_MILESTONE);
+    expect(careers.get("milestone")).toEqual({ ...THROUGH_MILESTONE, ...PREMIERSHIPS });
     expect(careers.get("later")).toEqual({
+      ...PREMIERSHIPS,
       runs: 277,
       wickets: 14,
       catches: 5,
@@ -261,6 +299,7 @@ describe("a games milestone's career, through the milestone match", () => {
       bestBowling: "6/10",
     });
     expect(careers.get("early")).toEqual({
+      ...PREMIERSHIPS,
       runs: 115,
       wickets: 0,
       catches: 0,
@@ -272,5 +311,22 @@ describe("a games milestone's career, through the milestone match", () => {
     expect(careers.has("junior")).toBe(false);
     expect(careers.has("fill")).toBe(false);
     expect(careers.has("private")).toBe(false);
+  });
+});
+
+describe("the premierships line's count", () => {
+  it("is the count the player's profile shows", async () => {
+    const profile = await request(app)
+      .get("/api/players/41")
+      .set("x-tenant-id", String(tenantId))
+      .expect(200);
+    const careers = await loadMilestoneCareers(tenantId, CLUB, [
+      { key: "milestone", participantId: G_STAR, throughMatchId: MILESTONE },
+    ]);
+    expect(profile.body.premiershipsWon).toBe(3);
+    expect(careers.get("milestone")!.premierships).toBe(profile.body.premiershipsWon);
+    expect(careers.get("milestone")!.premiershipList.map((p) => p.grade)).toEqual(
+      profile.body.premierships.map((p: { grade: string }) => p.grade),
+    );
   });
 });

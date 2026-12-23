@@ -177,6 +177,15 @@ export type ShareCardInput =
       /** e.g. "6/23". */
       careerBestBowling?: string | null;
       /**
+       * The player's premierships, the count their player profile shows
+       * (premiership team lists linked by central GUID or by the club's player
+       * id, each premiership once), for the premierships line on a GAMES
+       * milestone. 0 or absent hides the line. Never set on a junior card.
+       */
+      careerPremierships?: number | null;
+      /** Optional: "A Grade 2019/20 · B Grade 2015/16", newest first. */
+      careerPremiershipList?: string | null;
+      /**
        * Marks this as a JUNIOR card: it is forced to render in the junior brown
        * palette (regardless of the selected theme) and gets junior-specific
        * labels/filenames. Junior data stays isolated from senior records.

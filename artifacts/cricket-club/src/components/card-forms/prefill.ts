@@ -556,9 +556,10 @@ export function milestoneItemToState(item: MilestoneItem): CardFormState {
   const key = item.boardKey ?? "games";
   const label = BOARD_LABEL[key] ?? key;
   const threshold = item.threshold ?? item.value;
-  // A games milestone's career line: the player's club career up to and
-  // including the milestone match (the feed's `career`). Every other milestone
-  // clears the fields, so a previous pick's figures never carry over.
+  // A games milestone's stats row and premierships line: the player's club
+  // career up to and including the milestone match (the feed's `career`).
+  // Every other milestone clears the fields, so a previous pick's figures
+  // never carry over.
   const career = key === "games" ? (item.career ?? null) : null;
   return {
     playerName: item.playerName,
@@ -574,6 +575,12 @@ export function milestoneItemToState(item: MilestoneItem): CardFormState {
     careerStumpings: career?.stumpings ?? null,
     careerHighScore: career?.highScore ?? null,
     careerBestBowling: career?.bestBowling ?? null,
+    // The premierships line: the count the player's profile shows.
+    careerPremierships: career?.premierships ?? null,
+    careerPremiershipList:
+      career?.premiershipList && career.premiershipList.length > 0
+        ? career.premiershipList.map((p) => `${p.grade} ${p.season}`).join(" · ")
+        : null,
   };
 }
 
