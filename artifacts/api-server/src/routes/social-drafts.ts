@@ -76,6 +76,7 @@ import { loadDraftSetDesign, saveDraftSetDesign } from "../lib/template-library/
 import { isSetDocument } from "@workspace/scorecard/kind-templates";
 import { checkedSlidePhotos, SlidePhotoError, slidePhotoPool } from "../lib/slide-photos";
 import {
+  cardOwnPhoto,
   draftPickOptions,
   draftSubjectPlayerId,
   isAutoPhoto,
@@ -821,8 +822,11 @@ router.post(
     // A senior single card opens with its photo picked, as an automatic draft's
     // is (the club's rule for the grade and kind, then the automatic order: a
     // premiership card takes the grade's Premiership, then Team or Celebrating,
-    // photo), unless the card carries its own photo. The pick stays automatic,
-    // so an admin's later choice replaces it and nothing replaces theirs (KTD6).
+    // photo), unless the card carries its own photo. A player card picks for the
+    // player it is about (`subjectPlayerId`): their tagged photo, their headshot,
+    // a photo of the card's grade or their latest, then any club photo. The pick
+    // stays automatic, so an admin's later choice replaces it and nothing
+    // replaces theirs (KTD6).
     const photo =
       carousel || junior || cardOwnPhoto(cardInput)
         ? null
@@ -845,17 +849,6 @@ router.post(
     res.status(201).json(await presentSized(row));
   },
 );
-
-/** The card input fields a hand-made card's own photo is in (the Create form's photo field). */
-const CARD_INPUT_PHOTO_KEYS = ["photoUrl", "teamPhotoUrl", "squadPhotoUrl", "cardPhotoUrl"];
-
-/** Whether a hand-made card carries its own photo (the admin's choice), so none is picked. */
-function cardOwnPhoto(cardInput: Record<string, unknown>): boolean {
-  return CARD_INPUT_PHOTO_KEYS.some((k) => {
-    const v = cardInput[k];
-    return typeof v === "string" && v.trim() !== "";
-  });
-}
 
 function loadEditorTemplate(tenantId: number, id: number) {
   return db
