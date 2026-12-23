@@ -29,6 +29,7 @@ const deck = {
     slide("s4", "thanks", { heading: "Thank you" }),
   ],
   warnings: [{ kind: "noPhoto", awardId: 11, message: "Club Champion: Sam Star has no photo." }],
+  presenterToken: null as string | null,
   createdAt: "2026-12-23T00:00:00.000Z",
   updatedAt: "2026-12-23T00:00:00.000Z",
 };
@@ -82,6 +83,10 @@ function installBuilderApi(opts: { failSlidesWith?: { status: number; error: str
       }
       if (url.includes("/tenant-brand")) res = { name: "Seaview CC", logoUrl: null };
       else if (url.includes("/admin/awards")) res = awards;
+      else if (url.includes("/presenter-link") && method === "POST")
+        res = { ...deck, presenterToken: "secretcode0123456789abcdefghij" };
+      else if (url.includes("/presenter-link") && method === "DELETE")
+        res = { ...deck, presenterToken: null };
       else if (url.includes("/awards-nights/7") && method === "PATCH") res = { ...deck, ...body };
       else if (url.includes("/awards-nights/7")) res = deck;
       else if (url.includes("/awards-nights"))
@@ -208,5 +213,22 @@ describe("Awards night builder", () => {
     fireEvent.click(screen.getByRole("button", { name: /Remove/ }));
     // Slide 4 (Thank you) moved up into place 3 and is now selected.
     expect(screen.getByText(/Slide 3: Thank you/)).toBeInTheDocument();
+  });
+
+  it("makes a presenter link, says it needs Ready, and turns it off", async () => {
+    const sent = await openDeck();
+    fireEvent.click(screen.getByRole("button", { name: "Make presenter link" }));
+    const link = (await screen.findByLabelText("Presenter link")) as HTMLInputElement;
+    expect(link.value).toMatch(/\/present\/secretcode0123456789abcdefghij$/);
+    expect(screen.getByText("Mark the night Ready for this link to work.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open presenter view" })).toBeDisabled();
+    expect(sent.some((c) => c.method === "POST" && c.url.includes("/presenter-link"))).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Make presenter link" })).toBeInTheDocument(),
+    );
+    expect(sent.some((c) => c.method === "DELETE" && c.url.includes("/presenter-link"))).toBe(true);
   });
 });

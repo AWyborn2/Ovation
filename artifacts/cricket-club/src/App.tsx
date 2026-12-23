@@ -88,6 +88,7 @@ const KioskFixtureHarness =
     : null;
 const AdminStarterProofs = lazy(() => import("@/pages/admin-starter-proofs"));
 const HonoursDisplay = lazy(() => import("@/pages/honours-display"));
+const AwardsNightShow = lazy(() => import("@/pages/awards-night-show"));
 const HonoursKiosk = lazy(() => import("@/pages/honours-kiosk"));
 const HonoursKioskPreview = lazy(() => import("@/pages/honours-kiosk-preview"));
 
@@ -370,6 +371,16 @@ export function Router() {
             `/honours-display/kiosk?token=` form so older saved links still work. */}
         <Route path="/tv/:token">
           <HonoursKiosk />
+        </Route>
+        {/* The awards night show: the secret presenter link (no sign-in; the
+            code in the path is checked server-side) and an admin rehearsal. */}
+        <Route path="/present/:token">
+          <AwardsNightShow />
+        </Route>
+        <Route path="/admin/awards-night/:id/rehearse">
+          <AdminOnly>
+            <AwardsNightShow />
+          </AdminOnly>
         </Route>
         <Route path="/honours-display/kiosk">
           <KioskGate />

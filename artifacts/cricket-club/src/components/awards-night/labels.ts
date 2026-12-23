@@ -39,3 +39,20 @@ export const TEXT_SLIDE_TYPES: ReadonlySet<AwardsNightSlideType> = new Set([
 
 /** Types that show one award. */
 export const AWARD_SLIDE_TYPES: ReadonlySet<AwardsNightSlideType> = new Set(["nominees", "reveal"]);
+
+/** "2027-03-20" → "20 March 2027", read as a calendar date (no time zone shift). */
+export function formatEventDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-AU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** "Clubrooms · 20 March 2027": the line under the title slide. */
+export function titleSublineFor(venue: string | null, eventDate: string | null): string {
+  return [venue, eventDate ? formatEventDate(eventDate) : null].filter(Boolean).join(" · ");
+}

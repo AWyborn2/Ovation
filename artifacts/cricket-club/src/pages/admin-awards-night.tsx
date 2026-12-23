@@ -26,11 +26,13 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { handleAdminMutationError } from "@/lib/admin-auth";
 import { currentSeasonStart, formatSeason } from "@/components/admin-awards/helpers";
 import { AwardSlideCard } from "@/components/awards-night/award-slide-card";
+import { PresentPanel } from "@/components/awards-night/present-panel";
 import {
   ADDABLE_SLIDE_TYPES,
   AWARD_SLIDE_TYPES,
   SLIDE_TYPE_LABEL,
   TEXT_SLIDE_TYPES,
+  titleSublineFor,
 } from "@/components/awards-night/labels";
 
 /** The server's own words for a failed request, without the "HTTP 422 …" prefix. */
@@ -38,18 +40,6 @@ function errorText(e: unknown, fallback: string): string {
   const serverMessage = (e as { data?: { error?: unknown } } | null)?.data?.error;
   if (typeof serverMessage === "string" && serverMessage) return serverMessage;
   return handleAdminMutationError(e) ?? fallback;
-}
-
-/** "2027-03-20" → "20 March 2027", read as a calendar date (no time zone shift). */
-function formatEventDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  if (!y || !m || !d) return iso;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 /** Status labels for the deck list. */
@@ -324,6 +314,8 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
 
       <DeckDetails deck={deck} pending={update.isPending} onSave={save} />
 
+      <PresentPanel deck={deck} onChanged={(next) => onSaved(next, false)} />
+
       {deck.warnings.length > 0 && (
         <div
           className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
@@ -420,9 +412,7 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
             index={current.findIndex((s) => s.id === selected.id)}
             awards={sortedAwards}
             season={deck.season}
-            titleSubline={[deck.venue, deck.eventDate ? formatEventDate(deck.eventDate) : null]
-              .filter(Boolean)
-              .join(" · ")}
+            titleSubline={titleSublineFor(deck.venue, deck.eventDate)}
             onChange={(patch) => change(selected.id, patch)}
             onDuplicate={() => {
               const copy = duplicateSlide(selected, current);

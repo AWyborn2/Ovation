@@ -1,16 +1,43 @@
-import type { Award, AwardNominee, AwardsNightSlide } from "@workspace/api-client-react";
+import type { AwardsNightSlide } from "@workspace/api-client-react";
 import type { ShareCardInput } from "@/lib/share-card";
 import { formatSeason } from "@/components/admin-awards/helpers";
 
 type AwardSlideInput = Extract<ShareCardInput, { kind: "awardSlide" }>;
 
+/** A winner as a slide prints it: the admin's Award and the show's award both fit. */
+export interface SlideWinner {
+  id: number;
+  season: number;
+  name: string;
+  displayOrder: number;
+  citation?: string;
+  photoUrl?: string | null;
+  statLineOverride?: string | null;
+}
+
+/** An award as a slide prints it. */
+export interface SlideAward {
+  id: number;
+  title: string;
+  category?: string | null;
+  sponsorId?: number | null;
+  winners: readonly SlideWinner[];
+}
+
+/** A runner-up as the nominees slide prints it. */
+export interface SlideNominee {
+  season: number;
+  placing: number;
+  name: string;
+}
+
 /** What a slide needs to be drawn, besides the slide itself. */
 export interface SlideContext {
-  awards: readonly Award[];
+  awards: readonly SlideAward[];
   /** Season start year of the night. */
   season: number;
   /** Runners-up of the season, by award id (nominees slides). */
-  nomineesByAward?: ReadonlyMap<number, readonly AwardNominee[]>;
+  nomineesByAward?: ReadonlyMap<number, readonly SlideNominee[]>;
   /** "Clubrooms · 20 March 2027", shown under the title. */
   titleSubline?: string;
   /** The club's sponsor logos for the sponsors slide, presenting sponsor first. */

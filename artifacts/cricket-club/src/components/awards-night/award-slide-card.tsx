@@ -4,7 +4,6 @@ import {
   getListAwardNomineesQueryKey,
   useGetSocialSettings,
   useListAwardNominees,
-  type Award,
   type AwardsNightSlide,
   type SocialSettingsBundle,
 } from "@workspace/api-client-react";
@@ -12,7 +11,7 @@ import { PackCard } from "@/components/pack-card";
 import { buildPackData, presentingSponsorName, tenantHashtag } from "@/lib/pack-card-data";
 import { WIDESCREEN_FRAME } from "@/lib/pack-render/tokens";
 import { cardSponsors } from "@workspace/scorecard/card-sponsors";
-import { slideToCardInput } from "./slide-input";
+import { slideToCardInput, type SlideAward, type SlideNominee } from "./slide-input";
 
 /** Awards night slides use Club Kit's awards layouts, in the club's colours. */
 export const AWARDS_NIGHT_PACK_ID = "club-kit-v1";
@@ -30,21 +29,31 @@ export function AwardSlideCard({
   titleSubline,
   width,
   className,
+  nominees: givenNominees,
 }: {
   slide: AwardsNightSlide;
-  awards: readonly Award[];
+  awards: readonly SlideAward[];
   season: number;
   revealed?: boolean;
   titleSubline?: string;
   width?: number;
   className?: string;
+  /**
+   * The nominees slide's runners-up, when the caller already has them (the
+   * show). Otherwise the admin's nominee list is fetched.
+   */
+  nominees?: readonly SlideNominee[];
 }) {
   const settingsQ = useGetSocialSettings({ query: { queryKey: getGetSocialSettingsQueryKey() } });
   const bundle = settingsQ.data as SocialSettingsBundle | undefined;
   const awardId = slide.type === "nominees" ? (slide.awardId ?? 0) : 0;
   const nominees = useListAwardNominees(awardId, {
-    query: { enabled: awardId > 0, queryKey: getListAwardNomineesQueryKey(awardId) },
+    query: {
+      enabled: awardId > 0 && givenNominees === undefined,
+      queryKey: getListAwardNomineesQueryKey(awardId),
+    },
   });
+  const nomineeRows = givenNominees ?? nominees.data;
 
   // The club's own sponsor rules (cardSponsors): presenting sponsor first, and
   // never a player's or a team's own sponsor or one limited to other card
@@ -66,12 +75,12 @@ export function AwardSlideCard({
           awards,
           season,
           titleSubline,
-          nomineesByAward: awardId > 0 ? new Map([[awardId, nominees.data ?? []]]) : undefined,
+          nomineesByAward: awardId > 0 ? new Map([[awardId, nomineeRows ?? []]]) : undefined,
           sponsorLogos: clubSponsors.map((s) => s.logoUrl).filter(Boolean),
         },
         revealed,
       ),
-    [slide, awards, season, titleSubline, awardId, nominees.data, revealed, clubSponsors],
+    [slide, awards, season, titleSubline, awardId, nomineeRows, revealed, clubSponsors],
   );
 
   const data = useMemo(() => {
