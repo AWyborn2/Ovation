@@ -7,7 +7,23 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { renderWithHistory } from "@/test/render";
 import { teamListName } from "@/lib/pack-render/bind";
 import type { TeamListPlayer } from "@/lib/share-card";
+import type * as Previews from "@/components/template-library/previews";
 import { CreateWizard } from "./create-wizard";
+
+// The look previews paint a canvas jsdom can't draw: show the card each one draws as text.
+vi.mock("@/components/template-library/previews", async (importOriginal) => {
+  const actual = await importOriginal<typeof Previews>();
+  return {
+    ...actual,
+    TemplateThumb: ({ input }: { input: Record<string, unknown> }) => (
+      <figure aria-label="Look preview">
+        {Object.values(input)
+          .filter((v) => typeof v === "string" || typeof v === "number")
+          .join(" · ")}
+      </figure>
+    ),
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -68,9 +84,10 @@ const source = (fixtureId: number, src: string, isPublished: boolean, playerCoun
 
 type Call = { url: string; method: string; body: unknown };
 
-function stubApi(settings: Record<string, unknown> = {}) {
+function stubApi(settings: Record<string, unknown> = {}, extra: Array<[string, unknown]> = []) {
   const calls: Call[] = [];
   const routes: Array<[string, unknown]> = [
+    ...extra,
     [
       "/juniors/fixtures/team-list-sources",
       [source(31, "selection", true, 9), source(32, "playhq", true, 8)],
@@ -397,5 +414,131 @@ describe("Create wizard", () => {
     await waitFor(() => expect(url()).toBe("/admin/social/set/501"));
     const post = calls.find((c) => c.method === "POST" && c.url.includes("/social-drafts"))!;
     expect(post.body).toMatchObject({ cardInput: { junior: true } });
+  });
+
+  // A prefill's onApply and onPlayer run in one click: the player must never put
+  // the unfilled sample back (Jake Pattison's milestone opened as "1000 Career Runs").
+  it("a milestone prefill fills the card and sets its player, not the sample", async () => {
+    const calls = stubApi({}, [
+      [
+        "/api/milestones",
+        {
+          recencyWeeks: 4,
+          items: [
+            {
+              id: "career-77-dismissals-25",
+              kind: "career",
+              playerId: 77,
+              playerName: "Jake Pattison",
+              season: 2026,
+              boardKey: "dismissals",
+              tierIndex: 1,
+              label: "25 career dismissals",
+              value: 26,
+              threshold: 25,
+              significance: 1,
+              recent: true,
+            },
+          ],
+        },
+      ],
+    ]);
+    const { url } = renderWithHistory(
+      <CreateWizard />,
+      "/admin/social/create?kind=milestone&step=3",
+    );
+    const option = await screen.findByRole("option", {
+      name: /Jake Pattison — 25 career dismissals/,
+    });
+    fireEvent.change(option.closest("select")!, { target: { value: "career-77-dismissals-25" } });
+    fireEvent.click(screen.getByRole("button", { name: "Prefill" }));
+
+    await waitFor(() => expect(url()).toBe("/admin/social/create?kind=milestone&step=4"));
+    await screen.findByRole("button", { name: "Use Club Kit Team List" });
+    expect(screen.queryByText(/Filled with sample text/)).toBeNull();
+    // The look is drawn from the milestone: its player, figures and label.
+    const look = screen.getByRole("figure", { name: "Look preview" });
+    expect(look).toHaveTextContent("Jake Pattison");
+    expect(look).toHaveTextContent("25 Dismissals");
+    expect(look).toHaveTextContent("Career Dismissals");
+    expect(look).toHaveTextContent("26");
+    expect(look).not.toHaveTextContent("Sample Player");
+
+    fireEvent.click(screen.getByRole("button", { name: "Use Club Kit Team List" }));
+    await waitFor(() => expect(url()).toBe("/admin/social/editor/501?format=portrait"));
+    const post = calls.find((c) => c.method === "POST" && c.url.includes("/social-drafts"))!;
+    expect(post.body).toMatchObject({
+      cardInput: {
+        kind: "milestone",
+        playerName: "Jake Pattison",
+        tierLabel: "25 Dismissals",
+        milestoneLabel: "Career Dismissals",
+        currentValue: 26,
+        threshold: 25,
+      },
+      subjectPlayerId: 77,
+    });
+    expect(JSON.stringify(post.body)).not.toMatch(/Sample Player|1000/);
+  });
+
+  it("a recent century prefill fills the card and sets its player, not the sample", async () => {
+    const calls = stubApi({}, [
+      ["/api/grades", []],
+      [
+        "/social-prefill/moments",
+        [
+          {
+            id: 901,
+            kind: "century",
+            playerId: 88,
+            playerName: "Zachary Dreckow",
+            grade: "A Grade",
+            round: 4,
+            opponent: "Mandurah",
+            seenAt: "2026-11-20T00:00:00Z",
+            input: {
+              kind: "century",
+              playerName: "Zachary Dreckow",
+              grade: "A Grade",
+              runs: 104,
+              balls: 98,
+              notOut: true,
+              opponent: "Mandurah",
+              round: 4,
+              headline: "A century against Mandurah",
+            },
+          },
+        ],
+      ],
+    ]);
+    const { url } = renderWithHistory(<CreateWizard />, "/admin/social/create?kind=century&step=3");
+    const option = await screen.findByRole("option", { name: /Zachary Dreckow/ });
+    fireEvent.change(option.closest("select")!, { target: { value: "901" } });
+    // The century panel's Prefill (the match panel below has its own).
+    fireEvent.click(screen.getAllByRole("button", { name: "Prefill" })[0]!);
+
+    await waitFor(() => expect(url()).toBe("/admin/social/create?kind=century&step=4"));
+    await screen.findByRole("button", { name: "Use Club Kit Team List" });
+    expect(screen.queryByText(/Filled with sample text/)).toBeNull();
+    const look = screen.getByRole("figure", { name: "Look preview" });
+    expect(look).toHaveTextContent("Zachary Dreckow");
+    expect(look).toHaveTextContent("104");
+    expect(look).toHaveTextContent("A century against Mandurah");
+    expect(look).not.toHaveTextContent("Sample Player");
+
+    fireEvent.click(screen.getByRole("button", { name: "Use Club Kit Team List" }));
+    await waitFor(() => expect(url()).toBe("/admin/social/editor/501?format=portrait"));
+    const post = calls.find((c) => c.method === "POST" && c.url.includes("/social-drafts"))!;
+    expect(post.body).toMatchObject({
+      cardInput: {
+        kind: "century",
+        playerName: "Zachary Dreckow",
+        runs: 104,
+        balls: 98,
+        opponent: "Mandurah",
+        headline: "A century against Mandurah",
+      },
+      subjectPlayerId: 88,
+    });
   });
 });
