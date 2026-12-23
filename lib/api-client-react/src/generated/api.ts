@@ -60,6 +60,7 @@ import type {
   AwardWinnerUpdate,
   AwardsNight,
   AwardsNightInput,
+  AwardsNightShow,
   AwardsNightSummary,
   AwardsNightUpdate,
   BackfillMatchesInput,
@@ -14088,6 +14089,302 @@ export const useRebuildAwardsNight = <TError = ErrorType<void>,
       > => {
       return useMutation(getRebuildAwardsNightMutationOptions(options));
     }
+
+export const getCreateAwardsNightPresenterLinkUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}/presenter-link`
+}
+
+/**
+ * The link opens the full-screen show with no sign-in, winners included, while the deck is ready or presented. A new link stops the old one at once.
+ * @summary Make a new secret presenter link, replacing any earlier one (admin)
+ */
+export const createAwardsNightPresenterLink = async (id: number, options?: RequestInit): Promise<AwardsNight> => {
+
+  return customFetch<AwardsNight>(getCreateAwardsNightPresenterLinkUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCreateAwardsNightPresenterLinkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAwardsNightPresenterLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAwardsNightPresenterLink>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['createAwardsNightPresenterLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAwardsNightPresenterLink>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  createAwardsNightPresenterLink(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAwardsNightPresenterLinkMutationResult = NonNullable<Awaited<ReturnType<typeof createAwardsNightPresenterLink>>>
+
+    export type CreateAwardsNightPresenterLinkMutationError = ErrorType<void>
+
+    /**
+ * @summary Make a new secret presenter link, replacing any earlier one (admin)
+ */
+export const useCreateAwardsNightPresenterLink = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAwardsNightPresenterLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAwardsNightPresenterLink>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getCreateAwardsNightPresenterLinkMutationOptions(options));
+    }
+
+export const getRevokeAwardsNightPresenterLinkUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}/presenter-link`
+}
+
+/**
+ * @summary Turn the presenter link off (admin)
+ */
+export const revokeAwardsNightPresenterLink = async (id: number, options?: RequestInit): Promise<AwardsNight> => {
+
+  return customFetch<AwardsNight>(getRevokeAwardsNightPresenterLinkUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRevokeAwardsNightPresenterLinkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeAwardsNightPresenterLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeAwardsNightPresenterLink>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['revokeAwardsNightPresenterLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeAwardsNightPresenterLink>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeAwardsNightPresenterLink(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeAwardsNightPresenterLinkMutationResult = NonNullable<Awaited<ReturnType<typeof revokeAwardsNightPresenterLink>>>
+
+    export type RevokeAwardsNightPresenterLinkMutationError = ErrorType<void>
+
+    /**
+ * @summary Turn the presenter link off (admin)
+ */
+export const useRevokeAwardsNightPresenterLink = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeAwardsNightPresenterLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof revokeAwardsNightPresenterLink>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getRevokeAwardsNightPresenterLinkMutationOptions(options));
+    }
+
+export const getGetAwardsNightShowUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}/show`
+}
+
+/**
+ * @summary Everything the full-screen show needs, for a rehearsal at any status (admin)
+ */
+export const getAwardsNightShow = async (id: number, options?: RequestInit): Promise<AwardsNightShow> => {
+
+  return customFetch<AwardsNightShow>(getGetAwardsNightShowUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAwardsNightShowQueryKey = (id: number,) => {
+    return [
+    `/api/awards-nights/${id}/show`
+    ] as const;
+    }
+
+
+export const getGetAwardsNightShowQueryOptions = <TData = Awaited<ReturnType<typeof getAwardsNightShow>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAwardsNightShow>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAwardsNightShowQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAwardsNightShow>>> = ({ signal }) => getAwardsNightShow(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAwardsNightShow>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAwardsNightShowQueryResult = NonNullable<Awaited<ReturnType<typeof getAwardsNightShow>>>
+export type GetAwardsNightShowQueryError = ErrorType<void>
+
+
+/**
+ * @summary Everything the full-screen show needs, for a rehearsal at any status (admin)
+ */
+
+export function useGetAwardsNightShow<TData = Awaited<ReturnType<typeof getAwardsNightShow>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAwardsNightShow>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAwardsNightShowQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAwardsNightShowByTokenUrl = (token: string,) => {
+
+
+
+
+  return `/api/awards-night-show/${token}`
+}
+
+/**
+ * Served only while the deck is ready or presented, and only to the club the link belongs to. Any other code, a turned-off link or a draft deck answers 404, so a guess learns nothing.
+ * @summary The full-screen show from its secret presenter link (no sign-in)
+ */
+export const getAwardsNightShowByToken = async (token: string, options?: RequestInit): Promise<AwardsNightShow> => {
+
+  return customFetch<AwardsNightShow>(getGetAwardsNightShowByTokenUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAwardsNightShowByTokenQueryKey = (token: string,) => {
+    return [
+    `/api/awards-night-show/${token}`
+    ] as const;
+    }
+
+
+export const getGetAwardsNightShowByTokenQueryOptions = <TData = Awaited<ReturnType<typeof getAwardsNightShowByToken>>, TError = ErrorType<void>>(token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAwardsNightShowByToken>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAwardsNightShowByTokenQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAwardsNightShowByToken>>> = ({ signal }) => getAwardsNightShowByToken(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(token), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAwardsNightShowByToken>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAwardsNightShowByTokenQueryResult = NonNullable<Awaited<ReturnType<typeof getAwardsNightShowByToken>>>
+export type GetAwardsNightShowByTokenQueryError = ErrorType<void>
+
+
+/**
+ * @summary The full-screen show from its secret presenter link (no sign-in)
+ */
+
+export function useGetAwardsNightShowByToken<TData = Awaited<ReturnType<typeof getAwardsNightShowByToken>>, TError = ErrorType<void>>(
+ token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAwardsNightShowByToken>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAwardsNightShowByTokenQueryOptions(token,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getListAwardNomineesUrl = (id: number,) => {
 

@@ -26,6 +26,11 @@ export interface AwardsNight {
   slides: AwardsNightSlide[];
   /** Things to fix before the night (computed, not stored). */
   warnings: AwardsNightWarning[];
+  /**
+     * The secret presenter link's code, or null when there is no link (admin only).
+     * @nullable
+     */
+  presenterToken?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

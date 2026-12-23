@@ -4570,6 +4570,96 @@ paths:
         "404":
           description: Not found
 
+  /awards-nights/{id}/presenter-link:
+    post:
+      operationId: createAwardsNightPresenterLink
+      tags: [awardsNights]
+      summary: Make a new secret presenter link, replacing any earlier one (admin)
+      description: >-
+        The link opens the full-screen show with no sign-in, winners included,
+        while the deck is ready or presented. A new link stops the old one at once.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with its new link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: revokeAwardsNightPresenterLink
+      tags: [awardsNights]
+      summary: Turn the presenter link off (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with no link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+
+  /awards-nights/{id}/show:
+    get:
+      operationId: getAwardsNightShow
+      tags: [awardsNights]
+      summary: Everything the full-screen show needs, for a rehearsal at any status (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
+  /awards-night-show/{token}:
+    get:
+      operationId: getAwardsNightShowByToken
+      tags: [awardsNights]
+      summary: The full-screen show from its secret presenter link (no sign-in)
+      description: >-
+        Served only while the deck is ready or presented, and only to the club
+        the link belongs to. Any other code, a turned-off link or a draft deck
+        answers 404, so a guess learns nothing.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
   /awards/{id}/nominees:
     get:
       operationId: listAwardNominees
@@ -20012,12 +20102,95 @@ components:
           description: Things to fix before the night (computed, not stored).
           items:
             $ref: "#/components/schemas/AwardsNightWarning"
+        presenterToken:
+          type: ["string", "null"]
+          description: The secret presenter link's code, or null when there is no link (admin only).
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+
+    AwardsNightShow:
+      type: object
+      description: >-
+        What the full-screen show draws: the slides to show (skipped ones left
+        out) and, for the awards on them, only what the slides print.
+      required: [title, season, eventDate, venue, status, slides, awards]
+      properties:
+        title:
+          type: string
+        season:
+          type: integer
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        venue:
+          type: ["string", "null"]
+        status:
+          $ref: "#/components/schemas/AwardsNightStatus"
+        slides:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightSlide"
+        awards:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightShowAward"
+
+    AwardsNightShowAward:
+      type: object
+      required: [id, title, category, sponsorId, presenterName, winners, nominees]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        category:
+          type: ["string", "null"]
+        sponsorId:
+          type: ["integer", "null"]
+        presenterName:
+          type: ["string", "null"]
+        winners:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightShowWinner"
+        nominees:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightShowNominee"
+
+    AwardsNightShowWinner:
+      type: object
+      required: [id, season, name, displayOrder, citation, photoUrl, statLineOverride]
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+        name:
+          type: string
+        displayOrder:
+          type: integer
+        citation:
+          type: string
+        photoUrl:
+          type: ["string", "null"]
+        statLineOverride:
+          type: ["string", "null"]
+
+    AwardsNightShowNominee:
+      type: object
+      required: [season, placing, name]
+      properties:
+        season:
+          type: integer
+        placing:
+          type: integer
+        name:
+          type: string
 
     AwardsNightInput:
       type: object

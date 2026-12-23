@@ -1,4 +1,5 @@
-import { Router, type IRouter } from "express";
+import { randomBytes } from "node:crypto";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import {
   db,
@@ -17,6 +18,10 @@ import {
   UpdateAwardsNightBody,
   DeleteAwardsNightParams,
   RebuildAwardsNightParams,
+  CreateAwardsNightPresenterLinkParams,
+  RevokeAwardsNightPresenterLinkParams,
+  GetAwardsNightShowParams,
+  GetAwardsNightShowByTokenParams,
 } from "@workspace/api-zod";
 import {
   AWARD_SLIDE_TYPES,
@@ -149,9 +154,95 @@ async function present(row: AwardPresentationRow) {
     packId: row.packId,
     slides,
     warnings: awardsNightWarnings(slides, states, row.status),
+    presenterToken: row.presenterToken,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+/** Statuses the secret presenter link serves; a draft is for rehearsal only. */
+const SHOWABLE = new Set(["ready", "presented"]);
+
+/** A long random code for the presenter link: 192 bits, URL-safe. */
+function newPresenterToken(): string {
+  return randomBytes(24).toString("base64url");
+}
+
+/**
+ * The full-screen show for one deck (Phase 4): the slides to show, and for the
+ * awards those slides name only what they print. No player ids, no other
+ * awards, no other season, and no deck id: the public link serves exactly this.
+ */
+async function showFor(row: AwardPresentationRow) {
+  const slides = (row.slides as AwardsNightSlide[]).filter((s) => !s.skip);
+  const awardIds = [
+    ...new Set(slides.map((s) => s.awardId).filter((id): id is number => id != null)),
+  ];
+  const [awards, winners, nominees] =
+    awardIds.length === 0
+      ? [[], [], []]
+      : await Promise.all([
+          db
+            .select()
+            .from(awardsTable)
+            .where(and(eq(awardsTable.tenantId, row.tenantId), inArray(awardsTable.id, awardIds))),
+          db
+            .select()
+            .from(awardWinnersTable)
+            .where(
+              and(
+                eq(awardWinnersTable.tenantId, row.tenantId),
+                eq(awardWinnersTable.season, row.season),
+                inArray(awardWinnersTable.awardId, awardIds),
+              ),
+            ),
+          db
+            .select()
+            .from(awardNomineesTable)
+            .where(
+              and(
+                eq(awardNomineesTable.tenantId, row.tenantId),
+                eq(awardNomineesTable.season, row.season),
+                inArray(awardNomineesTable.awardId, awardIds),
+              ),
+            ),
+        ]);
+  return {
+    title: row.title,
+    season: row.season,
+    eventDate: row.eventDate,
+    venue: row.venue,
+    status: row.status as "draft" | "ready" | "presented" | "published",
+    slides,
+    awards: awards.map((a) => ({
+      id: a.id,
+      title: a.title,
+      category: a.category,
+      sponsorId: a.sponsorId,
+      presenterName: a.presenterName,
+      winners: winners
+        .filter((w) => w.awardId === a.id)
+        .map((w) => ({
+          id: w.id,
+          season: w.season,
+          name: w.name,
+          displayOrder: w.displayOrder,
+          citation: w.citation,
+          photoUrl: w.photoUrl,
+          statLineOverride: w.statLineOverride,
+        })),
+      nominees: nominees
+        .filter((n) => n.awardId === a.id)
+        .sort((x, y) => x.placing - y.placing)
+        .map((n) => ({ season: n.season, placing: n.placing, name: n.name })),
+    })),
+  };
+}
+
+/** Winners before the reveal: never cached by a browser or a proxy. */
+function noStore(res: Response) {
+  res.set("Cache-Control", "no-store");
+  res.set("Referrer-Policy", "no-referrer");
 }
 
 async function tenantDeck(tenantId: number, id: number) {
@@ -363,6 +454,96 @@ router.post(
     res.json(await present(row));
   },
 );
+
+// The secret presenter link: make (or replace) it, or turn it off. A new code
+// stops the old one at once, so a leaked link is fixed with one click.
+async function setPresenterToken(req: Request, res: Response, id: number, token: string | null) {
+  const [row] = await db
+    .update(awardPresentationsTable)
+    .set({ presenterToken: token, updatedAt: new Date() })
+    .where(
+      and(
+        eq(awardPresentationsTable.tenantId, getTenantId(req)),
+        eq(awardPresentationsTable.id, id),
+      ),
+    )
+    .returning();
+  if (!row) {
+    res.status(404).json({ error: "Awards night not found" });
+    return;
+  }
+  noStore(res);
+  res.json(await present(row));
+}
+
+router.post(
+  "/awards-nights/:id/presenter-link",
+  requireAdmin,
+  requireEntitlement("curation"),
+  async (req, res): Promise<void> => {
+    const params = CreateAwardsNightPresenterLinkParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    await setPresenterToken(req, res, params.data.id, newPresenterToken());
+  },
+);
+
+router.delete(
+  "/awards-nights/:id/presenter-link",
+  requireAdmin,
+  requireEntitlement("curation"),
+  async (req, res): Promise<void> => {
+    const params = RevokeAwardsNightPresenterLinkParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    await setPresenterToken(req, res, params.data.id, null);
+  },
+);
+
+// Rehearsal: the same show, at any status, for the club's admins.
+router.get("/awards-nights/:id/show", requireAdmin, async (req, res): Promise<void> => {
+  const params = GetAwardsNightShowParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const row = await tenantDeck(getTenantId(req), params.data.id);
+  if (!row) {
+    res.status(404).json({ error: "Awards night not found" });
+    return;
+  }
+  noStore(res);
+  res.json(await showFor(row));
+});
+
+// The night itself: no sign-in, the secret code is the key. Only this club's
+// decks, only while ready or presented; everything else is the same 404.
+router.get("/awards-night-show/:token", async (req, res): Promise<void> => {
+  noStore(res);
+  const params = GetAwardsNightShowByTokenParams.safeParse(req.params);
+  if (!params.success || params.data.token.length < 20) {
+    res.status(404).json({ error: "Awards night not found" });
+    return;
+  }
+  const [row] = await db
+    .select()
+    .from(awardPresentationsTable)
+    .where(
+      and(
+        eq(awardPresentationsTable.tenantId, getTenantId(req)),
+        eq(awardPresentationsTable.presenterToken, params.data.token),
+      ),
+    );
+  if (!row || !SHOWABLE.has(row.status)) {
+    res.status(404).json({ error: "Awards night not found" });
+    return;
+  }
+  res.json(await showFor(row));
+});
 
 router.delete(
   "/awards-nights/:id",

@@ -4858,8 +4858,59 @@ export interface AwardsNight {
   slides: AwardsNightSlide[];
   /** Things to fix before the night (computed, not stored). */
   warnings: AwardsNightWarning[];
+  /**
+     * The secret presenter link's code, or null when there is no link (admin only).
+     * @nullable
+     */
+  presenterToken?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AwardsNightShowWinner {
+  id: number;
+  season: number;
+  name: string;
+  displayOrder: number;
+  citation: string;
+  /** @nullable */
+  photoUrl: string | null;
+  /** @nullable */
+  statLineOverride: string | null;
+}
+
+export interface AwardsNightShowNominee {
+  season: number;
+  placing: number;
+  name: string;
+}
+
+export interface AwardsNightShowAward {
+  id: number;
+  title: string;
+  /** @nullable */
+  category: string | null;
+  /** @nullable */
+  sponsorId: number | null;
+  /** @nullable */
+  presenterName: string | null;
+  winners: AwardsNightShowWinner[];
+  nominees: AwardsNightShowNominee[];
+}
+
+/**
+ * What the full-screen show draws: the slides to show (skipped ones left out) and, for the awards on them, only what the slides print.
+ */
+export interface AwardsNightShow {
+  title: string;
+  season: number;
+  /** @nullable */
+  eventDate: string | null;
+  /** @nullable */
+  venue: string | null;
+  status: AwardsNightStatus;
+  slides: AwardsNightSlide[];
+  awards: AwardsNightShowAward[];
 }
 
 export interface AwardsNightInput {
