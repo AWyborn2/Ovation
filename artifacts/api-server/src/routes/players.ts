@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, or, and, desc, asc, count, sql, inArray } from "drizzle-orm";
-import { onePerPremiership } from "../lib/player-premierships";
+import { loadPlayerPremierships } from "../lib/player-premierships";
 import {
   db,
   playersTable,
@@ -428,41 +428,14 @@ router.get("/players/:id", async (req, res): Promise<void> => {
     const owned = identity.intsOf(keeper);
     const groupIds = owned.length > 0 ? owned : [params.data.id];
     const playerId = identity.intByGuid.get(keeper) ?? params.data.id;
-    const [detail, linkedPremRows, awardRows] = await Promise.all([
+    const [detail, premRows, awardRows] = await Promise.all([
       overlay.active
         ? buildClubStats(overlay, tenantId, source.clubId).then((s) => clubPlayerDetail(s, keeper))
         : centralPlayerDetail(source.clubId, members),
-      db
-        .select({
-          id: premiershipsTable.id,
-          year: premiershipsTable.year,
-          grade: premiershipsTable.grade,
-          competition: premiershipsTable.competition,
-          venue: premiershipsTable.venue,
-          matchDate: premiershipsTable.matchDate,
-          result: premiershipsTable.result,
-          mom: premiershipsTable.mom,
-          isCaptain: premiershipPlayersTable.isCaptain,
-        })
-        .from(premiershipPlayersTable)
-        .innerJoin(
-          premiershipsTable,
-          eq(premiershipsTable.id, premiershipPlayersTable.premiershipId),
-        )
-        .where(
-          and(
-            eq(premiershipsTable.tenantId, tenantId),
-            // A team-list row links its player by central GUID (seeded or
-            // linked by a central-backed admin) OR by the tenant's player id
-            // (hand-curated rows, e.g. Halls Head's board from before its
-            // cut-over to central reads): count both.
-            or(
-              inArray(premiershipPlayersTable.participantId, members),
-              inArray(premiershipPlayersTable.playerId, groupIds),
-            ),
-          ),
-        )
-        .orderBy(desc(premiershipsTable.year), asc(premiershipsTable.grade)),
+      // The tenant's premiership team lists, linked by GUID or player id (#707),
+      // each premiership once: the milestone card's premierships line reads
+      // the same loader.
+      loadPlayerPremierships(tenantId, { participantIds: members, playerIds: groupIds }),
       // Published awards (both the award and the winner row), this tenant only.
       db
         .select({
@@ -483,7 +456,6 @@ router.get("/players/:id", async (req, res): Promise<void> => {
         )
         .orderBy(asc(awardsTable.displayOrder), desc(awardWinnersTable.season)),
     ]);
-    const premRows = onePerPremiership(linkedPremRows);
     if (!detail || detail.isPrivate) {
       res.status(404).json({ error: "Player not found" });
       return;

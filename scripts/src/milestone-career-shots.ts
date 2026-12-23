@@ -1,16 +1,20 @@
 /**
  * Screenshots of every look's milestone design at Portrait and Story for a
- * games milestone with the career stats line (plan: games milestone career
- * line), drawn by the web app's own render harness, as the server draws a
- * card. Generic sample data only: a made-up player, club and sponsor.
+ * games milestone with its career figures (the stats row and premierships
+ * line, Dec 2026; before that the career line, #720), drawn by the web app's
+ * own render harness, as the server draws a card. Generic sample data only: a
+ * made-up player, club and sponsor.
  *
  *   pnpm --filter @workspace/scripts exec tsx ./src/milestone-career-shots.ts \
- *     --out=../docs/testing/games-career-line/after [--skip-build] [--no-best] [--sponsor=text]
+ *     --out=../docs/testing/games-milestone-stats-row/after [--skip-build] [--no-best] \
+ *     [--long] [--no-prems] [--sponsor=text] [--sizes=square,landscape]
  *
- * `--no-best` leaves out the high score and best bowling, so the card shows
- * the totals line alone. `--long` draws the longest figures (a keeper's
- * five-figure career: "12,345 runs · 1,234 wickets · 534 dismissals"). `--sponsor=text` gives the sponsor no logo, so the
+ * `--no-best` leaves out the high score and best bowling. `--long` draws the
+ * longest figures (a keeper's five-figure career: 12,345 runs, 1,234
+ * wickets, 456 catches, 78 stumpings, 287*, 10/100). `--no-prems` gives the
+ * player no premierships. `--sponsor=text` gives the sponsor no logo, so the
  * footer names it in text. Each adds its own suffix to the file names.
+ * `--sizes` draws other sizes (default Portrait and Story).
  *
  * Also measures, in the page, every text box's rectangle and reports any two
  * that overlap, and any that run into the sponsor footer.
@@ -35,6 +39,12 @@ const LOOKS = [
   "sponsored-player",
 ] as const;
 const SIZES = ["portrait", "story"] as const;
+const SIZE_HEIGHT: Record<string, number> = {
+  square: 1,
+  portrait: 1.25,
+  story: 1920 / 1080,
+  landscape: 1080 / 1920,
+};
 /** The width each screenshot is saved at (the card is drawn at 1080 wide). */
 const SHOT_WIDTH = 432;
 
@@ -62,7 +72,9 @@ type Args = {
   skipBuild: boolean;
   noBest: boolean;
   long: boolean;
+  noPrems: boolean;
   sponsorText: boolean;
+  sizes: string[];
 };
 
 function parseArgs(argv: readonly string[]): Args {
@@ -77,33 +89,44 @@ function parseArgs(argv: readonly string[]): Args {
     skipBuild: argv.includes("--skip-build"),
     noBest: argv.includes("--no-best"),
     long: argv.includes("--long"),
+    noPrems: argv.includes("--no-prems"),
     sponsorText: sponsor === "text",
+    sizes: get("sizes")?.split(",") ?? [...SIZES],
   };
 }
 
-/** Every drawn text box, and the pairs that overlap or run into the footer. */
+/**
+ * Every drawn text box, and the pairs that overlap or run into the footer: a
+ * career box (the stats row, its columns, the premierships line, or #720's
+ * career line) against any other text box that isn't part of it.
+ */
 const MEASURE = `(() => {
   const root = document.querySelector("#pack-still-root");
   const card = root.getBoundingClientRect();
+  const ours = (id) => /^card-(career|stat|premierships)/.test(id || "");
   const boxes = [];
   for (const el of Array.from(root.querySelectorAll("[data-layer-id]"))) {
     if (el.querySelector("img") || !(el.textContent || "").trim()) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
-    boxes.push({ id: el.getAttribute("data-layer-id"), text: (el.textContent || "").trim().slice(0, 60),
+    boxes.push({ el, id: el.getAttribute("data-layer-id"), text: (el.textContent || "").trim().slice(0, 60),
       x: r.x - card.x, y: r.y - card.y, w: r.width, h: r.height });
   }
-  const career = boxes.filter((b) => /^card-career/.test(b.id));
   const crosses = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const career = boxes.filter((b) => ours(b.id));
   const overlaps = [];
-  for (const c of career) for (const b of boxes) if (b !== c && crosses(c, b)) overlaps.push([c.id, b.id]);
-  return { height: card.height, career, overlaps };
+  for (const c of career)
+    for (const b of boxes)
+      if (!ours(b.id) && !c.el.contains(b.el) && !b.el.contains(c.el) && crosses(c, b))
+        overlaps.push([c.id, b.id]);
+  const strip = ({ el, ...rest }) => rest;
+  return { height: card.height, career: career.map(strip), overlaps };
 })()`;
 
 async function shot(page: Page, selector: string, size: string): Promise<Buffer> {
   const el = await page.$(selector);
   const png = Buffer.from(await el!.screenshot({ type: "png" })).toString("base64");
-  const h = size === "story" ? Math.round((SHOT_WIDTH * 1920) / 1080) : SHOT_WIDTH * 1.25;
+  const h = Math.round(SHOT_WIDTH * (SIZE_HEIGHT[size] ?? 1));
   const html = `<!doctype html><html><body style="margin:0"><img src="data:image/png;base64,${png}" style="display:block;width:${SHOT_WIDTH}px;height:${h}px"></body></html>`;
   await page.setContent(html, { waitUntil: "load" });
   const img = await page.$("img");
@@ -121,6 +144,7 @@ async function main(): Promise<void> {
   const suffix = [
     args.noBest ? "-no-best" : "",
     args.long ? "-long" : "",
+    args.noPrems ? "-no-prems" : "",
     args.sponsorText ? "-text" : "",
   ].join("");
   const career = args.long
@@ -131,19 +155,24 @@ async function main(): Promise<void> {
         careerStumpings: 78,
         careerHighScore: "287*",
         careerBestBowling: "10/100",
+        careerPremierships: 12,
+        careerPremiershipList: "A Grade 2019/20 · A Grade 2018/19 · B Grade 2015/16",
       }
     : {
-        careerRuns: 4812,
-        careerWickets: 187,
-        careerCatches: 96,
-        careerHighScore: "142*",
-        careerBestBowling: "6/23",
+        careerRuns: 2454,
+        careerWickets: 4,
+        careerCatches: 140,
+        careerStumpings: 14,
+        careerHighScore: "107*",
+        careerBestBowling: "3/49",
+        careerPremierships: 3,
+        careerPremiershipList: "A Grade 2019/20 · A Grade 2016/17 · B Grade 2012/13",
       };
   await withHarness({ skipBuild: args.skipBuild }, async (session) => {
     for (const look of LOOKS) {
       const file = path.join(REPO_ROOT, "lib", "template-bundles", look, "milestone.json");
       const { document } = JSON.parse(readFileSync(file, "utf8")) as { document: unknown };
-      for (const size of SIZES) {
+      for (const size of args.sizes) {
         const page = await session.openPage();
         const meta = await callHarness<{ selector: string }>(page, "renderStill", {
           input: {
@@ -159,6 +188,7 @@ async function main(): Promise<void> {
             shirtNumber: "23",
             ...career,
             ...(args.noBest ? { careerHighScore: null, careerBestBowling: null } : {}),
+            ...(args.noPrems ? { careerPremierships: null, careerPremiershipList: null } : {}),
           },
           options: {
             size,

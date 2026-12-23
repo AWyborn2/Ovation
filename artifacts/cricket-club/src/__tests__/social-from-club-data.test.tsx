@@ -294,17 +294,19 @@ describe("create a card: prefills", () => {
       currentValue: 1050,
       threshold: 1000,
       headline: "1000 career runs",
-      // A runs milestone has no career line: its fields are cleared.
+      // A runs milestone has no stats row or premierships: its fields are cleared.
       careerRuns: null,
       careerWickets: null,
       careerCatches: null,
       careerStumpings: null,
       careerHighScore: null,
       careerBestBowling: null,
+      careerPremierships: null,
+      careerPremiershipList: null,
     });
   });
 
-  it("milestone prefill fills a games crossing's career line from the feed's bounded career", async () => {
+  it("milestone prefill fills a games crossing's stats row and premierships from the feed's career", async () => {
     stubApi([
       {
         match: /\/api\/milestones$/,
@@ -332,6 +334,11 @@ describe("create a card: prefills", () => {
                 stumpings: 0,
                 highScore: "142*",
                 bestBowling: "6/23",
+                premierships: 2,
+                premiershipList: [
+                  { grade: "A Grade", season: "2019/20" },
+                  { grade: "B Grade", season: "2015/16" },
+                ],
               },
             },
           ],
@@ -354,6 +361,8 @@ describe("create a card: prefills", () => {
         careerStumpings: 0,
         careerHighScore: "142*",
         careerBestBowling: "6/23",
+        careerPremierships: 2,
+        careerPremiershipList: "A Grade 2019/20 · B Grade 2015/16",
       }),
     );
   });

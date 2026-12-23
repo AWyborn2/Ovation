@@ -11,6 +11,7 @@ import {
   resolveCorrections,
   type ClubOverlay,
 } from "./club-overlay";
+import { loadPlayerPremierships, premiershipSeasonLabel } from "./player-premierships";
 
 /**
  * The career stats line on a GAMES milestone card (Dec 2026): a player's club
@@ -27,7 +28,21 @@ import {
  * Never a career for a fill-in (crosswalk id at or above 90000) or a private
  * player (or a merged group with a private GUID). Junior cards never get one:
  * this read is senior only, and junior milestones don't come through here.
+ *
+ * Each career also carries the player's premierships, the count their player
+ * profile shows (`loadPlayerPremierships`, #707: the club's premiership team
+ * lists linked by the group's GUIDs or crosswalk ids, each premiership once),
+ * for the card's premierships line. Premierships are senior only.
  */
+
+/** A premiership on the card's premierships line. */
+export type MilestonePremiership = { grade: string; season: string };
+
+/** A career through the milestone match, with the player's premierships. */
+export type MilestoneCareer = CareerThroughTotals & {
+  premierships: number;
+  premiershipList: MilestonePremiership[];
+};
 
 /** One card to fill: its keeper GUID and the match it happened in. */
 export type MilestoneCareerRequest = {
@@ -44,12 +59,12 @@ export type MilestoneCareerCardFields = {
   careerStumpings: number | null;
   careerHighScore: string | null;
   careerBestBowling: string | null;
+  careerPremierships: number | null;
+  careerPremiershipList: string | null;
 };
 
 /** A career as the milestone card's fields. */
-export function careerCardFields(
-  c: CareerThroughTotals | null | undefined,
-): MilestoneCareerCardFields {
+export function careerCardFields(c: MilestoneCareer | null | undefined): MilestoneCareerCardFields {
   return {
     careerRuns: c?.runs ?? null,
     careerWickets: c?.wickets ?? null,
@@ -57,7 +72,17 @@ export function careerCardFields(
     careerStumpings: c?.stumpings ?? null,
     careerHighScore: c?.highScore ?? null,
     careerBestBowling: c?.bestBowling ?? null,
+    careerPremierships: c?.premierships ?? null,
+    careerPremiershipList: premiershipListText(c?.premiershipList),
   };
+}
+
+/** "A Grade 2019/20 · B Grade 2015/16", null with none. */
+export function premiershipListText(
+  list: readonly MilestonePremiership[] | null | undefined,
+): string | null {
+  if (!list || list.length === 0) return null;
+  return list.map((p) => `${p.grade} ${p.season}`).join(" · ");
 }
 
 /** The pre-boundary senior club history a keeper carries in (null with none). */
@@ -107,8 +132,8 @@ export async function loadMilestoneCareers(
   clubId: number,
   requests: readonly MilestoneCareerRequest[],
   overlayIn?: ClubOverlay,
-): Promise<Map<string, CareerThroughTotals>> {
-  const out = new Map<string, CareerThroughTotals>();
+): Promise<Map<string, MilestoneCareer>> {
+  const out = new Map<string, MilestoneCareer>();
   if (requests.length === 0) return out;
   const overlay = overlayIn ?? (await loadClubOverlay(tenantId));
   const { identity } = overlay;
@@ -138,6 +163,23 @@ export async function loadMilestoneCareers(
         beforeBoundary(overlay.data.boundaries, grade, season)
     : undefined;
 
+  // Each keeper's premierships, as their profile counts them.
+  const premiershipsOf = new Map<string, MilestonePremiership[]>();
+  await Promise.all(
+    keepers
+      .filter((k) => !read.privateKeepers.has(k))
+      .map(async (keeper) => {
+        const rows = await loadPlayerPremierships(tenantId, {
+          participantIds: identity.membersOf(keeper),
+          playerIds: identity.intsOf(keeper),
+        });
+        premiershipsOf.set(
+          keeper,
+          rows.map((p) => ({ grade: p.grade, season: premiershipSeasonLabel(p) })),
+        );
+      }),
+  );
+
   for (const r of wanted) {
     const keeper = keeperOf(r.participantId);
     if (read.privateKeepers.has(keeper)) continue;
@@ -151,7 +193,9 @@ export async function loadMilestoneCareers(
       dropBucket,
       base: overlay.active ? historyBase(overlay, keeper, central.isSeniorAppGrade) : null,
     });
-    if (totals) out.set(r.key, totals);
+    if (!totals) continue;
+    const premiershipList = premiershipsOf.get(keeper) ?? [];
+    out.set(r.key, { ...totals, premierships: premiershipList.length, premiershipList });
   }
   return out;
 }

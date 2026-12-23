@@ -5,9 +5,10 @@
  * Halls Head Cricket Club Stats API
  * OpenAPI spec version: 0.1.0
  */
+import type { MilestonePremiership } from './milestonePremiership';
 
 /**
- * A player's senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings).
+ * A player's senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings). Also the player's premierships, as their player profile counts them, for the card's premierships line.
  */
 export interface MilestoneCareerTotals {
   runs: number;
@@ -24,4 +25,8 @@ export interface MilestoneCareerTotals {
      * @nullable
      */
   bestBowling: string | null;
+  /** The player's premierships on the club's own premiership team lists, linked by central GUID or by the club's player id, each premiership once: the count the player profile shows (`premiershipsWon`). */
+  premierships: number;
+  /** The same premierships, newest first. */
+  premiershipList: MilestonePremiership[];
 }
