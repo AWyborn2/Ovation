@@ -30,7 +30,7 @@ import { getTenantId } from "../middlewares/tenant-context";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { normaliseGrades } from "../lib/normalise-grades";
 import { withAwardRecipients } from "../lib/award-recipients";
-import { replaceSeasonNominees, runnersUp } from "../lib/award-presentation";
+import { replaceSeasonNominees, replaceSeasonWinners, runnersUp } from "../lib/award-presentation";
 import {
   computeTally,
   isTallyVisible,
@@ -478,37 +478,32 @@ router.post("/voting-configs/:id/finalise", requireAdmin, async (req, res): Prom
   await assertPlayerInTenantSpace(award.tenantId, winnerPlayerIds);
   const names = await loadPlayerNames(award.tenantId, winnerPlayerIds);
 
-  // Replace any previously-finalised winners for this award+season so finalise
-  // is idempotent and reflects the latest tally.
-  await db
-    .delete(awardWinnersTable)
-    .where(
-      and(eq(awardWinnersTable.awardId, award.id), eq(awardWinnersTable.season, config.season)),
-    );
-  if (winnerPlayerIds.length > 0) {
-    await db.insert(awardWinnersTable).values(
-      winnerPlayerIds.map((playerId, i) => ({
-        tenantId: award.tenantId,
-        awardId: award.id,
-        season: config.season,
+  // One transaction: winners, runners-up and the finalised mark change
+  // together or not at all. Re-finalising replaces the winners (idempotent,
+  // reflects the latest tally) but keeps their awards-night text.
+  await db.transaction(async (tx) => {
+    await replaceSeasonWinners(
+      tx,
+      award,
+      config.season,
+      winnerPlayerIds.map((playerId) => ({
         playerId,
         name: names.get(playerId) ?? `#${playerId}`,
-        displayOrder: i,
       })),
     );
-  }
-  // Keep the next places as runners-up for the awards night (U0c).
-  await replaceSeasonNominees(
-    db,
-    award,
-    config.season,
-    runnersUp(entries),
-    (p) => `${p} vote${p === 1 ? "" : "s"}`,
-  );
-  await db
-    .update(awardVotingConfigTable)
-    .set({ votingOpen: false, finalisedAt: new Date() })
-    .where(eq(awardVotingConfigTable.id, config.id));
+    // Keep the next places as runners-up for the awards night (U0c).
+    await replaceSeasonNominees(
+      tx,
+      award,
+      config.season,
+      runnersUp(entries),
+      (p) => `${p} vote${p === 1 ? "" : "s"}`,
+    );
+    await tx
+      .update(awardVotingConfigTable)
+      .set({ votingOpen: false, finalisedAt: new Date() })
+      .where(eq(awardVotingConfigTable.id, config.id));
+  });
 
   const winners = await db
     .select()

@@ -1,10 +1,10 @@
 import { useState } from "react";
+import { getListPlayerImagesQueryKey, useListPlayerImages } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PlayerTypeahead, type SelectedPlayer } from "@/components/player-typeahead";
 import { formatSeason } from "./helpers";
-import { getListPlayerImagesQueryKey, useListPlayerImages } from "@workspace/api-client-react";
 
 const CITATION_MAX = 600;
 import type { WinnerFormValues } from "./types";
@@ -44,6 +44,9 @@ export function WinnerForm({
   );
 
   const changePlayers = (next: SelectedPlayer[]) => {
+    // The slide photo belongs to the first linked player: a different first
+    // player means a different person's photos, so go back to the default.
+    if (next[0]?.id !== players[0]?.id) setPhotoUrl(null);
     setPlayers(next);
     if (!nameEdited) setName(next.map((p) => `${p.givenName} ${p.surname}`.trim()).join(" / "));
     setSelectionError("");

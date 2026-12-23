@@ -394,6 +394,10 @@ router.patch(
       res.status(400).json({ error: body.error.message });
       return;
     }
+    if (Object.keys(body.data).length === 0) {
+      res.status(400).json({ error: "Nothing to update" });
+      return;
+    }
     const tenantId = getTenantId(req);
     await assertPlayerInTenantSpace(tenantId, body.data.playerId);
     const [row] = await db

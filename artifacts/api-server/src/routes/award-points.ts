@@ -21,7 +21,7 @@ import { requireAdmin } from "../middlewares/require-admin";
 import { getTenantId } from "../middlewares/tenant-context";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { withAwardRecipients } from "../lib/award-recipients";
-import { replaceSeasonNominees, runnersUp } from "../lib/award-presentation";
+import { replaceSeasonNominees, replaceSeasonWinners, runnersUp } from "../lib/award-presentation";
 import {
   computeLeaderboard,
   configCategories,
@@ -314,34 +314,25 @@ router.post("/points-configs/:id/finalise", requireAdmin, async (req, res): Prom
   } = await computeLeaderboard(config, award.pointsGrade, award.tenantId);
   await assertPlayerInTenantSpace(award.tenantId, winnerPlayerIds);
 
-  // Replace any previously-finalised winners for this award+season so finalise
-  // is idempotent and reflects the latest leaderboard.
-  await db
-    .delete(awardWinnersTable)
-    .where(
-      and(eq(awardWinnersTable.awardId, award.id), eq(awardWinnersTable.season, config.season)),
+  // One transaction: winners, runners-up and the finalised mark change
+  // together or not at all. Re-finalising replaces the winners (idempotent,
+  // reflects the latest leaderboard) but keeps their awards-night text. A
+  // central leader the club's crosswalk can't link yet is still recorded, by
+  // name only, so the roll of winners never silently drops them.
+  await db.transaction(async (tx) => {
+    await replaceSeasonWinners(
+      tx,
+      award,
+      config.season,
+      leaders.map((w) => ({ ...w, published: award.published })),
     );
-  // A central leader the club's crosswalk can't link yet is still recorded,
-  // by name only, so the roll of winners never silently drops them.
-  if (leaders.length > 0) {
-    await db.insert(awardWinnersTable).values(
-      leaders.map((w, i) => ({
-        tenantId: award.tenantId,
-        awardId: award.id,
-        season: config.season,
-        playerId: w.playerId,
-        name: w.name,
-        displayOrder: i,
-        published: award.published,
-      })),
-    );
-  }
-  // Keep the next places as runners-up for the awards night (U0c).
-  await replaceSeasonNominees(db, award, config.season, runnersUp(places), (p) => `${p} pts`);
-  await db
-    .update(awardPointsConfigTable)
-    .set({ finalisedAt: new Date() })
-    .where(eq(awardPointsConfigTable.id, config.id));
+    // Keep the next places as runners-up for the awards night (U0c).
+    await replaceSeasonNominees(tx, award, config.season, runnersUp(places), (p) => `${p} pts`);
+    await tx
+      .update(awardPointsConfigTable)
+      .set({ finalisedAt: new Date() })
+      .where(eq(awardPointsConfigTable.id, config.id));
+  });
 
   const winners = await db
     .select()

@@ -18,11 +18,6 @@ export interface AwardWinnerUpdate {
   name?: string;
   displayOrder?: number;
   published?: boolean;
-  /**
-     * @minimum 1
-     * @maximum 10
-     */
-  placing?: number;
   /** @maxLength 600 */
   citation?: string;
   /**

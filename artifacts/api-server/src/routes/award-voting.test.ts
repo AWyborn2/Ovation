@@ -7,7 +7,13 @@ import {
   SESSION_COOKIE,
   CAPTAIN_SESSION_COOKIE,
 } from "../lib/auth";
-import { db, adminsTable, awardBallotsTable, awardNomineesTable } from "@workspace/db";
+import {
+  db,
+  adminsTable,
+  awardBallotsTable,
+  awardNomineesTable,
+  awardWinnersTable,
+} from "@workspace/db";
 import { and, asc, eq } from "drizzle-orm";
 import { createVotingScenario, getWinners, type VotingScenario } from "../lib/voting.test-helpers";
 
@@ -117,6 +123,12 @@ describe("voting + finalise flow (integration)", () => {
       { playerId: c, placing: 3 },
     ]);
 
+    // An admin writes the awards-night citation and stat line on the winner.
+    await db
+      .update(awardWinnersTable)
+      .set({ citation: "Three votes in round one.", statLineOverride: "Club champion" })
+      .where(eq(awardWinnersTable.awardId, scenario.awardId));
+
     // 4. Finalise again is idempotent (no duplicate winner rows).
     const finRes2 = await request(app)
       .post(`/api/voting-configs/${scenario.configId}/finalise`)
@@ -125,6 +137,15 @@ describe("voting + finalise flow (integration)", () => {
     const winners2 = await getWinners(scenario.awardId, SEASON);
     expect(winners2.length).toBe(1);
     expect(winners2.map((w) => w.playerId)).toEqual([a]);
+    // Re-finalising keeps the same winner's awards-night text.
+    const [kept] = await db
+      .select()
+      .from(awardWinnersTable)
+      .where(eq(awardWinnersTable.awardId, scenario.awardId));
+    expect(kept).toMatchObject({
+      citation: "Three votes in round one.",
+      statLineOverride: "Club champion",
+    });
 
     // Finalise reflects an updated tally on re-run (idempotent replacement).
     // Finalise closes voting, so change the existing ballot directly to make
@@ -141,6 +162,12 @@ describe("voting + finalise flow (integration)", () => {
     const winners3 = await getWinners(scenario.awardId, SEASON);
     expect(winners3.length).toBe(1);
     expect(winners3.map((w) => w.playerId)).toEqual([d]);
+    // A new winner doesn't inherit the old winner's citation.
+    const [fresh] = await db
+      .select()
+      .from(awardWinnersTable)
+      .where(eq(awardWinnersTable.awardId, scenario.awardId));
+    expect(fresh).toMatchObject({ playerId: d, citation: "", statLineOverride: null });
     // Runners-up are replaced too, not appended.
     expect(await getNominees(scenario.awardId, SEASON)).toEqual([
       { playerId: a, placing: 2 },

@@ -193,4 +193,24 @@ describe("shared winner editor", () => {
       expect.objectContaining({ photoUrl: null, statLineOverride: null }),
     );
   });
+
+  it("goes back to the default photo when the first linked player changes", () => {
+    const save = vi.fn();
+    render(
+      <WinnerForm
+        initial={initial}
+        pending={false}
+        onSubmit={save}
+        onCancel={() => {}}
+        submitLabel="Save"
+      />,
+    );
+    fireEvent.click(screen.getByText("Select Alice"));
+    fireEvent.click(screen.getByRole("radio", { name: "Photo 11" }));
+    // Bob becomes the first linked player: Alice's photo must not stay on his slide.
+    fireEvent.click(screen.getByText("Select Bob"));
+    fireEvent.click(screen.getByLabelText("Move Two earlier"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ photoUrl: null }));
+  });
 });

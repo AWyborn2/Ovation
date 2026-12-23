@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PlayerTypeahead, type SelectedPlayer } from "@/components/player-typeahead";
-import { formatSeason } from "./helpers";
+import { currentSeasonStart, formatSeason } from "./helpers";
 
 const ORDINAL: Record<number, string> = { 2: "2nd", 3: "3rd" };
 const ordinal = (n: number) => ORDINAL[n] ?? `${n}th`;
@@ -37,7 +37,7 @@ export function NomineesManager({
   const refresh = () => qc.invalidateQueries({ queryKey });
 
   const [adding, setAdding] = useState(false);
-  const [season, setSeason] = useState(award.winners[0]?.season ?? new Date().getFullYear());
+  const [season, setSeason] = useState(award.winners[0]?.season ?? currentSeasonStart());
   const [placing, setPlacing] = useState(2);
   const [player, setPlayer] = useState<SelectedPlayer | null>(null);
   const [name, setName] = useState("");

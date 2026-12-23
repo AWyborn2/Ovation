@@ -8,13 +8,8 @@ import type { Award } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-dialog";
 import { WinnerForm } from "./winner-form";
-import { formatSeason } from "./helpers";
+import { currentSeasonStart, formatSeason } from "./helpers";
 import { StatSuggestions } from "./stat-suggestions";
-
-/** The season a new winner most likely belongs to: cricket seasons start mid-year. */
-function currentSeasonStart(now = new Date()): number {
-  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
-}
 
 export function WinnersManager({
   award,

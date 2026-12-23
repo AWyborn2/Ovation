@@ -2,6 +2,7 @@ import { and, eq, or } from "drizzle-orm";
 import {
   db,
   awardNomineesTable,
+  awardWinnersTable,
   clubPhotosTable,
   playerImagesTable,
   sponsorsTable,
@@ -33,8 +34,8 @@ export async function assertSponsorInTenant(
 
 /**
  * The photo must be one of this club's own player images or photo-library
- * objects (senior library only: junior photos stay behind /api/juniors).
- * Null clears it.
+ * objects. Junior photos live in their own tables behind /api/juniors and are
+ * never matched here. Null clears it.
  */
 export async function assertPhotoInTenant(
   tenantId: number,
@@ -109,5 +110,50 @@ export async function replaceSeasonNominees(
       name: p.name,
       scoreLabel: scoreLabel(p.points),
     })),
+  );
+}
+
+/** A winner a finalised tally records. `published` defaults to the column default. */
+export type TallyWinner = { playerId: number | null; name: string; published?: boolean };
+
+type WinnerTx = Pick<typeof db, "select" | "delete" | "insert">;
+
+/**
+ * Replace an award season's winners with a finalised tally's leaders, keeping
+ * the awards-night text an admin wrote. Re-finalising (a late ballot, a stats
+ * correction) must never wipe a citation, slide photo or stat line on the
+ * night: a leader who was already a winner keeps theirs (matched by player,
+ * or by name for an unlinked winner).
+ */
+export async function replaceSeasonWinners(
+  tx: WinnerTx,
+  award: { id: number; tenantId: number },
+  season: number,
+  leaders: readonly TallyWinner[],
+): Promise<void> {
+  const where = and(eq(awardWinnersTable.awardId, award.id), eq(awardWinnersTable.season, season));
+  const previous = await tx.select().from(awardWinnersTable).where(where);
+  const kept = (w: TallyWinner) =>
+    previous.find((p) =>
+      w.playerId != null ? p.playerId === w.playerId : p.playerId == null && p.name === w.name,
+    );
+  await tx.delete(awardWinnersTable).where(where);
+  if (leaders.length === 0) return;
+  await tx.insert(awardWinnersTable).values(
+    leaders.map((w, i) => {
+      const before = kept(w);
+      return {
+        tenantId: award.tenantId,
+        awardId: award.id,
+        season,
+        playerId: w.playerId,
+        name: w.name,
+        displayOrder: i,
+        ...(w.published === undefined ? {} : { published: w.published }),
+        citation: before?.citation ?? "",
+        photoUrl: before?.photoUrl ?? null,
+        statLineOverride: before?.statLineOverride ?? null,
+      };
+    }),
   );
 }

@@ -9,7 +9,14 @@ import request from "supertest";
 import { eq, inArray } from "drizzle-orm";
 import app from "../app";
 import { encodeSession, SESSION_COOKIE } from "../lib/auth";
-import { db, adminsTable, playerImagesTable, sponsorsTable, tenantsTable } from "@workspace/db";
+import {
+  db,
+  adminsTable,
+  awardNomineesTable,
+  playerImagesTable,
+  sponsorsTable,
+  tenantsTable,
+} from "@workspace/db";
 import { invalidateTenantConfigCache } from "../lib/tenant";
 import { createVotingScenario, type VotingScenario } from "../lib/voting.test-helpers";
 
@@ -169,11 +176,77 @@ describe("awards-night fields and nominees", () => {
     expect(del.status).toBe(204);
   });
 
-  it("can't reach another club's award", async () => {
-    const res = await request(app)
-      .get(`/api/awards/${scenario.awardId}/nominees`)
-      .set("x-tenant-id", String(otherTenantId))
-      .set("Cookie", cookie);
-    expect([401, 403, 404]).toContain(res.status);
+  it("never lets another club's admin read or change this club's nominees", async () => {
+    const [mine] = await db
+      .insert(awardNomineesTable)
+      .values({ awardId: scenario.awardId, season: 2098, placing: 2, name: "Kept Safe" })
+      .returning();
+    const [otherAdmin] = await db
+      .insert(adminsTable)
+      .values({
+        tenantId: otherTenantId,
+        username: `award_fields_other_${STAMP}`,
+        displayName: "B",
+        passwordHash: "x",
+      })
+      .returning();
+    const otherCookie = `${SESSION_COOKIE}=${encodeSession({
+      adminId: otherAdmin.id,
+      issuedAt: Date.now(),
+    })}`;
+    const asOther = (r: request.Test) =>
+      r.set("x-tenant-id", String(otherTenantId)).set("Cookie", otherCookie);
+    try {
+      // The other club's admin is signed in to their own club...
+      const own = await asOther(request(app).get("/api/admin/awards"));
+      expect(own.status).toBe(200);
+      // ...but this club's award and nominee don't exist for them.
+      expect(
+        (await asOther(request(app).get(`/api/awards/${scenario.awardId}/nominees`))).status,
+      ).toBe(404);
+      expect(
+        (
+          await asOther(
+            request(app)
+              .post(`/api/awards/${scenario.awardId}/nominees`)
+              .send({ season: 2098, placing: 2, name: "Intruder" }),
+          )
+        ).status,
+      ).toBe(404);
+      expect(
+        (
+          await asOther(
+            request(app).patch(`/api/award-nominees/${mine.id}`).send({ name: "Hacked" }),
+          )
+        ).status,
+      ).toBe(404);
+      expect((await asOther(request(app).delete(`/api/award-nominees/${mine.id}`))).status).toBe(
+        404,
+      );
+      const [still] = await db
+        .select()
+        .from(awardNomineesTable)
+        .where(eq(awardNomineesTable.id, mine.id));
+      expect(still.name).toBe("Kept Safe");
+    } finally {
+      await db.delete(awardNomineesTable).where(eq(awardNomineesTable.id, mine.id));
+      await db.delete(adminsTable).where(eq(adminsTable.id, otherAdmin.id));
+    }
+  });
+
+  it("rejects an empty nominee update instead of failing", async () => {
+    const [n] = await db
+      .insert(awardNomineesTable)
+      .values({ awardId: scenario.awardId, season: 2098, placing: 2, name: "Empty Patch" })
+      .returning();
+    try {
+      const res = await request(app)
+        .patch(`/api/award-nominees/${n.id}`)
+        .set("Cookie", cookie)
+        .send({});
+      expect(res.status).toBe(400);
+    } finally {
+      await db.delete(awardNomineesTable).where(eq(awardNomineesTable.id, n.id));
+    }
   });
 });

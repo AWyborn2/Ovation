@@ -36,7 +36,10 @@ export function AwardForm({
   const { grades: gradeOptions } = useGradeOptions({ include: [initial.pointsGrade] });
   const [pickedPointsGrade, setPointsGrade] = useState<string | null>(initial.pointsGrade ?? null);
   const pointsGrade = pickedPointsGrade ?? gradeOptions[0] ?? "A Grade";
-  const [grade, setGrade] = useState<string>(initial.grade ?? "");
+  // A points award starts on its points grade; "Not grade-specific" stays a real choice.
+  const [grade, setGrade] = useState<string>(
+    initial.grade ?? (initial.mechanism === "points" ? (initial.pointsGrade ?? "") : ""),
+  );
   const [category, setCategory] = useState(initial.category ?? "");
   const [sponsorId, setSponsorId] = useState<number | null>(initial.sponsorId ?? null);
   const [presenterName, setPresenterName] = useState(initial.presenterName ?? "");
@@ -58,8 +61,7 @@ export function AwardForm({
       mechanism,
       published,
       pointsGrade: mechanism === "points" ? pointsGrade : null,
-      // A points award's grade is its points grade unless set otherwise.
-      grade: grade || (mechanism === "points" ? pointsGrade : null),
+      grade: grade || null,
       category: category.trim() || null,
       sponsorId,
       presenterName: presenterName.trim() || null,

@@ -5708,9 +5708,6 @@ export const FinaliseVotingConfigParams = zod.object({
   "id": zod.coerce.number()
 })
 
-
-
-
 export const FinaliseVotingConfigResponse = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -5738,7 +5735,6 @@ export const FinaliseVotingConfigResponse = zod.object({
   "name": zod.string(),
   "displayOrder": zod.number(),
   "published": zod.boolean(),
-  "placing": zod.number().min(1).optional().describe('1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.'),
   "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
   "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
   "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
@@ -5838,9 +5834,6 @@ export const ListPublicTalliesResponse = zod.array(ListPublicTalliesResponseItem
 /**
  * @summary List all awards incl. drafts and unpublished winners (admin)
  */
-
-
-
 export const ListAdminAwardsResponseItem = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -5868,7 +5861,6 @@ export const ListAdminAwardsResponseItem = zod.object({
   "name": zod.string(),
   "displayOrder": zod.number(),
   "published": zod.boolean(),
-  "placing": zod.number().min(1).optional().describe('1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.'),
   "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
   "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
   "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
@@ -6182,9 +6174,6 @@ export const FinalisePointsConfigParams = zod.object({
   "id": zod.coerce.number()
 })
 
-
-
-
 export const FinalisePointsConfigResponse = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -6212,7 +6201,6 @@ export const FinalisePointsConfigResponse = zod.object({
   "name": zod.string(),
   "displayOrder": zod.number(),
   "published": zod.boolean(),
-  "placing": zod.number().min(1).optional().describe('1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.'),
   "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
   "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
   "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
@@ -6375,9 +6363,6 @@ public page can render without a second round-trip.
 
  * @summary List all awards with their winners
  */
-
-
-
 export const ListAwardsResponseItem = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -6405,7 +6390,6 @@ export const ListAwardsResponseItem = zod.object({
   "name": zod.string(),
   "displayOrder": zod.number(),
   "published": zod.boolean(),
-  "placing": zod.number().min(1).optional().describe('1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.'),
   "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
   "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
   "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
@@ -6473,9 +6457,6 @@ export const UpdateAwardBody = zod.object({
   "presenterName": zod.string().max(updateAwardBodyPresenterNameMax).nullish()
 })
 
-
-
-
 export const UpdateAwardResponse = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -6503,7 +6484,6 @@ export const UpdateAwardResponse = zod.object({
   "name": zod.string(),
   "displayOrder": zod.number(),
   "published": zod.boolean(),
-  "placing": zod.number().min(1).optional().describe('1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.'),
   "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
   "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
   "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
@@ -6529,8 +6509,6 @@ export const CreateAwardWinnerParams = zod.object({
 
 export const createAwardWinnerBodyPlayerIdsMax = 100;
 
-export const createAwardWinnerBodyPlacingMax = 10;
-
 export const createAwardWinnerBodyCitationMax = 600;
 
 export const createAwardWinnerBodyPhotoUrlMax = 500;
@@ -6546,7 +6524,6 @@ export const CreateAwardWinnerBody = zod.object({
   "name": zod.string(),
   "displayOrder": zod.number().optional(),
   "published": zod.boolean().optional(),
-  "placing": zod.number().min(1).max(createAwardWinnerBodyPlacingMax).optional(),
   "citation": zod.string().max(createAwardWinnerBodyCitationMax).optional(),
   "photoUrl": zod.string().max(createAwardWinnerBodyPhotoUrlMax).nullish().describe('Must be one of the club\'s own player images or photo-library objects.'),
   "statLineOverride": zod.string().max(createAwardWinnerBodyStatLineOverrideMax).nullish()
@@ -6660,8 +6637,6 @@ export const UpdateAwardWinnerParams = zod.object({
 
 export const updateAwardWinnerBodyPlayerIdsMax = 100;
 
-export const updateAwardWinnerBodyPlacingMax = 10;
-
 export const updateAwardWinnerBodyCitationMax = 600;
 
 export const updateAwardWinnerBodyPhotoUrlMax = 500;
@@ -6677,14 +6652,10 @@ export const UpdateAwardWinnerBody = zod.object({
   "name": zod.string().optional(),
   "displayOrder": zod.number().optional(),
   "published": zod.boolean().optional(),
-  "placing": zod.number().min(1).max(updateAwardWinnerBodyPlacingMax).optional(),
   "citation": zod.string().max(updateAwardWinnerBodyCitationMax).optional(),
   "photoUrl": zod.string().max(updateAwardWinnerBodyPhotoUrlMax).nullish().describe('Must be one of the club\'s own player images or photo-library objects.'),
   "statLineOverride": zod.string().max(updateAwardWinnerBodyStatLineOverrideMax).nullish()
 })
-
-
-
 
 export const UpdateAwardWinnerResponse = zod.object({
   "id": zod.number(),
@@ -6699,7 +6670,6 @@ export const UpdateAwardWinnerResponse = zod.object({
   "name": zod.string(),
   "displayOrder": zod.number(),
   "published": zod.boolean(),
-  "placing": zod.number().min(1).optional().describe('1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.'),
   "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
   "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
   "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')

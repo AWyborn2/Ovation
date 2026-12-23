@@ -19600,10 +19600,6 @@ components:
           type: integer
         published:
           type: boolean
-        placing:
-          type: integer
-          minimum: 1
-          description: 1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.
         citation:
           type: string
           description: What is read out on the night; shown on the winner's slide.
@@ -19752,10 +19748,6 @@ components:
           type: integer
         published:
           type: boolean
-        placing:
-          type: integer
-          minimum: 1
-          maximum: 10
         citation:
           type: string
           maxLength: 600
@@ -19788,10 +19780,6 @@ components:
           type: integer
         published:
           type: boolean
-        placing:
-          type: integer
-          minimum: 1
-          maximum: 10
         citation:
           type: string
           maxLength: 600

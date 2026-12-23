@@ -19,11 +19,6 @@ export interface AwardWinner {
   name: string;
   displayOrder: number;
   published: boolean;
-  /**
-     * 1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.
-     * @minimum 1
-     */
-  placing?: number;
   /** What is read out on the night; shown on the winner's slide. */
   citation?: string;
   /**
