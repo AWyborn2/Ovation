@@ -277,6 +277,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { value: "premierships", label: "Premierships", path: "/admin/honours", feature: "curation" },
       { value: "awards", label: "Awards", path: "/admin/honours/awards", feature: "curation" },
       {
+        value: "awards-night",
+        label: "Awards night",
+        path: "/admin/honours/awards-night",
+        feature: "curation",
+      },
+      {
         value: "team-of-decade",
         label: "Team of the Decade",
         path: "/admin/honours/team-of-decade",

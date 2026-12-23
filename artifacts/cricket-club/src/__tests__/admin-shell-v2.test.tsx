@@ -102,6 +102,7 @@ describe("admin shell v2", () => {
     expect(honours).toEqual([
       "premierships",
       "awards",
+      "awards-night",
       "team-of-decade",
       "caps",
       "life-members",

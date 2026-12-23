@@ -176,23 +176,30 @@ before republishing.
 
 ### Phase 2: the Awards Night builder
 
-- **U2a. Migration `00NN_award_presentations.sql`:** table `award_presentations`
-  (`id, tenant_id, season, title, event_date, venue, status ('draft' | 'ready' | 'presented' |
-'published'), pack_id, theme_id, slides jsonb, presenter_token, created_at, updated_at`).
-  Tenant-scoped like other curated tables; isolation test added to `tenant-isolation.test.ts`.
-- **U2b. Slide types** (in `lib/scorecard`, shared with mobile later):
-  `title`, `welcome` (president's message), `section` (e.g. "A Grade awards"), `nominees`,
-  `reveal` (winner, photo, stat line, citation, award sponsor), `seasonInNumbers` (club totals,
-  centuries, five-fors from central), `premiership` (reuses the existing kind), `sponsor`,
-  `inMemoriam` (optional), `thanks`. Each slide has `id`, `type`, its data refs, `notes` and
-  `skip`.
-- **U2c. Auto-build.** "Build from this season's awards" creates the deck in order:
-  title → welcome → each category (section, then per award: nominees if placings exist, then
-  reveal) → season in numbers → sponsors → thanks. Award order follows `displayOrder`, so the
-  big medal comes last.
-- **U2d. Builder page** `pages/admin-awards-night.tsx`: slide list with drag to reorder,
-  skip, duplicate, add slide, per-slide notes, live 16:9 preview, pack and colour picker.
-  Warnings for awards with no winner yet, winners with no photo, long citations.
+**Status (23/12/2026): BUILT.** Needs migration 0086 in production before republishing.
+Screenshot: `docs/pr-screenshots/awards-night-builder.png`.
+
+- **U2a. Migration `0086_award_presentations.sql`. BUILT.** `award_presentations` (`id,
+tenant_id, season, title, event_date, venue, status, pack_id, slides jsonb, presenter_token,
+created_at, updated_at`); several decks per season allowed. `theme_id` left out (the club's
+  colours and `pack_id` cover it). Admin API: `GET/POST /awards-nights`,
+  `GET/PATCH/DELETE /awards-nights/{id}`, `POST /awards-nights/{id}/rebuild`. A deck save has its
+  own 1 MB body limit. Status moves only between draft and ready here; a presented or published
+  night can't go back (so an old presenter link can never come back to life in Phase 4).
+- **U2b. Slide types. BUILT** (`@workspace/scorecard/awards-night`, contract in the API spec):
+  `title`, `welcome`, `section`, `nominees`, `reveal`, `seasonInNumbers`, `sponsors`, `thanks`,
+  `text` (covers "in memoriam" and anything else). `premiership` slides wait for Phase 3 designs.
+  Slides hold award ids, never content; a slide may never name another club's award, and a
+  deleted award still saves (with a warning).
+- **U2c. Auto-build. BUILT.** Published awards plus any with a winner or runner-up this season.
+  Categories play in the order of their last award (case-insensitive), so the club's last-listed
+  award is the final reveal.
+- **U2d. Builder page. BUILT** (Admin → Honours & Records → Awards night). Deck list, details
+  (title, date, venue, mark ready), "Before the night" warnings (no winner, no photo, long
+  citation, winner already public, deleted award), slide list with up/down, add after the
+  selected slide, duplicate, remove, notes, skip, a reveal before/after toggle and a club-coloured
+  16:9 draft preview. Edits save together ("Save slides"). Drag-and-drop was not added (the app
+  has no drag library; up/down matches the rest of the admin).
 
 ### Phase 3: widescreen size and award designs
 
