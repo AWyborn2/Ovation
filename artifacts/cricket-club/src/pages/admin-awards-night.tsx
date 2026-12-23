@@ -33,6 +33,21 @@ import {
   TEXT_SLIDE_TYPES,
 } from "@/components/awards-night/labels";
 
+/** The server's own words for a failed request, without the "HTTP 422 …" prefix. */
+function errorText(e: unknown, fallback: string): string {
+  const serverMessage = (e as { data?: { error?: unknown } } | null)?.data?.error;
+  if (typeof serverMessage === "string" && serverMessage) return serverMessage;
+  return handleAdminMutationError(e) ?? fallback;
+}
+
+/** Status labels for the deck list. */
+const STATUS_LABEL: Record<string, string> = {
+  draft: "Draft",
+  ready: "Ready",
+  presented: "Presented",
+  published: "Published",
+};
+
 /**
  * Awards night builder (plan 2026-12-23-001, Phase 2): start a slide show for
  * a season (built from the club's awards), then reorder, skip, duplicate, add
@@ -64,7 +79,7 @@ function DeckList({ onOpen }: { onOpen: (id: number) => void }) {
           void qc.invalidateQueries({ queryKey: getListAwardsNightsQueryKey() });
           onOpen(deck.id);
         },
-        onError: (e) => setError(handleAdminMutationError(e) ?? "Couldn't start the slide show."),
+        onError: (e) => setError(errorText(e, "Couldn't start the slide show.")),
       },
     );
   };
@@ -119,8 +134,8 @@ function DeckList({ onOpen }: { onOpen: (id: number) => void }) {
                     {d.slideCount} slides{d.eventDate ? ` · ${d.eventDate}` : ""}
                   </span>
                 </span>
-                <StatusPill tone={d.status === "ready" ? "success" : undefined}>
-                  {d.status === "ready" ? "Ready" : d.status === "draft" ? "Draft" : d.status}
+                <StatusPill tone={d.status === "draft" ? undefined : "success"}>
+                  {STATUS_LABEL[d.status] ?? d.status}
                 </StatusPill>
               </button>
             </li>
@@ -165,15 +180,23 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
     [awards],
   );
 
-  const onSaved = (next: AwardsNight) => {
+  /**
+   * After a save or rebuild. The local slides are replaced only when the
+   * request carried slides (or rebuilt them): saving the details or the status
+   * must never throw away slide edits that haven't been saved yet.
+   */
+  const onSaved = (next: AwardsNight, replaceSlides: boolean) => {
     qc.setQueryData(getGetAwardsNightQueryKey(id), next);
     void qc.invalidateQueries({ queryKey: getListAwardsNightsQueryKey() });
-    setSlides(next.slides);
+    if (replaceSlides) setSlides(next.slides);
     setError(null);
   };
-  const onFail = (e: unknown) => setError(handleAdminMutationError(e) ?? "Couldn't save.");
+  const onFail = (e: unknown) => setError(errorText(e, "Couldn't save."));
   const save = (data: Parameters<typeof update.mutate>[0]["data"]) =>
-    update.mutate({ id, data }, { onSuccess: onSaved, onError: onFail });
+    update.mutate(
+      { id, data },
+      { onSuccess: (next) => onSaved(next, data.slides !== undefined), onError: onFail },
+    );
 
   const change = (slideId: string, patch: Partial<AwardsNightSlide>) =>
     setSlides(current.map((s) => (s.id === slideId ? { ...s, ...patch } : s)));
@@ -199,6 +222,31 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
     setSelectedId(slide.id);
   };
 
+  // Unsaved slide edits live only in this page: warn before a reload or
+  // closing the tab loses them.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const leave = async () => {
+    if (dirty) {
+      const ok = await confirm({
+        title: "Leave without saving?",
+        description: "Your slide changes haven't been saved.",
+        confirmText: "Leave",
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    onClose();
+  };
+
   if (isLoading) return <ListSkeleton rows={6} />;
   if (isError || !deck) {
     return <QueryError message="We couldn't load this awards night." onRetry={() => refetch()} />;
@@ -210,7 +258,7 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" onClick={() => void leave()}>
           ← All awards nights
         </Button>
         <div className="flex flex-wrap gap-2">
@@ -224,7 +272,11 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
                   "This replaces every slide with a fresh running order from your awards. Notes, skips and added slides are lost.",
                 confirmText: "Rebuild",
               });
-              if (ok) rebuild.mutate({ id }, { onSuccess: onSaved, onError: onFail });
+              if (ok)
+                rebuild.mutate(
+                  { id },
+                  { onSuccess: (next) => onSaved(next, true), onError: onFail },
+                );
             }}
           >
             Rebuild from awards
@@ -266,6 +318,7 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
           role="status"
         >
           <p className="mb-1 font-semibold">Before the night</p>
+          <p className="mb-1 text-xs text-muted-foreground">As last saved.</p>
           <ul className="list-disc space-y-0.5 pl-5">
             {deck.warnings.map((w, i) => (
               <li key={`${w.kind}-${w.awardId}-${i}`}>{w.message}</li>
@@ -363,8 +416,11 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
               setSelectedId(copy.id);
             }}
             onRemove={() => {
-              setSlides(current.filter((s) => s.id !== selected.id));
-              setSelectedId(null);
+              const at = current.findIndex((s) => s.id === selected.id);
+              const rest = current.filter((s) => s.id !== selected.id);
+              setSlides(rest);
+              // Stay in place: the slide that moved up, or the new last one.
+              setSelectedId(rest[Math.min(at, rest.length - 1)]?.id ?? null);
             }}
           />
         )}

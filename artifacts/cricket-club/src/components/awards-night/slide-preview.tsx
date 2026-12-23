@@ -6,6 +6,7 @@ import {
   type AwardsNightSlide,
 } from "@workspace/api-client-react";
 import { useTenantBrand } from "@/lib/brand-context";
+import { contrastRatio } from "@/lib/pack-render/tokens";
 import { formatSeason } from "@/components/admin-awards/helpers";
 
 /**
@@ -28,13 +29,17 @@ export function SlidePreview({
 }) {
   const brand = useTenantBrand();
   const bg = brand.backgroundColour || "#0b1f33";
-  const accent = brand.primaryColour || "#f5c518";
+  // The accent carries the winner's name: fall back to white when the club's
+  // colour wouldn't be readable on its background (WCAG AA, 4.5:1).
+  const brandAccent = brand.primaryColour || "#f5c518";
+  const accent = contrastRatio(brandAccent, bg) >= 4.5 ? brandAccent : "#ffffff";
   const award = slide.awardId == null ? undefined : awards.find((a) => a.id === slide.awardId);
 
   return (
     <div
       className="relative aspect-video w-full overflow-hidden rounded-lg text-white shadow-inner"
       style={{ background: `linear-gradient(135deg, ${bg} 0%, ${bg} 60%, ${accent} 160%)` }}
+      role="img"
       aria-label="Slide preview"
     >
       {brand.logoUrl && (

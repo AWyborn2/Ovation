@@ -63,7 +63,7 @@ const awards = [
 ];
 
 /** A fetch stub that answers the builder's calls and records what it sends. */
-function installBuilderApi() {
+function installBuilderApi(opts: { failSlidesWith?: { status: number; error: string } } = {}) {
   const sent: Array<{ method: string; url: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
@@ -74,6 +74,12 @@ function installBuilderApi() {
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       sent.push({ method, url, body });
       let res: unknown = [];
+      if (method === "PATCH" && opts.failSlidesWith && body?.slides) {
+        return new Response(JSON.stringify({ error: opts.failSlidesWith.error }), {
+          status: opts.failSlidesWith.status,
+          headers: { "content-type": "application/json" },
+        });
+      }
       if (url.includes("/tenant-brand")) res = { name: "Seaview CC", logoUrl: null };
       else if (url.includes("/admin/awards")) res = awards;
       else if (url.includes("/awards-nights/7") && method === "PATCH") res = { ...deck, ...body };
@@ -101,8 +107,8 @@ function installBuilderApi() {
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function openDeck() {
-  const sent = installBuilderApi();
+async function openDeck(opts: Parameters<typeof installBuilderApi>[0] = {}) {
+  const sent = installBuilderApi(opts);
   renderAt(<AdminAwardsNight />, "/admin/honours/awards-night");
   fireEvent.click(await screen.findByText(deck.title));
   await screen.findByText("Before the night");
@@ -166,5 +172,43 @@ describe("Awards night builder", () => {
       notes: "A minute's silence.",
       skip: true,
     });
+  });
+
+  it("keeps unsaved slide edits when the details or status are saved", async () => {
+    const sent = await openDeck();
+    fireEvent.click(screen.getByRole("button", { name: "Move slide 3 down" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready" }));
+    await waitFor(() => expect(sent.some((c) => c.method === "PATCH")).toBe(true));
+    const patch = sent.find((c) => c.method === "PATCH")!;
+    expect(patch.body).toEqual({ status: "ready" });
+    // The reorder is still there, still unsaved.
+    expect(await screen.findByText("Unsaved changes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save slides" })).toBeEnabled();
+  });
+
+  it("shows the server's message when a save is refused", async () => {
+    await openDeck({
+      failSlidesWith: {
+        status: 422,
+        error: "A slide points at an award that isn't one of this club's awards.",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Move slide 3 down" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save slides" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "A slide points at an award that isn't one of this club's awards.",
+    );
+    expect(alert).not.toHaveTextContent("HTTP");
+    // A failed save keeps the edits.
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+  });
+
+  it("stays in place after removing a slide", async () => {
+    await openDeck();
+    fireEvent.click(screen.getByText("3."));
+    fireEvent.click(screen.getByRole("button", { name: /Remove/ }));
+    // Slide 4 (Thank you) moved up into place 3 and is now selected.
+    expect(screen.getByText(/Slide 3: Thank you/)).toBeInTheDocument();
   });
 });
