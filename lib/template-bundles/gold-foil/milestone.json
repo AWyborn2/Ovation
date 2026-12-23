@@ -1,6 +1,6 @@
 {
   "name": "Gold Foil milestone",
-  "version": 7,
+  "version": 8,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -2139,7 +2139,7 @@
                 "h": 1.88
               }
             },
-            "sig": "text:1e4u2en1dc0l2w"
+            "sig": "text:0f7b91y0vuepen"
           },
           {
             "kind": "text",

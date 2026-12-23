@@ -1,6 +1,6 @@
 {
   "name": "Club Kit five for",
-  "version": 5,
+  "version": 6,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1346,7 +1346,8 @@
             "id": "card-sponsor-label",
             "sizes": ["portrait", "story"],
             "showWhen": {
-              "field": "sponsor1"
+              "field": "sponsor1",
+              "noField": "playerSponsorLogo"
             },
             "geometry": {
               "portrait": {
@@ -1372,7 +1373,8 @@
               "opacity": 0.92
             },
             "showWhen": {
-              "field": "sponsor1"
+              "field": "sponsor1",
+              "noField": "playerSponsorLogo"
             },
             "id": "card-sponsor-plate",
             "sizes": ["portrait", "story"],
@@ -1399,7 +1401,8 @@
               "radius": 6.48
             },
             "showWhen": {
-              "field": "sponsor1"
+              "field": "sponsor1",
+              "noField": "playerSponsorLogo"
             },
             "id": "card-sponsor-logo",
             "sizes": ["portrait", "story"],

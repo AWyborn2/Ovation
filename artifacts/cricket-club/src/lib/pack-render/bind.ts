@@ -979,6 +979,20 @@ export const KIND_PHOTO_SLOT: Readonly<Record<string, string>> = {
   tradingCard: "cardPhoto",
 };
 
+/**
+ * A Big Moment's lines a moment may not have (S6 in {@link applyPackData}).
+ * Not the innings label: its sample speaks as the tenant ("MANDURAH · 2ND
+ * INNINGS"), and a prefilled moment names its grade and round there.
+ */
+const BIG_MOMENT_OPTIONAL = [
+  "runs",
+  "balls",
+  "boundaryDetail",
+  "liveScore",
+  "oversChaseLine",
+  "equation",
+] as const;
+
 /** Kinds whose pack designs carry a sample headline that must never reach a real card. */
 const HEADLINE_SAMPLE_KINDS: ReadonlySet<string> = new Set(["milestone", "player", "newSigning"]);
 
@@ -1060,6 +1074,13 @@ export function applyPackData(bound: BoundInput, data: PackCardData, kind: strin
   // "…Let's go, Sam!") printed on real cards whose input has no headline, a
   // sweep's career milestone among them.
   if (HEADLINE_SAMPLE_KINDS.has(kind)) values["headline"] ??= "";
+
+  // S6: a Big Moment's optional lines (the boundary count, the live score, the
+  // chase, the equation) are the card's own or nothing. A moment prefilled in
+  // Create (a century or a five-for) has none of the live ones, and the pack
+  // samples ("12 FOURS · 4 SIXES", a made-up chase) printed on it (kind × look
+  // matrix, Dec 2026).
+  if (kind === "bigMoment") for (const key of BIG_MOMENT_OPTIONAL) values[key] ??= "";
 
   // A4 — uploaded / selected photo overrides the input's own photoUrl.
   //
