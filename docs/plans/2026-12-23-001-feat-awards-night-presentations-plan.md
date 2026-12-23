@@ -232,8 +232,8 @@ Each unit is its own PR. Phases 0 to 4 are the March 2027 target; 5 and 6 can fo
 
 ## Open decisions for Ash
 
-1. **First delivery:** live presenter in the app (Phase 4) or downloadable PPTX / PDF (Phase 5)
-   first? The plan assumes live first, with PDF as the fallback.
+1. **First delivery: DECIDED (23/12/2026).** Live presenter first (Phase 4), before the
+   PPTX / PDF downloads (Phase 5).
 2. **Secrecy rule:** hide winners automatically while a deck is in draft (KD5), or leave it to
    the admin to untick "published" per winner?
 3. **Juniors in v1?** The plan says no.
