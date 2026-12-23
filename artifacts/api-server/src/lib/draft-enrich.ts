@@ -10,6 +10,7 @@ import {
   playerImagesTable,
   cardPhotoRulesTable,
   teamListsTable,
+  fixturesTable,
   type SocialDraftRow,
 } from "@workspace/db";
 import {
@@ -31,6 +32,8 @@ import { DEFAULT_TEMPLATES, CAPTION_VARIATIONS } from "./social-cards-helpers";
 import { objectUrl } from "./photo-store";
 import { draftPhotoFocus } from "./photo-focus-snapshot";
 import { draftFrameAspect } from "./photo-frame-aspect";
+import { loadClubIdentity } from "./club-overlay";
+import { tenantCentralClubIdOrNull, tenantReadsFromCentral } from "./tenant";
 import { gradeMatchKey, PLAYER_SPONSOR_KINDS } from "@workspace/scorecard/card-sponsors";
 
 /**
@@ -73,6 +76,8 @@ export type PhotoSource =
   | "auto:library-player"
   | "auto:headshot"
   | "auto:library-grade"
+  /** Any club library photo of no player (a Create player card's last resort). */
+  | "auto:library-club"
   | "auto:rule-fixed"
   | "auto:rule-random"
   | "auto:rule-player"
@@ -591,6 +596,12 @@ export type PhotoPickOptions = {
    * first; null or omitted = shape doesn't matter.
    */
   frameAspect?: number | null | (() => Promise<number | null>);
+  /**
+   * With nothing else found, any club library photo of no player (the card's
+   * preferred types first), so a Create player card never opens empty while
+   * the library has a photo it could show. Senior cards only, like every pick.
+   */
+  clubFallback?: boolean;
 };
 
 /** The frame shape a pick ranks by, once resolved at the top of {@link pickDraftPhoto}. */
@@ -837,7 +848,37 @@ export async function pickDraftPhoto(
       .limit(1);
     if (gradePhoto) return { url: objectUrl(gradePhoto.objectPath), source: "auto:library-grade" };
   }
-  return null;
+  return opts.clubFallback ? clubLibraryPhoto(tenantId, opts) : null;
+}
+
+/**
+ * A club library photo tagged with no player (a team shot, the ground, the
+ * crowd), never one of another player: ranked as every library pick is (the
+ * frame fit, the card's preferred photo types, its match format, the newest).
+ */
+async function clubLibraryPhoto(
+  tenantId: number,
+  opts: PhotoPickOptions,
+): Promise<PhotoPick | null> {
+  const [photo] = await db
+    .select({ objectPath: clubPhotosTable.objectPath })
+    .from(clubPhotosTable)
+    .where(
+      and(
+        eq(clubPhotosTable.tenantId, tenantId),
+        sql`NOT EXISTS (SELECT 1 FROM ${clubPhotoPlayersTable} WHERE ${clubPhotoPlayersTable.photoId} = ${clubPhotosTable.id} AND ${clubPhotoPlayersTable.tenantId} = ${tenantId})`,
+        shapeAllowed(aspectOf(opts)),
+      ),
+    )
+    .orderBy(
+      ...preferredThenNewest(
+        opts.photoTypes ?? [],
+        opts.matchFormat ?? null,
+        fitRank(aspectOf(opts)),
+      ),
+    )
+    .limit(1);
+  return photo ? { url: objectUrl(photo.objectPath), source: "auto:library-club" } : null;
 }
 
 const TEAM_PHOTO_TYPES: readonly PhotoType[] = ["team", "celebrating"];
@@ -1041,6 +1082,102 @@ async function teamListDraftPlayers(tenantId: number, d: SocialDraftRow): Promis
   return (row?.players ?? []).flatMap((p) => (p.playerId != null ? [p.playerId] : []));
 }
 
+/**
+ * The card kinds about one player (Studio → Create's player cards). A card of
+ * these kinds made in Create picks its photo in this order: the club's rule for
+ * the grade and kind, the player's tagged photo (the kind's preferred photo
+ * types first), their headshot, a photo of the grade (the card's, else the
+ * player's most recent), then any club photo of no player.
+ */
+export const PLAYER_PHOTO_KINDS: ReadonlySet<string> = new Set([
+  "milestone",
+  "century",
+  "fiveFor",
+  "debut",
+  "player",
+  "newSigning",
+  "bigMoment",
+]);
+
+/**
+ * The grade a player card names: its `grade`, or a player card's first
+ * `gradesPlayed` entry ("A Grade, B Grade" → "A Grade").
+ */
+function playerCardGrade(cardInput: Record<string, unknown>): string | null {
+  const grade = draftPhotoGrade(cardInput);
+  if (grade) return grade;
+  if (cardInput.kind !== "player" || typeof cardInput.gradesPlayed !== "string") return null;
+  return cardInput.gradesPlayed.split(/[,/;•|]/)[0]?.trim() || null;
+}
+
+/**
+ * The grade a senior player last played or was picked in: the newest team list
+ * naming them, else (a central-data club) the newest central match in their
+ * club career. Null when neither knows; best effort, never throws.
+ */
+export async function playerRecentGrade(
+  tenantId: number,
+  playerId: number,
+): Promise<string | null> {
+  if (playerId <= 0 || isFillInPlayerId(playerId)) return null;
+  const [listed] = await db
+    .select({ grade: fixturesTable.grade })
+    .from(teamListsTable)
+    .innerJoin(
+      fixturesTable,
+      and(
+        eq(fixturesTable.id, teamListsTable.fixtureId),
+        eq(fixturesTable.tenantId, teamListsTable.tenantId),
+      ),
+    )
+    .where(
+      and(
+        eq(teamListsTable.tenantId, tenantId),
+        sql`${teamListsTable.players} @> ${JSON.stringify([{ playerId }])}::jsonb`,
+      ),
+    )
+    .orderBy(desc(fixturesTable.startAt), desc(fixturesTable.id))
+    .limit(1);
+  if (listed?.grade) return listed.grade;
+  return centralRecentGrade(tenantId, playerId).catch(() => null);
+}
+
+/** A central-data club's player's grade in their newest central match (club career). */
+async function centralRecentGrade(tenantId: number, playerId: number): Promise<string | null> {
+  if (!(await tenantReadsFromCentral(tenantId))) return null;
+  const clubId = await tenantCentralClubIdOrNull(tenantId);
+  if (clubId === null) return null;
+  const identity = await loadClubIdentity(tenantId);
+  const keeper = identity.guidForPlayerId(playerId);
+  if (keeper === null) return null;
+  // Club-local keys (`club:<uuid>`, `player:<id>`) have no central lines.
+  const guids = identity.membersOf(keeper).filter((g) => !/^(club|player):/.test(g));
+  if (guids.length === 0) return null;
+  const { centralPlayerMatchLog } = await import("@workspace/db/central-queries");
+  // Newest first (season, then round); a private player's log is empty.
+  const [latest] = await centralPlayerMatchLog(clubId, guids);
+  return latest?.grade || null;
+}
+
+/** The card input fields a hand-made card's own photo is in (the Create form's photo field). */
+const CARD_INPUT_PHOTO_KEYS = ["photoUrl", "teamPhotoUrl", "squadPhotoUrl", "cardPhotoUrl"];
+
+/** Whether a hand-made card carries its own photo (the admin's choice), so none is picked. */
+export function cardOwnPhoto(cardInput: Record<string, unknown>): boolean {
+  return CARD_INPUT_PHOTO_KEYS.some((k) => {
+    const v = cardInput[k];
+    return typeof v === "string" && v.trim() !== "";
+  });
+}
+
+/**
+ * A card made by hand (Create) with its own photo on it: the admin's choice,
+ * so no sweep or re-pick ever puts an automatic photo over it (KTD6).
+ */
+function keepsOwnPhoto(d: SocialDraftRow): boolean {
+  return d.engine === "adhoc" && cardOwnPhoto((d.cardInput ?? {}) as Record<string, unknown>);
+}
+
 /** What an existing draft's photo pick needs, read back from the stored row. */
 export async function draftPickOptions(
   tenantId: number,
@@ -1048,12 +1185,24 @@ export async function draftPickOptions(
 ): Promise<PhotoPickOptions> {
   const input = (d.cardInput ?? {}) as Record<string, unknown>;
   const kind = typeof input.kind === "string" ? input.kind : null;
+  const junior = d.sourceMatchIsJunior || input.junior === true;
+  const playerKind = kind !== null && PLAYER_PHOTO_KINDS.has(kind);
+  // A card made in Create links no page: its player is the one it is about.
   const playerId =
-    kind === "teamList" ? await teamListDraftPlayer(tenantId, d) : playerIdFromAppPath(d.appPath);
+    kind === "teamList"
+      ? await teamListDraftPlayer(tenantId, d)
+      : (playerIdFromAppPath(d.appPath) ?? (playerKind && !junior ? d.subjectPlayerId : null));
+  // A Create player card (Ash, 23 Dec 2026: a prefilled milestone opened with no
+  // photo) falls back to the player's latest grade and then any club photo.
+  const createdPlayerCard = playerKind && !junior && d.engine === "adhoc";
+  const cardGrade = createdPlayerCard ? playerCardGrade(input) : draftPhotoGrade(input);
+  const grade =
+    cardGrade ??
+    (createdPlayerCard && playerId != null ? await playerRecentGrade(tenantId, playerId) : null);
   return {
     playerId,
-    grade: draftPhotoGrade(input),
-    junior: d.sourceMatchIsJunior || input.junior === true,
+    grade,
+    junior,
     kind,
     ruleKinds: photoRuleKinds(input),
     // Drafts are created with their source key as the seed (enrichDraft).
@@ -1085,6 +1234,7 @@ export async function draftPickOptions(
         d.templateVersion !== null ? d.adjustments : undefined,
         d.designSize,
       ),
+    clubFallback: createdPlayerCard,
   };
 }
 
@@ -1112,6 +1262,7 @@ export async function fillMissingDraftPhotos(tenantId: number): Promise<number> 
     );
   let filled = 0;
   for (const d of open) {
+    if (keepsOwnPhoto(d)) continue;
     const photo = await pickDraftPhoto(tenantId, await draftPickOptions(tenantId, d));
     if (!photo) continue;
     const updated = await db
@@ -1172,6 +1323,7 @@ async function repickAutoDraftPhotos(
   const open = limit != null ? await query.limit(limit) : await query;
   let changed = 0;
   for (const d of open) {
+    if (keepsOwnPhoto(d)) continue;
     const opts = await draftPickOptions(tenantId, d);
     if (opts.junior || (scope && gradeMatchKey(opts.grade) !== gradeMatchKey(scope.grade)))
       continue;
