@@ -4,8 +4,8 @@
  * can take them; using a template, taking an update or setting a default never
  * makes a copy the club's own; the first saved document change does (a
  * document sent back unchanged doesn't). An edited copy is still offered the
- * update, which merges (copy-merge.test.ts); a version 1 document can't be
- * merged, so taking it is refused. Real-DB integration test.
+ * update, which merges (copy-merge.test.ts), a version 1 document read as
+ * version 2 first. Real-DB integration test.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
@@ -144,7 +144,12 @@ describe("update available", () => {
       .update(libraryTemplatesTable)
       .set({ listed: false })
       .where(eq(libraryTemplatesTable.id, libId));
-    expect((await summary(copyId)).updateAvailable).toEqual({ version: 2 });
+    expect((await summary(copyId)).updateAvailable).toEqual({
+      version: 2,
+      templateId: libId,
+      lookName: expect.any(String),
+      suggested: false,
+    });
     // The new version is viewable for the side-by-side preview.
     const lib = await as(0).get(`/template-library/${libId}`);
     expect(lib.status).toBe(200);
@@ -177,7 +182,7 @@ describe("update available", () => {
     expect((await as(1).post(`/club-templates/${copyId}/update`, { baseVersion: 1 })).status).toBe(
       404,
     );
-    expect((await summary(copyId)).updateAvailable).toEqual({ version: 3 });
+    expect((await summary(copyId)).updateAvailable).toMatchObject({ version: 3, suggested: false });
   });
 
   it("a rename isn't an edit, nor is an unchanged document; the first changed document is", async () => {
@@ -193,26 +198,42 @@ describe("update available", () => {
     });
     expect(resent.status).toBe(200);
     expect(resent.body).toMatchObject({ edited: false, updateAvailable: { version: 3 } });
+    // The club's change: the second element moved.
+    const ours = docV(1);
+    const moved = ours.layers[1]!;
+    ours.layers[1] = {
+      ...moved,
+      geometry: { ...moved.geometry, portrait: { ...moved.geometry.portrait!, y: 61 } },
+    };
     const saved = await as(0).put(`/club-templates/${copyId}`, {
       baseVersion: resent.body.version,
-      document: docV(99),
+      document: ours,
     });
     expect(saved.status).toBe(200);
-    // Edited, and still offered the update (taking it would merge).
+    // Edited, and still offered the update (taking it merges).
     expect(saved.body).toMatchObject({ edited: true, updateAvailable: { version: 3 } });
     // Still credited to its origin.
     expect(saved.body.basedOn).toMatchObject({ templateId: libId });
     s = await summary(copyId);
-    // A version 1 document can't be merged: refused, and the club's design stays.
-    const refused = await as(0).post(`/club-templates/${copyId}/update`, {
+    // Version 1 documents are read as version 2 and merged: the club's move stays,
+    // the element it never touched takes the library's version 3.
+    const taken = await as(0).post(`/club-templates/${copyId}/update`, {
       baseVersion: s.version,
     });
-    expect(refused.status).toBe(409);
+    expect(taken.status).toBe(200);
+    expect(taken.body).toMatchObject({
+      edited: true,
+      updateAvailable: null,
+      basedOn: { templateId: libId, version: 3 },
+    });
+    const layers = (taken.body.document as { pages: { card: { layers: typeof ours.layers } } })
+      .pages.card.layers;
+    expect(layers[1]).toEqual(ours.layers[1]);
+    expect(layers[0]).toEqual(docV(3).layers[0]);
     const [row] = await db
       .select()
       .from(cardTemplatesTable)
       .where(eq(cardTemplatesTable.id, copyId));
-    expect(row!.adjustments).toEqual(docV(99));
     expect(row!.editedAt).not.toBeNull();
   });
 });

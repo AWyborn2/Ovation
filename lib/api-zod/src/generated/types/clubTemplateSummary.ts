@@ -22,7 +22,7 @@ export interface ClubTemplateSummary {
   basedOn: ClubTemplateOrigin | null;
   /** The club saved changes to it, so it is its own (no update prompts). */
   edited: boolean;
-  /** A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). */
+  /** A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way. */
   updateAvailable: ClubTemplateSummaryUpdateAvailable;
   fitStatus: TemplateFitStatus;
   fitReport: TemplateFitReport | null;

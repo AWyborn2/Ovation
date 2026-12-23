@@ -158,11 +158,10 @@ describe("unedited copies follow a passed library version", () => {
     const otherClubsDraft = await draft(other, otherClubs.id);
 
     // Pending: nothing moves yet.
-    expect(await followLibraryUpdates([templateId])).toEqual({
+    expect(await followLibraryUpdates([templateId])).toMatchObject({
       copies: 0,
       drafts: 0,
       merged: 0,
-      adopted: 0,
     });
     expect((await readCopy(unedited.id)).originVersion).toBe(1);
 
@@ -201,11 +200,10 @@ describe("unedited copies follow a passed library version", () => {
     });
 
     // Already current: running again changes nothing.
-    expect(await followLibraryUpdates([templateId])).toEqual({
+    expect(await followLibraryUpdates([templateId])).toMatchObject({
       copies: 0,
       drafts: 0,
       merged: 0,
-      adopted: 0,
     });
   });
 
@@ -241,12 +239,7 @@ describe("unedited copies follow a passed library version", () => {
       },
     ]);
     const theirs = await copy(club, false, t!.id);
-    expect(await followLibraryUpdates([t!.id])).toEqual({
-      copies: 0,
-      drafts: 0,
-      merged: 0,
-      adopted: 0,
-    });
+    expect(await followLibraryUpdates([t!.id])).toMatchObject({ copies: 0, drafts: 0, merged: 0 });
     const kept = await readCopy(theirs.id);
     expect(kept.originVersion).toBe(1);
     expect(kept.adjustments).toEqual(V1);
@@ -363,12 +356,7 @@ describe("a premiership copy made before the sponsor logo tile", () => {
       })
       .returning();
 
-    expect(await followLibraryUpdates([t!.id])).toEqual({
-      copies: 1,
-      drafts: 1,
-      merged: 0,
-      adopted: 0,
-    });
+    expect(await followLibraryUpdates([t!.id])).toMatchObject({ copies: 1, drafts: 1, merged: 0 });
 
     const after = await readCopy(prem!.id);
     expect(after.originVersion).toBe(2);

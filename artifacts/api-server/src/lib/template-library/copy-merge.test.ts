@@ -1,6 +1,6 @@
 /**
  * Library layers reach club copies (Dec 2026), on the real Clubhouse milestone
- * design: the career stats line (#720) and the sponsor logo plate (#718).
+ * design: the games stats row (#720, #724) and the sponsor logo plate (#718).
  *
  * - An unedited copy from before them follows the library and gains them.
  * - A copy with the club's own changes gets them by the additive merge when
@@ -47,13 +47,12 @@ const layer = (doc: unknown, id: string) =>
     .flatMap((p) => p.layers)
     .find((l) => l.id === id);
 
-/** The library's Clubhouse milestone today: career line and sponsor logo plate in. */
+/** The library's Clubhouse milestone today: stats row and sponsor logo plate in. */
 const CURRENT = TEMPLATE_BUNDLES.find((b) => b.slug === "clubhouse")!.templates.find(
   (t) => t.kind === KIND,
 )!.file.document as Doc;
 const NEW_LAYERS = [
-  "card-career-line",
-  "card-career-best",
+  "card-stats-row",
   "card-sponsor-label",
   "card-sponsor-plate",
   "card-sponsor-logo",
@@ -262,9 +261,11 @@ describe("library layers reach club copies", () => {
     );
     expect(layerIds(after.adjustments)).not.toContain("hashtag-1");
     expect(without(after.adjustments as Doc, NEW_LAYERS)).toEqual(mine);
-    // The career line sits where the library put it: after the headline.
+    // The stats row sits where the library put it: after the layer before it there.
     const ids = layerIds(after.adjustments);
-    expect(ids.indexOf("card-career-line")).toBe(ids.indexOf("headline-1") + 1);
+    const libraryIds = layerIds(CURRENT);
+    const before = libraryIds[libraryIds.indexOf("card-stats-row") - 1]!;
+    expect(ids.indexOf("card-stats-row")).toBe(ids.indexOf(before) + 1);
     expect(after.editedAt).not.toBeNull();
     expect(after).toMatchObject({ originVersion: 3, version: 5 });
 
@@ -331,12 +332,192 @@ describe("library layers reach club copies", () => {
       origin: false,
     });
     const summary = await followLibraryUpdates([templateId]);
-    expect(summary.adopted).toBeGreaterThanOrEqual(1);
+    expect(summary.adoption.adopted).toBeGreaterThanOrEqual(1);
     const after = await readCopy(orphan.id);
     expect(after).toMatchObject({ originTemplateId: templateId, originVersion: 3, editedAt: null });
     expect(after.adjustments).toEqual(CURRENT);
     const kept = await readCopy(own.id);
     expect(kept).toMatchObject({ originTemplateId: null, originVersion: null, version: 4 });
     expect(kept.adjustments).toEqual(clubEdits(BEFORE));
+  });
+});
+
+/**
+ * Origin-less defaults stored as version 1 documents (a flat `layers` list),
+ * like Halls Head's milestone template 2211: an older Broadcast Classic
+ * milestone, without the signatures and names the library's version 2 files
+ * carry.
+ */
+describe("origin-less flat-layer defaults", () => {
+  const BC_CURRENT = TEMPLATE_BUNDLES.find((b) => b.slug === "broadcast-classic")!.templates.find(
+    (t) => t.kind === KIND,
+  )!.file.document as Doc;
+  const BC_NEW = [
+    "card-stats-row",
+    "tier-1-ps",
+    "headline-1-ps",
+    "card-sponsor-text-ps",
+    "card-sponsor-label",
+    "card-sponsor-plate",
+    "card-sponsor-logo",
+  ];
+  /** The library's older version 2 file. */
+  const BC_OLD = without(BC_CURRENT, BC_NEW);
+  /** The same design stored the pilot's way: flat layers, no signatures or layer names. */
+  const flat = (doc: Doc) => ({
+    layers: doc.pages.card!.layers.map(({ sig: _sig, name: _name, ...l }) => l),
+  });
+  let bcLook = 0;
+  let bcTemplate = 0;
+
+  beforeAll(async () => {
+    const [look] = await db
+      .insert(templateLooksTable)
+      .values({ slug: `merge-bc-${STAMP}`, name: "Flat Classic", origin: "bundle" })
+      .returning();
+    bcLook = look!.id;
+    const [t] = await db
+      .insert(libraryTemplatesTable)
+      .values({
+        slug: `merge-bc-${STAMP}/${KIND}`,
+        lookId: bcLook,
+        kind: KIND,
+        name: "Flat Classic Milestone",
+        origin: "bundle",
+        currentVersion: 2,
+        listed: true,
+      })
+      .returning();
+    bcTemplate = t!.id;
+    await db.insert(libraryTemplateVersionsTable).values(
+      [BC_OLD, BC_CURRENT].map((document, i) => ({
+        templateId: bcTemplate,
+        version: i + 1,
+        document,
+        coverage: documentCoverage(document, KIND),
+        fitStatus: "pass" as const,
+      })),
+    );
+  });
+
+  afterAll(async () => {
+    await db
+      .delete(libraryTemplateVersionsTable)
+      .where(eq(libraryTemplateVersionsTable.templateId, bcTemplate));
+    await db.delete(libraryTemplatesTable).where(eq(libraryTemplatesTable.id, bcTemplate));
+    await db.delete(templateLooksTable).where(eq(templateLooksTable.id, bcLook));
+  });
+
+  const orphan = async (tenantId: number, adjustments: unknown, isDefault = true) => {
+    const [row] = await db
+      .insert(cardTemplatesTable)
+      .values({
+        tenantId,
+        name: "milestone template",
+        source: "kind",
+        baseKind: KIND,
+        cardKinds: [KIND],
+        adjustments,
+        version: 6,
+        isKindDefault: isDefault,
+        originTemplateId: null,
+        originVersion: null,
+      })
+      .returning();
+    return row!;
+  };
+  const flatDraft = async (tenantId: number, copyId: number, adjustments: unknown) => {
+    const [row] = await db
+      .insert(socialDraftsTable)
+      .values({
+        tenantId,
+        engine: KIND,
+        cardInput: { kind: KIND, playerName: "Cameron Hill", threshold: 200 },
+        adjustments,
+        templateVersion: 6,
+        templateRef: { copyId, version: 6 },
+        subjectPlayerId: 25,
+      })
+      .returning();
+    return row!;
+  };
+
+  it("a flat default equal to an old library version is adopted, then follows to current", async () => {
+    const club = await tenant(6);
+    const doc = flat(BC_OLD);
+    const def = await orphan(club, doc);
+    const waiting = await flatDraft(club, def.id, doc);
+    const summary = await followLibraryUpdates([bcTemplate]);
+    expect(summary.adoption.adopted).toBeGreaterThanOrEqual(1);
+    const after = await readCopy(def.id);
+    expect(after).toMatchObject({
+      originTemplateId: bcTemplate,
+      originVersion: 2,
+      version: 7,
+      editedAt: null,
+    });
+    expect(after.adjustments).toEqual(BC_CURRENT);
+    // Its waiting card (not posted, not edited by hand) is redrawn.
+    const card = await readDraft(waiting.id);
+    expect(card.adjustments).toEqual(BC_CURRENT);
+    expect(card.templateRef).toEqual({ copyId: def.id, version: 7 });
+  });
+
+  it("a customised flat default isn't adopted; it is offered the update and Take update merges", async () => {
+    const club = await tenant(7);
+    const doc = flat(BC_OLD);
+    const player = doc.layers.find((l) => l.id === "player-1")!;
+    player.style = { ...(player.style as object), color: "#123456" };
+    const def = await orphan(club, doc);
+    await followLibraryUpdates([bcTemplate]);
+    const kept = await readCopy(def.id);
+    expect(kept).toMatchObject({ originTemplateId: null, version: 6, editedAt: null });
+    expect(kept.adjustments).toEqual(doc);
+
+    const list = await as(club).get("/club-templates");
+    const row = (list.body.templates as Array<Record<string, unknown>>).find(
+      (t) => t.id === def.id,
+    );
+    expect(row).toMatchObject({
+      edited: false,
+      basedOn: null,
+      updateAvailable: {
+        version: 2,
+        templateId: bcTemplate,
+        lookName: "Flat Classic",
+        suggested: true,
+      },
+    });
+
+    const taken = await as(club).post(`/club-templates/${def.id}/update`, { baseVersion: 6 });
+    expect(taken.status).toBe(200);
+    expect(taken.body).toMatchObject({
+      edited: true,
+      updateAvailable: null,
+      version: 7,
+      basedOn: { templateId: bcTemplate, version: 2 },
+    });
+    const merged = taken.body.document as Doc;
+    // Saved as version 2, with the library's new layers and the club's change kept.
+    expect(merged.formatVersion).toBe(2);
+    for (const id of BC_NEW) expect(layerIds(merged)).toContain(id);
+    expect((layer(merged, "player-1")!.style as { color: string }).color).toBe("#123456");
+    // A layer the club never changed is now the library's current one.
+    expect(layer(merged, "sponsor-1")).toEqual(layer(BC_CURRENT, "sponsor-1"));
+  });
+
+  it("leaves origin-less templates that aren't defaults alone (the legacy pack rows)", async () => {
+    const club = await tenant(8);
+    const doc = flat(BC_OLD);
+    const legacy = await orphan(club, doc, false);
+    await followLibraryUpdates([bcTemplate]);
+    const after = await readCopy(legacy.id);
+    expect(after).toMatchObject({ originTemplateId: null, originVersion: null, version: 6 });
+    expect(after.adjustments).toEqual(doc);
+    const list = await as(club).get("/club-templates");
+    const row = (list.body.templates as Array<Record<string, unknown>>).find(
+      (t) => t.id === legacy.id,
+    );
+    expect(row).toMatchObject({ updateAvailable: null });
   });
 });

@@ -27,11 +27,14 @@
  *   the club's layer order stay. A layer both sides changed keeps the club's
  *   version and is reported as kept.
  *
- * Layers are compared by value, ignoring key order, so a save that only
- * re-serialised a layer doesn't count as a change. Only version 2 documents
- * (pages) merge; anything else returns null.
+ * Layers are compared by value, ignoring key order and the layer fields that
+ * never draw anything (`IGNORED_LAYER_KEYS`), so a save that only
+ * re-serialised a layer, or a signature recomputed, doesn't count as a change.
+ * Only version 2 documents (pages) merge; a stored version 1 document (a flat
+ * `layers` list, the pilot's and the old starters') is first read as version 2
+ * with the renderer's own reader (`asVersion2`, `normaliseDocument`).
  */
-import { isDocumentV2 } from "@workspace/scorecard/kind-templates";
+import { isDocumentV2, normaliseDocument } from "@workspace/scorecard/kind-templates";
 
 type Layer = Record<string, unknown> & { id: string };
 type Page = Record<string, unknown> & { layers?: unknown };
@@ -55,6 +58,62 @@ export function sameValue(a: unknown, b: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * Layer fields left out when comparing layers, none of which is drawn:
+ * - `sig`: the design signature, a hash the bundles carry of the layer's other
+ *   fields (`layerSignature`) for the element library; recomputed, never drawn.
+ * - `editedAt`: when the editor last changed the layer; a timestamp.
+ * - `name`: the label in the editor's layer list (the editor names a text
+ *   layer from its wording; the wording itself is `content`, compared).
+ * - `locked`: the editor's lock against accidental moves.
+ * Everything else is compared, layer order included: order is the stacking
+ * order, so two documents with the same layers in another order draw
+ * differently.
+ */
+export const IGNORED_LAYER_KEYS: readonly string[] = ["sig", "editedAt", "name", "locked"];
+
+/** A layer without the fields that aren't drawn (children too). */
+export function drawnLayer(layer: unknown): unknown {
+  if (!isObject(layer)) return layer;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(layer)) {
+    if (IGNORED_LAYER_KEYS.includes(k)) continue;
+    out[k] = k === "children" && Array.isArray(v) ? v.map(drawnLayer) : v;
+  }
+  return out;
+}
+
+/** Two layers draw the same (`IGNORED_LAYER_KEYS` aside). */
+export const sameLayer = (a: unknown, b: unknown): boolean =>
+  sameValue(drawnLayer(a), drawnLayer(b));
+
+/**
+ * A stored document as version 2, read the way the renderer reads it
+ * (`normaliseDocument`: a version 1 `{ layers }` becomes the kind's primary
+ * page, a v1 `animation` becomes `motion.in`), without its read-only marker.
+ */
+export function asVersion2(doc: unknown, kind: string): Record<string, unknown> {
+  const { sourceFormat: _from, ...read } = normaliseDocument(doc, kind);
+  return read as unknown as Record<string, unknown>;
+}
+
+/**
+ * A document as compared for "is this exactly that library version": read as
+ * version 2, every layer without its undrawn fields.
+ */
+export function comparableDocument(doc: unknown, kind: string): unknown {
+  const read = asVersion2(doc, kind) as Doc;
+  const pages: Record<string, unknown> = {};
+  for (const [key, page] of Object.entries(read.pages)) {
+    pages[key] = { ...page, layers: layersOf(page).map(drawnLayer) };
+  }
+  return { ...read, pages };
+}
+
+/** Whether two stored documents (either format) are the same design. */
+export const sameDesign = (a: unknown, b: unknown, kind: string): boolean =>
+  sameValue(comparableDocument(a, kind), comparableDocument(b, kind));
 
 const layersOf = (page: Page | undefined): Layer[] =>
   Array.isArray(page?.layers)
@@ -132,7 +191,7 @@ export function libraryDelta(baseIn: unknown, targetIn: unknown): LibraryDelta |
     const bIds = new Set(layersOf(b).map((l) => l.id));
     for (const bl of layersOf(b)) {
       const tl = tById.get(bl.id);
-      if (!tl || !sameValue(bl, tl)) restructured = true;
+      if (!tl || !sameLayer(bl, tl)) restructured = true;
     }
     const fresh = layersOf(t)
       .filter((l) => !bIds.has(l.id))
@@ -241,15 +300,17 @@ export function threeWayMerge(
         continue;
       }
       const tl = tById.get(cl.id);
-      const clubChanged = !sameValue(cl, bl);
-      const libraryChanged = !tl || !sameValue(bl, tl);
-      if (!libraryChanged) out.push(cl);
-      else if (clubChanged) {
+      const clubChanged = !sameLayer(cl, bl);
+      const libraryChanged = !tl || !sameLayer(bl, tl);
+      if (clubChanged) {
+        // The club's version, whatever the library did.
         out.push(cl);
-        result.kept.push(cl.id);
+        if (libraryChanged) result.kept.push(cl.id);
       } else if (tl) {
+        // Untouched by the club: the library's (the same drawing when it
+        // didn't change, with its signature and name).
         out.push(structuredClone(tl));
-        result.updated.push(cl.id);
+        if (libraryChanged) result.updated.push(cl.id);
       } else result.removed.push(cl.id);
     }
     for (const tl of tLayers) {

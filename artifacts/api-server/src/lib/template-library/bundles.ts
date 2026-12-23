@@ -41,7 +41,7 @@ import { libraryAssetPolicyErrors } from "./assets";
 import { documentCoverage } from "./coverage";
 import { syncElementBundles } from "./element-bundles";
 import { initialFit, requestFit } from "./fit";
-import { followLibraryUpdates } from "./follow";
+import { followLibraryUpdates, type AdoptionSummary } from "./follow";
 
 export type BundleSyncSummary = {
   looks: number;
@@ -54,6 +54,8 @@ export type BundleSyncSummary = {
   copiesUpdated: number;
   /** Club copies with their own changes that took a version's new layers (additive merge). */
   copiesMerged: number;
+  /** Origin-less unedited kind defaults: recognised, offered an update, or left alone. */
+  adoption: AdoptionSummary;
   skipped: Array<{ slug: string; reason: string }>;
 };
 
@@ -136,6 +138,7 @@ export async function syncBundles(
     retired: 0,
     copiesUpdated: 0,
     copiesMerged: 0,
+    adoption: { adopted: 0, flagged: 0, skipped: 0 },
     skipped: [],
   };
   const seen: string[] = [];
@@ -282,6 +285,7 @@ export async function syncBundles(
   const followed = await followLibraryUpdates(synced);
   summary.copiesUpdated = followed.copies;
   summary.copiesMerged = followed.merged;
+  summary.adoption = followed.adoption;
   return summary;
 }
 
@@ -302,6 +306,11 @@ export async function syncBundlesAtBoot(): Promise<void> {
         copiesMerged: summary.copiesMerged,
       },
       "template bundles synced",
+    );
+    const { adopted, flagged, skipped } = summary.adoption;
+    logger.info(
+      summary.adoption,
+      `template adoption: ${adopted} adopted, ${flagged} flagged, ${skipped} skipped`,
     );
   } catch (err) {
     logger.error({ err }, "template bundles: sync failed");

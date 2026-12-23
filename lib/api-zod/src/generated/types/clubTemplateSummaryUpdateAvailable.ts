@@ -7,8 +7,17 @@
  */
 
 /**
- * A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes).
+ * A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.
  */
 export type ClubTemplateSummaryUpdateAvailable = {
   version: number;
+  /** The library template the update is from. */
+  templateId?: number;
+  /**
+     * Its look's name, for "Update available (from <look>)".
+     * @nullable
+     */
+  lookName?: string | null;
+  /** The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club's changes. */
+  suggested?: boolean;
 } | null;

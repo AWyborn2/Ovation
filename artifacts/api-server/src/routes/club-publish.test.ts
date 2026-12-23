@@ -359,7 +359,12 @@ describe("publishing", () => {
     expect(again.body).toMatchObject({ libraryTemplateId: libraryId, version: 2 });
     await settle();
     const theirs = await other().get(`/club-templates/${theirCopy}`);
-    expect(theirs.body.updateAvailable).toEqual({ version: 2 });
+    expect(theirs.body.updateAvailable).toEqual({
+      version: 2,
+      templateId: libraryId,
+      lookName: null,
+      suggested: false,
+    });
     const preview = await author().get(`/club-templates/${copyId}/publish-preview`);
     expect(preview.body.published).toMatchObject({ id: libraryId, version: 2, listed: true });
   });
