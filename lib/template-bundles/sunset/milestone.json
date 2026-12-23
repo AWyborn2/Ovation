@@ -1,6 +1,6 @@
 {
   "name": "Sunset milestone",
-  "version": 6,
+  "version": 7,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1533,6 +1533,43 @@
               }
             },
             "sig": "text:13k3gki00w70t5"
+          },
+          {
+            "kind": "text",
+            "content": "{{careerLine}}",
+            "style": {
+              "color": "#FFF4EAE6",
+              "fontFamily": "'IBM Plex Sans',sans-serif",
+              "fontSize": 1.65,
+              "fontWeight": 500,
+              "align": "left",
+              "lineHeight": 1.25
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1
+            },
+            "id": "card-career-line",
+            "name": "Career stats",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "careerLine"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 9.49,
+                "y": 84.95,
+                "w": 65.27,
+                "h": 1.65
+              },
+              "story": {
+                "x": 9.49,
+                "y": 89.5,
+                "w": 65.27,
+                "h": 1.16
+              }
+            },
+            "sig": "text:1clb3xn0lsdrs2"
           },
           {
             "kind": "text",

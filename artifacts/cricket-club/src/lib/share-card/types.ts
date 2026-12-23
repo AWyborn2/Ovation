@@ -161,6 +161,22 @@ export type ShareCardInput =
        */
       shirtNumber?: string | null;
       /**
+       * The player's club career up to and including the milestone match, for
+       * the career stats line on a GAMES milestone (`milestoneCareerLines` in
+       * @workspace/scorecard). Filled by Create's milestone prefill and the
+       * automatic achievement drafts; editable; absent = no line. Never set on
+       * a junior card.
+       */
+      careerRuns?: number | null;
+      careerWickets?: number | null;
+      careerCatches?: number | null;
+      /** With any stumpings the line counts dismissals (catches + stumpings). */
+      careerStumpings?: number | null;
+      /** e.g. "142*" (asterisk = not out). */
+      careerHighScore?: string | null;
+      /** e.g. "6/23". */
+      careerBestBowling?: string | null;
+      /**
        * Marks this as a JUNIOR card: it is forced to render in the junior brown
        * palette (regardless of the selected theme) and gets junior-specific
        * labels/filenames. Junior data stays isolated from senior records.

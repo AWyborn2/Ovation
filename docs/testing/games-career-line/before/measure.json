@@ -1,0 +1,102 @@
+{
+  "bold-type/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "bold-type/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "broadcast-dark/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "broadcast-dark/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "club-kit/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "club-kit/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "gold-foil/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "gold-foil/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "neon-night/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "neon-night/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "sunset/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "sunset/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "clubhouse/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "clubhouse/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "broadcast-classic/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "broadcast-classic/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "club-kit-classic/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "club-kit-classic/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  },
+  "sponsored-player/portrait": {
+    "height": 1350,
+    "career": [],
+    "overlaps": []
+  },
+  "sponsored-player/story": {
+    "height": 1920,
+    "career": [],
+    "overlaps": []
+  }
+}

@@ -294,7 +294,68 @@ describe("create a card: prefills", () => {
       currentValue: 1050,
       threshold: 1000,
       headline: "1000 career runs",
+      // A runs milestone has no career line: its fields are cleared.
+      careerRuns: null,
+      careerWickets: null,
+      careerCatches: null,
+      careerStumpings: null,
+      careerHighScore: null,
+      careerBestBowling: null,
     });
+  });
+
+  it("milestone prefill fills a games crossing's career line from the feed's bounded career", async () => {
+    stubApi([
+      {
+        match: /\/api\/milestones$/,
+        reply: () => ({
+          recencyWeeks: 4,
+          featured: false,
+          items: [
+            {
+              id: "career|games|200|g",
+              kind: "career",
+              playerId: 41,
+              playerName: "R Star",
+              season: 2024,
+              boardKey: "games",
+              tierIndex: 3,
+              label: "200 career games",
+              value: 200,
+              threshold: 200,
+              significance: 400,
+              recent: false,
+              career: {
+                runs: 4812,
+                wickets: 187,
+                catches: 96,
+                stumpings: 0,
+                highScore: "142*",
+                bestBowling: "6/23",
+              },
+            },
+          ],
+        }),
+      },
+    ]);
+    const onApply = vi.fn();
+    renderAt(<PrefillPanel kind="milestone" onApply={onApply} />, "/admin/social/create");
+    const select = await screen.findByRole("combobox");
+    await waitFor(() => expect((select as HTMLSelectElement).options).toHaveLength(2));
+    fireEvent.change(select, { target: { value: "career|games|200|g" } });
+    fireEvent.click(screen.getByRole("button", { name: /prefill/i }));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        milestoneLabel: "Career Games",
+        currentValue: 200,
+        careerRuns: 4812,
+        careerWickets: 187,
+        careerCatches: 96,
+        careerStumpings: 0,
+        careerHighScore: "142*",
+        careerBestBowling: "6/23",
+      }),
+    );
   });
 
   it("premiership prefill applies one of the club's premierships", async () => {
@@ -348,6 +409,24 @@ describe("prefill mappers", () => {
         recent: false,
       }),
     ).toMatchObject({ tierLabel: "300 Wickets", tierIndex: 6, milestoneLabel: "Career Wickets" });
+  });
+
+  it("a games item with no career (the native board, a fill-in) leaves the line empty", () => {
+    const state = milestoneItemToState({
+      id: "x",
+      kind: "career",
+      playerId: 0,
+      playerName: "A B",
+      boardKey: "games",
+      tierIndex: 0,
+      label: "",
+      value: 50,
+      threshold: 50,
+      significance: 0,
+      recent: false,
+      career: null,
+    });
+    expect(state).toMatchObject({ milestoneLabel: "Career Games", careerRuns: null });
   });
 
   it("puts a premiership in the season its final closed", () => {

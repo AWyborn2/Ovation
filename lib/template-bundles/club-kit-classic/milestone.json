@@ -1,6 +1,6 @@
 {
   "name": "Club Kit milestone",
-  "version": 6,
+  "version": 7,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1919,6 +1919,43 @@
             },
             "sizes": ["square", "portrait", "story"],
             "sig": "text:0cp63if1j5gjde"
+          },
+          {
+            "kind": "text",
+            "content": "{{careerLine}}",
+            "style": {
+              "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
+              "fontSize": 1.9,
+              "fontWeight": 500,
+              "color": "var(--ck-chalk2,rgba(242,245,248,.68))",
+              "align": "left",
+              "lineHeight": 1.25
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1
+            },
+            "id": "card-career-line",
+            "name": "Career stats",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "careerLine"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 86.7,
+                "w": 56,
+                "h": 1.9
+              },
+              "story": {
+                "x": 6,
+                "y": 90.65,
+                "w": 56,
+                "h": 1.34
+              }
+            },
+            "sig": "text:0h2cddj1tmly72"
           },
           {
             "id": "headline-2",
