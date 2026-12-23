@@ -234,6 +234,12 @@ Built:
   renderer: the club's brand and crest, the award's presenting sponsor (else the club's sponsors)
   and the club hashtag. The builder preview now shows the real slide, including the reveal's "And
   the winner is…" step.
+- **Review fixes:** the section layout shows the reveal's build-up line ("And the winner is…").
+  Slides use the club's own sponsor rules (`cardSponsors`, presenting sponsor first, nothing when
+  sponsors are off). There is a sponsors logo wall (`award-sponsors`, up to 8 logos), and a
+  full-width `award-winner` layout when the winner has no photo. Co-winners follow the club's
+  order. Award slides stay off Club Kit's tenant coverage (`CLUB_KIT_INTERNAL_KINDS`) and out of
+  the template-library converter, so the server never stores rows for them.
 - **Deferred:** "Season in numbers" draws the admin's heading and text only. Club stats on that
   slide need a stats read and come later. A `premiership` slide type waits too.
 

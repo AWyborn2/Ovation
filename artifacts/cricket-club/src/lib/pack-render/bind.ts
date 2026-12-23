@@ -618,6 +618,7 @@ export function bindInput(
       set(values, "subline", input.subline ?? "");
       set(values, "body", input.body ?? "");
       rows["names"] = (input.names ?? []).map((name) => ({ values: { name } }));
+      rows["logos"] = (input.logos ?? []).map((logo) => ({ values: { logo } }));
       if (input.photoUrl) images["photo"] = input.photoUrl;
       break;
     }

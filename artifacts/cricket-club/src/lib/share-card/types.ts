@@ -552,6 +552,8 @@ export type ShareCardInput =
       names?: string[];
       /** The winner's photo (reveal layout). */
       photoUrl?: string | null;
+      /** Sponsor logos (sponsors layout), presenting sponsor first. */
+      logos?: string[];
     }
   | {
       /** A club announcement: a headline the admin writes (no stats). */
@@ -675,7 +677,13 @@ export type CardKind = ShareCardInput["kind"];
 
 /** The awards night slide layouts (`awardSlide.design`). */
 export type AwardSlideDesign =
-  "award-title" | "award-section" | "award-text" | "award-nominees" | "award-reveal";
+  | "award-title"
+  | "award-section"
+  | "award-text"
+  | "award-nominees"
+  | "award-reveal"
+  | "award-winner"
+  | "award-sponsors";
 
 /** Every card a Social Studio picker can offer (awards night slides are not one). */
 export type SocialCardKind = Exclude<CardKind, "awardSlide">;

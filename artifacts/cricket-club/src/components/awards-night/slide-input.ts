@@ -13,6 +13,8 @@ export interface SlideContext {
   nomineesByAward?: ReadonlyMap<number, readonly AwardNominee[]>;
   /** "Clubrooms · 20 March 2027", shown under the title. */
   titleSubline?: string;
+  /** The club's sponsor logos for the sponsors slide, presenting sponsor first. */
+  sponsorLogos?: readonly string[];
 }
 
 /**
@@ -58,7 +60,10 @@ export function slideToCardInput(
           names,
         };
       }
-      const winners = award.winners.filter((w) => w.season === ctx.season);
+      // Co-winners in the club's own order: the first one's photo and words lead.
+      const winners = award.winners
+        .filter((w) => w.season === ctx.season)
+        .sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
       if (!revealed || winners.length === 0) {
         return {
           kind: "awardSlide",
@@ -71,7 +76,8 @@ export function slideToCardInput(
       const first = winners[0];
       return {
         kind: "awardSlide",
-        design: "award-reveal",
+        // No photo: a full-width layout, not an empty photo frame.
+        design: first.photoUrl ? "award-reveal" : "award-winner",
         eyebrow,
         subline: award.title,
         headline: winners.map((w) => w.name).join(" & "),
@@ -79,8 +85,16 @@ export function slideToCardInput(
         photoUrl: first.photoUrl ?? null,
       };
     }
+    case "sponsors":
+      return {
+        kind: "awardSlide",
+        design: "award-sponsors",
+        eyebrow: seasonLabel,
+        headline: slide.heading ?? "",
+        logos: [...(ctx.sponsorLogos ?? [])].slice(0, 8),
+      };
     default:
-      // welcome, seasonInNumbers, sponsors, thanks, text: a heading and a paragraph.
+      // welcome, seasonInNumbers, thanks, text: a heading and a paragraph.
       return text("award-text", { eyebrow: seasonLabel });
   }
 }

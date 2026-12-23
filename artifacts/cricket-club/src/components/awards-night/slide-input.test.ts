@@ -141,4 +141,37 @@ describe("slideToCardInput", () => {
   it("asks for an award when a slide has none", () => {
     expect(slideToCardInput(slide("reveal"), ctx).headline).toBe("Pick an award for this slide");
   });
+
+  it("uses the full-width winner layout when there is no photo", () => {
+    const noPhoto = {
+      ...award,
+      winners: [{ ...award.winners[0], photoUrl: null }],
+    } as unknown as Award;
+    expect(
+      slideToCardInput(slide("reveal", { awardId: 11 }), { awards: [noPhoto], season: 2026 }),
+    ).toMatchObject({ design: "award-winner", headline: "Sam Star", photoUrl: null });
+  });
+
+  it("leads co-winners in the club's order, with the first one's photo", () => {
+    const shared = {
+      ...award,
+      winners: [
+        { ...award.winners[0], id: 5, name: "Second Listed", displayOrder: 1, photoUrl: "/b.jpg" },
+        { ...award.winners[0], id: 6, name: "First Listed", displayOrder: 0, photoUrl: "/a.jpg" },
+      ],
+    } as unknown as Award;
+    expect(
+      slideToCardInput(slide("reveal", { awardId: 11 }), { awards: [shared], season: 2026 }),
+    ).toMatchObject({ headline: "First Listed & Second Listed", photoUrl: "/a.jpg" });
+  });
+
+  it("shows up to eight sponsor logos on the sponsors slide", () => {
+    const logos = Array.from({ length: 10 }, (_, i) => `/logo-${i}.png`);
+    const input = slideToCardInput(slide("sponsors", { heading: "Thank you" }), {
+      ...ctx,
+      sponsorLogos: logos,
+    });
+    expect(input).toMatchObject({ design: "award-sponsors", headline: "Thank you" });
+    expect(input.logos).toEqual(logos.slice(0, 8));
+  });
 });

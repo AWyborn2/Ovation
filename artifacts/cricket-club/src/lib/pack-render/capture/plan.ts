@@ -6,6 +6,7 @@
  * the capture renders them as themselves, never as Club Kit (P9). Dev and CI
  * builds only (see `./index.ts`).
  */
+import { CLUB_KIT_INTERNAL_KINDS } from "../../pack-templates/club-kit";
 
 import {
   CONTENT_PRESETS,
@@ -101,6 +102,9 @@ function pageSpecs(packId: string): PageSpec[] {
   for (const d of manifest.designs) byKind.set(d.kind, (byKind.get(d.kind) ?? 0) + 1);
 
   for (const d of manifest.designs) {
+    // Internal kinds (awards night slides) are never exported to the template
+    // library: they are not a tenant pack choice.
+    if (CLUB_KIT_INTERNAL_KINDS.has(d.kind)) continue;
     const several = (byKind.get(d.kind) ?? 0) > 1;
     const role = d.categoryPreset ?? d.role;
     if (isContentKind(d.kind)) {
