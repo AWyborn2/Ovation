@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { downloadBlob } from "@/lib/share-card";
+import { shouldUseShareSheet, type ShareNavigatorLike } from "@/lib/share-device";
 
 /**
  * Saving exported cards. On a phone or tablet the files go through the OS
@@ -10,10 +11,7 @@ import { downloadBlob } from "@/lib/share-card";
 
 export type SaveOutcome = "shared" | "downloaded" | "cancelled" | "waiting";
 
-type ShareNavigator = Navigator & {
-  canShare?: (data?: ShareData) => boolean;
-  share?: (data?: ShareData) => Promise<void>;
-};
+type ShareNavigator = ShareNavigatorLike;
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -34,26 +32,20 @@ export function toFile(blob: Blob, name: string): File {
 }
 
 /**
- * Whether to save through the share sheet: a touch device that can share
- * image files. iPad Safari reports itself as a Mac, so touch points decide,
- * not the user agent; a Mac (no touch) keeps the zip download.
+ * Whether to save through the share sheet: a phone or tablet that can share
+ * image files. Desktops and laptops (touchscreen Windows included) download.
+ * The rule lives in `shouldUseShareSheet` (lib/share-device.ts).
  */
-export function isShareDevice(nav: ShareNavigator | undefined = globalThis.navigator): boolean {
-  try {
-    if (!nav || typeof nav.canShare !== "function" || typeof nav.share !== "function") {
-      return false;
-    }
-    const touch = (nav.maxTouchPoints ?? 0) > 1 || /Android|iPhone|iPad|iPod/i.test(nav.userAgent);
-    return touch && nav.canShare({ files: [new File([""], "card.png", { type: "image/png" })] });
-  } catch {
-    return false;
-  }
+export function isShareDevice(
+  nav: ShareNavigator | undefined = globalThis.navigator as ShareNavigator | undefined,
+): boolean {
+  return shouldUseShareSheet(undefined, nav);
 }
 
 /** Opens the share sheet. A dismissed sheet is "cancelled"; other failures throw. */
 export async function shareFiles(
   files: File[],
-  nav: ShareNavigator = globalThis.navigator,
+  nav: ShareNavigator = globalThis.navigator as ShareNavigator,
 ): Promise<"shared" | "cancelled"> {
   try {
     await nav.share!({ files });
@@ -94,7 +86,7 @@ export async function saveFiles(
 ): Promise<SaveOutcome> {
   if (files.length === 0) throw new Error("There was nothing to save.");
   const nav = globalThis.navigator as ShareNavigator | undefined;
-  if (isShareDevice(nav) && nav!.canShare!({ files })) {
+  if (shouldUseShareSheet(files, nav)) {
     try {
       return await shareFiles(files, nav);
     } catch {
@@ -118,7 +110,11 @@ export function saveFile(blob: Blob, name: string): Promise<SaveOutcome> {
   return saveFiles([toFile(blob, name)], { zipName: name, title: "Your file is ready" });
 }
 
-/** The export button's wording: `mobile` on a phone or tablet, else `desktop`. */
-export function saveLabel(desktop: string, mobile = "Save to Photos"): string {
-  return isShareDevice() ? mobile : desktop;
+/** The export button's wording: `mobile` on a phone or tablet that can share, else `desktop`. */
+export function saveLabel(
+  desktop: string,
+  mobile = "Save to Photos",
+  nav: ShareNavigator | undefined = globalThis.navigator as ShareNavigator | undefined,
+): string {
+  return isShareDevice(nav) ? mobile : desktop;
 }

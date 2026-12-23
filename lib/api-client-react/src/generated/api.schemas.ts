@@ -8807,6 +8807,26 @@ export const MilestoneItemKind = {
   career: 'career',
 } as const;
 
+/**
+ * A player's senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings).
+ */
+export interface MilestoneCareerTotals {
+  runs: number;
+  wickets: number;
+  catches: number;
+  stumpings: number;
+  /**
+     * e.g. "142*" (asterisk = not out); null with no innings of a run or more.
+     * @nullable
+     */
+  highScore: string | null;
+  /**
+     * e.g. "6/23"; null with no wicket.
+     * @nullable
+     */
+  bestBowling: string | null;
+}
+
 export interface MilestoneItem {
   /** Stable client key for the item. */
   id: string;
@@ -8840,6 +8860,8 @@ export interface MilestoneItem {
   threshold?: number | null;
   significance: number;
   recent: boolean;
+  /** Games career crossings on a central-data club only: the player's senior club career up to and including the milestone match, for the games milestone card's career stats line. Absent otherwise. */
+  career?: MilestoneCareerTotals | null;
 }
 
 export interface MilestonesBoard {

@@ -358,12 +358,20 @@ function cardInput(
         playerName: p,
         tierLabel: "Ten Thousand Club",
         tierIndex: 2,
-        milestoneLabel: "Career Runs Across All Grades",
+        // A games milestone, so the career stats line (games only) is drawn
+        // at its longest: five-figure runs, a keeper's dismissals, both bests.
+        milestoneLabel: "Career Games Across All Grades",
         currentValue: 10000,
         threshold: 10000,
-        headline: "10,000 CAREER RUNS",
+        headline: "10,000 CAREER GAMES",
         photoUrl,
         shirtNumber: "100",
+        careerRuns: 12345,
+        careerWickets: 1234,
+        careerCatches: 456,
+        careerStumpings: 78,
+        careerHighScore: "287*",
+        careerBestBowling: "10/100",
       };
     case "player":
       return {

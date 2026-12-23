@@ -702,6 +702,7 @@ export * from './milestoneBoardSettings';
 export * from './milestoneBoardSettingsDisplayMode';
 export * from './milestoneBoardSettingsUpdate';
 export * from './milestoneBoardSettingsUpdateDisplayMode';
+export * from './milestoneCareerTotals';
 export * from './milestoneItem';
 export * from './milestoneItemKind';
 export * from './milestonesBoard';

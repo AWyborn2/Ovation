@@ -1,8 +1,13 @@
 import { createHash } from "node:crypto";
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { db, capRegisterTable, socialDraftsTable } from "@workspace/db";
-import type { CentralAchievement } from "@workspace/db/central-queries";
+import type { CareerThroughTotals, CentralAchievement } from "@workspace/db/central-queries";
 import { loadMatchContexts } from "./achievement-match";
+import {
+  careerCardFields,
+  loadMilestoneCareers,
+  type MilestoneCareerRequest,
+} from "./milestone-career";
 import { GRADE_TO_CAP_CATEGORY } from "./cap-sync";
 import { draftKeys, findDraftByKey, upsertDraftByKey, type PlayerKeyRef } from "./draft-upsert";
 import {
@@ -257,6 +262,13 @@ export async function draftCentralAchievements(
   const matches = await loadMatchContexts(tenantId, clubId, [
     ...new Set(drafts.map((d) => d.matchId)),
   ]);
+  // A games milestone carries the player's career up to and including the
+  // milestone match, for its career stats line.
+  const careers = await loadMilestoneCareers(
+    tenantId,
+    clubId,
+    gamesCareerRequests(achievements, identity, drafts),
+  );
 
   for (const d of drafts) {
     // Fire-once: a card the club dismissed is never drafted again.
@@ -269,7 +281,7 @@ export async function draftCentralAchievements(
       engine: "milestone",
       family: "achievements",
       sourceKey: d.sourceKey,
-      cardInput: withMatch(d.cardInput, matches.get(d.matchId)),
+      cardInput: withMatch(withCareer(d, careers), matches.get(d.matchId)),
       appPath: playerPath(d.playerId),
       playerId: d.playerId,
       season: d.season,
@@ -279,6 +291,38 @@ export async function draftCentralAchievements(
     else result.skipped++;
   }
   return result;
+}
+
+/**
+ * The games milestone drafts' career reads: each draft's player and match,
+ * keyed by the draft's source key (the key `buildAchievementDrafts` gave it).
+ */
+export function gamesCareerRequests(
+  achievements: readonly CentralAchievement[],
+  identity: Pick<CentralIdentity, "playerIdFor">,
+  drafts: readonly AchievementDraft[],
+): MilestoneCareerRequest[] {
+  const keys = new Set(drafts.map((d) => d.sourceKey));
+  const out = new Map<string, MilestoneCareerRequest>();
+  for (const a of achievements) {
+    if (a.kind !== "career" || a.boardKey !== "games") continue;
+    const ref: PlayerKeyRef =
+      identity.playerIdFor(a.participantId) ?? centralPlayerKey(a.participantId);
+    const key = draftKeys.careerMilestone(ref, a.boardKey as BoardKey, a.tierIndex);
+    if (keys.has(key) && !out.has(key))
+      out.set(key, { key, participantId: a.participantId, throughMatchId: a.matchId });
+  }
+  return [...out.values()];
+}
+
+/** A draft's card input with its career fields (games milestones with a career only). */
+export function withCareer(
+  d: AchievementDraft,
+  careers: ReadonlyMap<string, CareerThroughTotals>,
+): Record<string, unknown> {
+  const career = careers.get(d.sourceKey);
+  if (!career || d.cardInput.kind !== "milestone") return d.cardInput;
+  return { ...d.cardInput, ...careerCardFields(career) };
 }
 
 async function wasDismissed(tenantId: number, d: AchievementDraft): Promise<boolean> {

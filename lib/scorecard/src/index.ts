@@ -39,6 +39,13 @@ export {
   milestoneCardHeading,
   type InningsFeat,
 } from "./milestone-heading";
+export {
+  isGamesMilestone,
+  milestoneCareerLines,
+  thousands,
+  type MilestoneCareerFields,
+  type MilestoneCareerLines,
+} from "./milestone-career";
 export { buildScorecard } from "./mapping";
 export { FILL_IN_THRESHOLD, isFillInPlayerId } from "./fill-in";
 export { isJuniorGradeLabel } from "./junior-grade";

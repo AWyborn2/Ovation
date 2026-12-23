@@ -1,6 +1,6 @@
 {
   "name": "Club Kit milestone",
-  "version": 6,
+  "version": 8,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1737,6 +1737,43 @@
           },
           {
             "kind": "text",
+            "content": "{{careerLine}}",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Sans',sans-serif",
+              "fontSize": 1.8,
+              "fontWeight": 500,
+              "align": "left",
+              "lineHeight": 1.25
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1
+            },
+            "id": "card-career-line",
+            "name": "Career stats",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "careerLine"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 87.6,
+                "w": 52,
+                "h": 1.8
+              },
+              "story": {
+                "x": 6,
+                "y": 91.3,
+                "w": 52,
+                "h": 1.27
+              }
+            },
+            "sig": "text:0hoox1g1oegm9d"
+          },
+          {
+            "kind": "text",
             "content": "{{headline}}",
             "style": {
               "color": "var(--ck-chalk2)",
@@ -1905,6 +1942,42 @@
             },
             "sig": "text:1llqi2p1jfzu0y",
             "link": "card-l50"
+          },
+          {
+            "kind": "text",
+            "content": "SUPPORTED BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.7,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.62,
+                "w": 46.01,
+                "h": 1.78
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 46.01,
+                "h": 1.25
+              }
+            },
+            "sig": "text:15529he0retwej"
           },
           {
             "kind": "text",

@@ -287,8 +287,26 @@ const PLAYER_SPONSOR_IMAGE_TOKENS: PageImageToken[] = [
 const playerSponsorExtras = <T>(tokens: T[]): Record<string, T[]> =>
   Object.fromEntries([...PLAYER_SPONSOR_KINDS].map((k) => [k, tokens]));
 
+/**
+ * A games milestone's career stats line (`milestoneCareerLines` in
+ * milestone-career.ts) and the fields it is made from: the player's club
+ * career up to and including the milestone match. Empty on any other
+ * milestone, so a layer showing it only when it has a value drops there.
+ */
+const MILESTONE_CAREER_FIELD_TOKENS: PageToken[] = [
+  { key: "careerLine", label: "Career stats line (games milestones)" },
+  { key: "careerBestLine", label: "Career best line: HS and BB (games milestones)" },
+  { key: "careerRuns", label: "Career runs" },
+  { key: "careerWickets", label: "Career wickets" },
+  { key: "careerCatches", label: "Career catches" },
+  { key: "careerStumpings", label: "Career stumpings" },
+  { key: "careerHighScore", label: "Career high score" },
+  { key: "careerBestBowling", label: "Career best bowling" },
+];
+
 const SINGLE_PAGE_EXTRA_FIELDS: Record<string, PageToken[]> = {
   ...playerSponsorExtras(PLAYER_SPONSOR_FIELD_TOKENS),
+  milestone: [...PLAYER_SPONSOR_FIELD_TOKENS, ...MILESTONE_CAREER_FIELD_TOKENS],
   matchDay: [{ key: "opposition.monogram", label: "Opposition monogram (no crest)" }],
   matchSummary: [
     { key: "club.monogram", label: "Club side monogram (no crest)" },

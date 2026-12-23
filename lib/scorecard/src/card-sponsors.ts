@@ -40,17 +40,29 @@ export const PLAYER_SPONSOR_FIELDS = ["playerSponsorName", "playerSponsor2Name"]
 export const PLAYER_SPONSOR_IMAGES = ["playerSponsorLogo", "playerSponsor2Logo"] as const;
 
 /**
- * Card kinds whose season sponsor can show as its name instead of its logo,
- * per draft (the editor's Fields panel, "Season sponsor": Logo / Text, the
- * document's `sponsorShow`). Only the premiership footer has a name line made
- * for it (shown when the logo isn't); a match result and a team list draw
- * their one logo in the sponsor strip with no name line to fall back to.
+ * Card kinds whose sponsor can show as its name instead of its logo, per
+ * draft (the editor's Fields panel, Logo / Text, the document's
+ * `sponsorShow`): the kinds whose Portrait and Story footer has a name line
+ * made for it (shown when the logo isn't). The premiership footer had one
+ * first; the player cards (`PLAYER_SPONSOR_KINDS` but an announcement, whose
+ * footer has no logo tile yet) joined it in Dec 2026. A match result and a
+ * team list draw their one logo in the sponsor strip with no name line to
+ * fall back to.
  */
-export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set(["premiership"]);
+export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set([
+  "premiership",
+  "milestone",
+  "century",
+  "fiveFor",
+  "debut",
+  "player",
+  "newSigning",
+  "bigMoment",
+]);
 
 /**
- * Whether a card of `kind` drops its sponsor logo for the sponsor's name: the
- * draft chose Text (`sponsorShow: "text"`). Absent or "logo" keeps the logo,
+ * Whether a card of `kind` drops its sponsor logos for the sponsor's name: the
+ * draft chose Text (`sponsorShow: "text"`). Absent or "logo" keeps the logos,
  * exactly as before the choice existed.
  */
 export function sponsorShowsName(kind: string, sponsorShow: unknown): boolean {

@@ -1,0 +1,282 @@
+{
+  "bold-type/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1184.625,
+        "w": 552.203125,
+        "h": 25.640625
+      }
+    ],
+    "overlaps": [["card-career-line", "card-l3"]]
+  },
+  "bold-type/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1192.3125,
+        "w": 552.203125,
+        "h": 25.71875
+      }
+    ],
+    "overlaps": []
+  },
+  "broadcast-dark/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1183.9375,
+        "w": 626.390625,
+        "h": 25.640625
+      }
+    ],
+    "overlaps": []
+  },
+  "broadcast-dark/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1755.25,
+        "w": 626.390625,
+        "h": 25.71875
+      }
+    ],
+    "overlaps": []
+  },
+  "club-kit/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1182.59375,
+        "w": 561.59375,
+        "h": 24.296875
+      }
+    ],
+    "overlaps": []
+  },
+  "club-kit/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1752.953125,
+        "w": 561.59375,
+        "h": 24.375
+      }
+    ],
+    "overlaps": []
+  },
+  "gold-foil/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1183.9375,
+        "w": 626.390625,
+        "h": 25.640625
+      }
+    ],
+    "overlaps": []
+  },
+  "gold-foil/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1755.25,
+        "w": 626.390625,
+        "h": 25.71875
+      }
+    ],
+    "overlaps": []
+  },
+  "neon-night/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1183.9375,
+        "w": 626.390625,
+        "h": 24.296875
+      }
+    ],
+    "overlaps": []
+  },
+  "neon-night/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1755.25,
+        "w": 626.390625,
+        "h": 24.375
+      }
+    ],
+    "overlaps": []
+  },
+  "sunset/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 102.484375,
+        "y": 1146.8125,
+        "w": 704.90625,
+        "h": 22.265625
+      }
+    ],
+    "overlaps": []
+  },
+  "sunset/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 102.484375,
+        "y": 1718.390625,
+        "w": 704.90625,
+        "h": 22.265625
+      }
+    ],
+    "overlaps": []
+  },
+  "clubhouse/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1170.4375,
+        "w": 540,
+        "h": 25.640625
+      }
+    ],
+    "overlaps": []
+  },
+  "clubhouse/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1741.4375,
+        "w": 540,
+        "h": 25.71875
+      }
+    ],
+    "overlaps": []
+  },
+  "broadcast-classic/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1170.4375,
+        "w": 604.796875,
+        "h": 25.640625
+      }
+    ],
+    "overlaps": []
+  },
+  "broadcast-classic/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1741.4375,
+        "w": 604.796875,
+        "h": 25.71875
+      }
+    ],
+    "overlaps": []
+  },
+  "club-kit-classic/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1170.4375,
+        "w": 604.796875,
+        "h": 25.640625
+      }
+    ],
+    "overlaps": []
+  },
+  "club-kit-classic/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 64.796875,
+        "y": 1740.46875,
+        "w": 604.796875,
+        "h": 25.71875
+      }
+    ],
+    "overlaps": []
+  },
+  "sponsored-player/portrait": {
+    "height": 1350,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 60.046875,
+        "y": 991.5625,
+        "w": 559.96875,
+        "h": 25.640625
+      }
+    ],
+    "overlaps": []
+  },
+  "sponsored-player/story": {
+    "height": 1920,
+    "career": [
+      {
+        "id": "card-career-line",
+        "text": "4,812 runs · 187 wickets · 96 catches",
+        "x": 60.046875,
+        "y": 1381.4375,
+        "w": 559.96875,
+        "h": 25.71875
+      }
+    ],
+    "overlaps": []
+  }
+}

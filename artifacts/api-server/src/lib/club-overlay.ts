@@ -724,7 +724,8 @@ function adjustBucket(bucket: CentralPartialFigures, adj: BucketAdjustment): voi
 
 // ── History rows ───────────────────────────────────────────────────────────
 
-function historyFigures(r: OverlayHistoryRow): CentralPartialFigures {
+/** A history row's figures, derived columns filled from a match row's own line. */
+export function historyFigures(r: OverlayHistoryRow): CentralPartialFigures {
   const match = r.grain === "match";
   const runs = r.runs ?? 0;
   const wickets = r.wickets ?? 0;

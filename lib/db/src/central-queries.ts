@@ -35,6 +35,7 @@
  *   - identity-drift.ts  the participant GUIDs with a line for a club right now, for the identity drift check (uncached)
  *   - squad-link.ts    a club's senior participants with their line names + latest season, for squad player linking
  *   - card-names.ts    the clubs a club has met, their team names, other names and PlayHQ crests (social card names)
+ *   - career-through.ts  a player's club career up to and including one match (games milestone card line; uncached)
  * Every central read must stay behind this barrel (eslint `no-restricted-imports`
  * on `@workspace/db/central`) so it is club-filtered, cached and tested in one
  * place. The central DB is READ-ONLY from the app: `select` / `execute` only.
@@ -68,3 +69,4 @@ export * from "./central/squad-link";
 export * from "./central/card-names";
 export * from "./central/last-meeting";
 export * from "./central/award-points";
+export * from "./central/career-through";

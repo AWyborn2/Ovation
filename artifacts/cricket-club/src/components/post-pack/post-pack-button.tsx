@@ -7,18 +7,14 @@ import {
   type SocialDraft,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { shouldUseShareSheet } from "@/lib/share-device";
 
-/** Whether this browser can share image files through the OS share sheet. */
+/**
+ * Whether to offer the Share tap: a phone or tablet that can share image
+ * files. Desktops and laptops (touchscreen Windows included) get the zip.
+ */
 export function canShareFiles(): boolean {
-  try {
-    return (
-      typeof navigator !== "undefined" &&
-      typeof navigator.canShare === "function" &&
-      navigator.canShare({ files: [new File([""], "card.png", { type: "image/png" })] })
-    );
-  } catch {
-    return false;
-  }
+  return shouldUseShareSheet();
 }
 
 async function toFiles(pack: PostPack, kind: string): Promise<File[]> {

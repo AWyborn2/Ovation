@@ -1,6 +1,6 @@
 {
   "name": "Gold Foil milestone",
-  "version": 5,
+  "version": 7,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1571,6 +1571,43 @@
           },
           {
             "kind": "text",
+            "content": "{{careerLine}}",
+            "style": {
+              "color": "#F5EACFD6",
+              "fontFamily": "'IBM Plex Sans',sans-serif",
+              "fontSize": 1.9,
+              "fontWeight": 500,
+              "align": "left",
+              "lineHeight": 1.25
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1
+            },
+            "id": "card-career-line",
+            "name": "Career stats",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "careerLine"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 87.7,
+                "w": 58,
+                "h": 1.9
+              },
+              "story": {
+                "x": 6,
+                "y": 91.42,
+                "w": 58,
+                "h": 1.34
+              }
+            },
+            "sig": "text:0dqa6fm1421w0x"
+          },
+          {
+            "kind": "text",
             "content": "{{headline}}",
             "style": {
               "color": "#F5EACFD6",
@@ -1697,6 +1734,42 @@
               }
             },
             "sig": "text:0zd55e11j3wp7o"
+          },
+          {
+            "kind": "text",
+            "content": "PROUDLY SUPPORTED BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#F5EACF9E",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 57.6,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 57.6,
+                "h": 1.09
+              }
+            },
+            "sig": "text:0ceuqau0ww5vhp"
           },
           {
             "kind": "text",

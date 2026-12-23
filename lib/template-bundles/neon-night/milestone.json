@@ -1,6 +1,6 @@
 {
   "name": "Neon Night milestone",
-  "version": 5,
+  "version": 7,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -430,14 +430,40 @@
             },
             "id": "card-l8",
             "link": "card-l8",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["square"],
             "geometry": {
               "square": {
                 "x": 0,
                 "y": 86.1,
                 "w": 100,
                 "h": 0.3
-              },
+              }
+            },
+            "sig": "shape:0ty97d50nf8872"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "boxShadow": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "blur": 2,
+                  "color": "var(--gold)"
+                },
+                {
+                  "x": 0,
+                  "y": 0,
+                  "blur": 6,
+                  "color": "#D3175A99"
+                }
+              ]
+            },
+            "id": "card-l8-ps",
+            "link": "card-l8",
+            "sizes": ["portrait", "story"],
+            "geometry": {
               "portrait": {
                 "x": 0,
                 "y": 88.88,
@@ -451,7 +477,51 @@
                 "h": 0.17
               }
             },
-            "sig": "shape:0ty97d50nf8872"
+            "sig": "shape:0ty97d50nf8872",
+            "showWhen": {
+              "noField": "careerLine"
+            }
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--gold)",
+              "boxShadow": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "blur": 2,
+                  "color": "var(--gold)"
+                },
+                {
+                  "x": 0,
+                  "y": 0,
+                  "blur": 6,
+                  "color": "#D3175A99"
+                }
+              ]
+            },
+            "id": "card-l8-career",
+            "link": "card-l8",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 0,
+                "y": 89.89,
+                "w": 100,
+                "h": 0.24
+              },
+              "story": {
+                "x": 0,
+                "y": 92.885,
+                "w": 100,
+                "h": 0.17
+              }
+            },
+            "sig": "shape:0ty97d50nf8872",
+            "showWhen": {
+              "field": "careerLine"
+            }
           },
           {
             "kind": "shape",
@@ -1616,6 +1686,43 @@
           },
           {
             "kind": "text",
+            "content": "{{careerLine}}",
+            "style": {
+              "color": "#EAFBFFD6",
+              "fontFamily": "'IBM Plex Sans',sans-serif",
+              "fontSize": 1.8,
+              "fontWeight": 500,
+              "align": "left",
+              "lineHeight": 1.25
+            },
+            "fit": {
+              "minScale": 0.6,
+              "maxLines": 1
+            },
+            "id": "card-career-line",
+            "name": "Career stats",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "careerLine"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 87.7,
+                "w": 58,
+                "h": 1.8
+              },
+              "story": {
+                "x": 6,
+                "y": 91.42,
+                "w": 58,
+                "h": 1.27
+              }
+            },
+            "sig": "text:1yh9omf1vg8a6c"
+          },
+          {
+            "kind": "text",
             "content": "{{headline}}",
             "style": {
               "color": "#EAFBFFD6",
@@ -1742,6 +1849,42 @@
               }
             },
             "sig": "text:0jvhjq11c5vyik"
+          },
+          {
+            "kind": "text",
+            "content": "PROUDLY SUPPORTED BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#EAFBFF9E",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 57.6,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 57.6,
+                "h": 1.09
+              }
+            },
+            "sig": "text:0o7fhlm1fr5qwt"
           },
           {
             "kind": "text",

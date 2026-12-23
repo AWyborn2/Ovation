@@ -24873,6 +24873,37 @@ components:
           type: integer
         recent:
           type: boolean
+        career:
+          description: >-
+            Games career crossings on a central-data club only: the player's
+            senior club career up to and including the milestone match, for
+            the games milestone card's career stats line. Absent otherwise.
+          oneOf:
+            - $ref: "#/components/schemas/MilestoneCareerTotals"
+            - type: "null"
+
+    MilestoneCareerTotals:
+      type: object
+      description: >-
+        A player's senior club career up to and including one match (fill-ins
+        and private players never have one). With any stumpings the card counts
+        dismissals (catches + stumpings).
+      required: [runs, wickets, catches, stumpings, highScore, bestBowling]
+      properties:
+        runs:
+          type: integer
+        wickets:
+          type: integer
+        catches:
+          type: integer
+        stumpings:
+          type: integer
+        highScore:
+          type: ["string", "null"]
+          description: e.g. "142*" (asterisk = not out); null with no innings of a run or more.
+        bestBowling:
+          type: ["string", "null"]
+          description: e.g. "6/23"; null with no wicket.
 
     MilestonesBoard:
       type: object

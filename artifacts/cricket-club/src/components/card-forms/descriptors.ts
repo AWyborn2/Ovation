@@ -149,6 +149,14 @@ export const DESCRIPTORS: Record<CardKind, KindDescriptor> = {
       { key: "currentValue", label: "Current value", type: "number" },
       { key: "threshold", label: "Threshold", type: "number" },
       { key: "headline", label: "Headline", type: "text", full: true },
+      // The career stats line under the tribute line, on a games milestone
+      // only (milestoneCareerLines). Blank or 0 drops that part.
+      { key: "careerRuns", label: "Career runs", type: "number" },
+      { key: "careerWickets", label: "Career wickets", type: "number" },
+      { key: "careerCatches", label: "Career catches", type: "number" },
+      { key: "careerStumpings", label: "Career stumpings", type: "number" },
+      { key: "careerHighScore", label: "High score", type: "text", placeholder: "142*" },
+      { key: "careerBestBowling", label: "Best bowling", type: "text", placeholder: "6/23" },
       photo(),
     ],
   },

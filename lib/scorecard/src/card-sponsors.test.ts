@@ -164,7 +164,70 @@ describe("sponsorShowsName (Season sponsor: Logo / Text)", () => {
     // A match result and a team list have no name line to show instead.
     expect(sponsorShowsName("matchSummary", "text")).toBe(false);
     expect(sponsorShowsName("teamList", "text")).toBe(false);
-    expect([...SPONSOR_SHOW_KINDS]).toEqual(["premiership"]);
+  });
+
+  it("covers the player cards too, whose footers now have a name line (Dec 2026)", () => {
+    const PLAYER_CARDS = ["milestone", "century", "fiveFor", "debut", "player", "newSigning"];
+    for (const kind of [...PLAYER_CARDS, "bigMoment"]) {
+      expect(sponsorShowsName(kind, "text"), kind).toBe(true);
+      expect(sponsorShowsName(kind, "logo"), kind).toBe(false);
+      expect(sponsorShowsName(kind, undefined), kind).toBe(false);
+    }
+    expect([...SPONSOR_SHOW_KINDS].sort()).toEqual(
+      ["premiership", ...PLAYER_CARDS, "bigMoment"].sort(),
+    );
+    // Cards with no name line in their footer stay off the switch.
+    for (const kind of ["teamList", "matchSummary", "announcement", "ladder", "record"])
+      expect(SPONSOR_SHOW_KINDS.has(kind), kind).toBe(false);
+  });
+});
+
+/**
+ * A player card's footer sponsor (a Create-prefilled Milestone, Dec 2026):
+ * with no sponsor of the player's own, the card carries the club's presenting
+ * sponsor, as every other card does, so its logo shows where its name does.
+ */
+describe("sponsorsForCard: a player card's presenting sponsor fallback", () => {
+  const CLUB = [
+    {
+      name: "4 Life Physiotherapy",
+      cardKinds: ["teamList"],
+      isPresenting: true,
+      logoUrl: "4l.png",
+    },
+    { name: "Gallery", cardKinds: ["teamList"], logoUrl: "gallery.png" },
+    { name: "Sam's Sponsor", cardKinds: [], players: [{ id: 42 }], logoUrl: "sam.png" },
+  ];
+  const PLAYER_KINDS = ["milestone", "century", "fiveFor", "debut", "player", "newSigning"];
+
+  it("a player with no sponsor of their own carries the presenting sponsor, and names it", () => {
+    for (const kind of [...PLAYER_KINDS, "bigMoment"]) {
+      const r = cardSponsors(CLUB, { kind, playerId: 7 });
+      expect(
+        r.sponsors.map((s) => s.name),
+        kind,
+      ).toEqual(["4 Life Physiotherapy"]);
+      expect(r.presentingName, kind).toBe("4 Life Physiotherapy");
+      expect(r.playerSponsors, kind).toEqual([]);
+    }
+    // No player picked: the same.
+    expect(names(CLUB, { kind: "milestone", playerId: null })).toEqual(["4 Life Physiotherapy"]);
+  });
+
+  it("a player with a sponsor of their own carries that sponsor only", () => {
+    const r = cardSponsors(CLUB, { kind: "milestone", playerId: 42 });
+    expect(r.sponsors.map((s) => s.name)).toEqual(["Sam's Sponsor"]);
+    expect(r.presentingName).toBe("Sam's Sponsor");
+  });
+
+  it("a junior player card gets no presenting fallback", () => {
+    for (const kind of [...PLAYER_KINDS, "bigMoment"])
+      expect(names(CLUB, { kind, playerId: 7, junior: true }), kind).toEqual([]);
+  });
+
+  it("keeps the strip's cap: player cards carry up to three, a premiership one", () => {
+    expect(maxSponsorLogos("milestone")).toBeUndefined();
+    expect(maxSponsorLogos("premiership")).toBe(1);
   });
 });
 
