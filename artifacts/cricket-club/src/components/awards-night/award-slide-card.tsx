@@ -8,13 +8,11 @@ import {
   type SocialSettingsBundle,
 } from "@workspace/api-client-react";
 import { PackCard } from "@/components/pack-card";
-import { buildPackData, presentingSponsorName, tenantHashtag } from "@/lib/pack-card-data";
 import { WIDESCREEN_FRAME } from "@/lib/pack-render/tokens";
-import { cardSponsors } from "@workspace/scorecard/card-sponsors";
-import { slideToCardInput, type SlideAward, type SlideNominee } from "./slide-input";
+import type { SlideAward, SlideNominee } from "./slide-input";
+import { AWARDS_NIGHT_PACK_ID, awardSlideRender } from "./slide-render";
 
-/** Awards night slides use Club Kit's awards layouts, in the club's colours. */
-export const AWARDS_NIGHT_PACK_ID = "club-kit-v1";
+export { AWARDS_NIGHT_PACK_ID };
 
 /**
  * One awards night slide drawn by the real card renderer at 16:9
@@ -58,66 +56,21 @@ export function AwardSlideCard({
   });
   const nomineeRows = givenNominees ?? nominees.data;
 
-  // The club's own sponsor rules (cardSponsors): presenting sponsor first, and
-  // never a player's or a team's own sponsor or one limited to other card
-  // types. Nothing at all when the club has sponsors switched off.
-  const sponsorsEnabled = !!bundle?.settings?.sponsorsEnabled;
-  const clubSponsors = useMemo(
+  const { input, data, sponsorsOn } = useMemo(
     () =>
-      sponsorsEnabled
-        ? cardSponsors(bundle?.activeSponsors ?? [], { kind: "awardSlide" }).sponsors
-        : [],
-    [bundle, sponsorsEnabled],
-  );
-
-  const input = useMemo(
-    () =>
-      slideToCardInput(
+      awardSlideRender({
         slide,
-        {
-          awards,
-          season,
-          titleSubline,
-          nomineesByAward: awardId > 0 ? new Map([[awardId, nomineeRows ?? []]]) : undefined,
-          sponsorLogos: clubSponsors.map((s) => s.logoUrl).filter(Boolean),
-          forAudience,
-        },
+        awards,
+        season,
         revealed,
-      ),
-    [
-      slide,
-      awards,
-      season,
-      titleSubline,
-      awardId,
-      nomineeRows,
-      revealed,
-      clubSponsors,
-      forAudience,
-    ],
+        titleSubline,
+        nominees: nomineeRows ?? [],
+        forAudience,
+        bundle,
+      }),
+    [slide, awards, season, revealed, titleSubline, nomineeRows, forAudience, bundle],
   );
 
-  const data = useMemo(() => {
-    const award = awards.find((a) => a.id === slide.awardId);
-    // An award's own presenting sponsor leads its slides; others carry the club's.
-    const own =
-      sponsorsEnabled && award?.sponsorId != null
-        ? (bundle?.activeSponsors ?? []).filter((s) => s.id === award.sponsorId)
-        : [];
-    const strip = (own.length > 0 ? own : clubSponsors)
-      .slice(0, 3)
-      .map(({ name, logoUrl }) => ({ name, logoUrl }));
-    return buildPackData({
-      brand: bundle?.brand,
-      hashtag: tenantHashtag(bundle),
-      sponsors: strip,
-      presentingSponsorName: own[0]?.name ?? presentingSponsorName(bundle, sponsorsEnabled),
-      packColourModes: bundle?.settings?.packColourModes,
-      names: bundle?.cardNames,
-    });
-  }, [bundle, awards, slide.awardId, sponsorsEnabled, clubSponsors]);
-
-  const sponsorsOn = (data.sponsors?.length ?? 0) !== 0;
   return (
     <PackCard
       input={input}

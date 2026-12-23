@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/confirm-dialog";
 import { handleAdminMutationError } from "@/lib/admin-auth";
+import { DownloadPanel } from "./download-panel";
+import type { SlideAward } from "./slide-input";
 
 const appBase = () => import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -18,10 +20,13 @@ const appBase = () => import.meta.env.BASE_URL.replace(/\/$/, "");
  */
 export function PresentPanel({
   deck,
+  awards,
   onChanged,
   dirty = false,
 }: {
   deck: AwardsNight;
+  /** The club's awards, for the downloads. */
+  awards: readonly SlideAward[];
   onChanged: (deck: AwardsNight) => void;
   /** Slide edits not saved yet: rehearsal shows the saved slides, so say so. */
   dirty?: boolean;
@@ -182,6 +187,8 @@ export function PresentPanel({
           </p>
         )}
       </div>
+
+      <DownloadPanel deck={deck} awards={awards} dirty={dirty} />
     </section>
   );
 }
