@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLUB_KIT_COVERAGE, CLUB_KIT_PACK } from "./club-kit";
+import { CLUB_KIT_COVERAGE, CLUB_KIT_INTERNAL_KINDS, CLUB_KIT_PACK } from "./club-kit";
 import { getPackManifest } from "./registry";
 import { renderPackCard, resolveCardTokens, packColourModeFor } from "../pack-render";
 import { buildPackData } from "../pack-card-data";
@@ -92,8 +92,11 @@ describe("Club Kit designs", () => {
     expect(studioRow).toContain("text-overflow:ellipsis");
   });
   it("declares its coverage literally for the server parity test", () => {
+    // Internal kinds (awards night slides) are drawn but never offered to tenants.
     expect(new Set(CLUB_KIT_COVERAGE.map((c) => c.kind))).toEqual(
-      new Set(CLUB_KIT_PACK.designs.map((d) => d.kind)),
+      new Set(
+        CLUB_KIT_PACK.designs.map((d) => d.kind).filter((k) => !CLUB_KIT_INTERNAL_KINDS.has(k)),
+      ),
     );
   });
 

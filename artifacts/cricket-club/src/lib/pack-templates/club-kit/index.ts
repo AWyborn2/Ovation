@@ -33,8 +33,15 @@ export const CLUB_KIT_COVERAGE: ReadonlyArray<{ kind: string }> = [
   { kind: "sponsor" },
   { kind: "resultsSummary" },
   { kind: "teamOfWeek" },
-  { kind: "awardSlide" },
 ];
+
+/**
+ * Kinds Club Kit draws that are NOT offered to tenants as a pack choice, and
+ * so stay out of `CLUB_KIT_COVERAGE` (which the api-server PACKS parity test
+ * reads, and which decides the card_templates rows a club gets). Awards night
+ * slides (plan 2026-12-23-001) always draw with Club Kit directly.
+ */
+export const CLUB_KIT_INTERNAL_KINDS: ReadonlySet<string> = new Set(["awardSlide"]);
 
 /**
  * Pack F — Club Kit (`club-kit-v1`), from the "Club Colours" design handoff
