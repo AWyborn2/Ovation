@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { isGamesMilestone, milestoneCareerLines, thousands } from "./milestone-career";
+import {
+  STATS_ROW_TIGHT_CHARS,
+  isGamesMilestone,
+  milestoneCareerLines,
+  milestonePremierships,
+  milestoneStatsLine,
+  milestoneStatsRow,
+  milestoneTierRepeats,
+  thousands,
+} from "./milestone-career";
 
 const games = (over: Record<string, unknown> = {}) =>
   milestoneCareerLines({
@@ -118,5 +127,123 @@ describe("thousands", () => {
     expect(thousands(999)).toBe("999");
     expect(thousands(1000)).toBe("1,000");
     expect(thousands(1234567)).toBe("1,234,567");
+  });
+});
+
+describe("the stats row (Dec 2026)", () => {
+  const ash = {
+    milestoneLabel: "Career Games",
+    careerRuns: 2454,
+    careerWickets: 4,
+    careerCatches: 140,
+    careerStumpings: 14,
+    careerHighScore: "107*",
+    careerBestBowling: "3/49",
+  };
+  const row = (over: Record<string, unknown> = {}) =>
+    milestoneStatsRow({ ...ash, ...over }).map((c) => `${c.label} ${c.value}`);
+
+  it("Ash's row: every column, in order, catches and stumpings apart", () => {
+    expect(row()).toEqual(["RUNS 2,454", "WKTS 4", "CTS 140", "ST 14", "HS 107*", "BB 3/49"]);
+    expect(milestoneStatsLine(milestoneStatsRow(ash))).toBe(
+      "RUNS 2,454 · WKTS 4 · CTS 140 · ST 14 · HS 107* · BB 3/49",
+    );
+  });
+
+  it("drops a column with no value (blank, 0, 0*, no wicket)", () => {
+    expect(
+      row({
+        careerWickets: 0,
+        careerCatches: null,
+        careerHighScore: "0*",
+        careerBestBowling: "0/12",
+      }),
+    ).toEqual(["RUNS 2,454", "ST 14"]);
+    expect(row({ careerRuns: "", careerWickets: "" })).toEqual([
+      "CTS 140",
+      "ST 14",
+      "HS 107*",
+      "BB 3/49",
+    ]);
+  });
+
+  it("ST only when the player has a stumping", () => {
+    expect(row({ careerStumpings: 0 })).not.toContainEqual(expect.stringMatching(/^ST /));
+    expect(row({ careerStumpings: null })).not.toContainEqual(expect.stringMatching(/^ST /));
+    expect(row({ careerStumpings: 1 })).toContain("ST 1");
+  });
+
+  it("HS and BB drop first when the row is crowded: BB, then HS", () => {
+    const keeper = {
+      careerRuns: 12345,
+      careerWickets: 1234,
+      careerCatches: 456,
+      careerStumpings: 78,
+      careerHighScore: "287*",
+      careerBestBowling: "10/100",
+    };
+    // 26 characters: BB goes, and the 20 left fit.
+    expect(row(keeper)).toEqual(["RUNS 12,345", "WKTS 1,234", "CTS 456", "ST 78", "HS 287*"]);
+    // Still crowded without BB: HS goes too; the totals always stay.
+    expect(row({ ...keeper, careerCatches: 4567, careerStumpings: 789 })).toEqual([
+      "RUNS 12,345",
+      "WKTS 1,234",
+      "CTS 4,567",
+      "ST 789",
+    ]);
+    // Ash's row is 19 characters: nothing drops.
+    expect(milestoneStatsRow(ash).reduce((n, c) => n + c.value.length, 0)).toBeLessThanOrEqual(
+      STATS_ROW_TIGHT_CHARS,
+    );
+  });
+
+  it("no row on a runs or wickets milestone, or on a junior card", () => {
+    expect(row({ milestoneLabel: "Career Runs" })).toEqual([]);
+    expect(row({ milestoneLabel: "Wickets" })).toEqual([]);
+    expect(row({ junior: true })).toEqual([]);
+  });
+});
+
+describe("the tier label that only repeats the milestone", () => {
+  it("every senior games milestone", () => {
+    expect(milestoneTierRepeats({ milestoneLabel: "Career Games", tierLabel: "200 Games" })).toBe(
+      true,
+    );
+    expect(milestoneTierRepeats({ milestoneLabel: "Games", tierLabel: "Club Milestone" })).toBe(
+      true,
+    );
+  });
+  it("a runs or wickets tier naming the milestone's own number", () => {
+    const runs = { milestoneLabel: "Career Runs", threshold: 5000, currentValue: 5012 };
+    expect(milestoneTierRepeats({ ...runs, tierLabel: "5000 Runs" })).toBe(true);
+    expect(milestoneTierRepeats({ ...runs, tierLabel: "5,000 Runs" })).toBe(true);
+    expect(
+      milestoneTierRepeats({ milestoneLabel: "Runs", tierLabel: "10K Runs", threshold: 10000 }),
+    ).toBe(true);
+    expect(milestoneTierRepeats({ ...runs, tierLabel: "Ten Thousand Club" })).toBe(false);
+    expect(milestoneTierRepeats({ ...runs, tierLabel: "2500 Runs" })).toBe(false);
+  });
+  it("never on a junior card", () => {
+    expect(
+      milestoneTierRepeats({ junior: true, milestoneLabel: "Games", tierLabel: "50 Games" }),
+    ).toBe(false);
+  });
+});
+
+describe("the premierships line", () => {
+  const prems = (over: Record<string, unknown>) =>
+    milestonePremierships({ milestoneLabel: "Career Games", ...over });
+  it("shows a count above 0, with its list", () => {
+    expect(prems({ careerPremierships: 3, careerPremiershipList: " A Grade 2019/20 " })).toEqual({
+      count: "3",
+      list: "A Grade 2019/20",
+    });
+  });
+  it("hides at 0, with none, off a games milestone and on a junior card", () => {
+    const none = { count: "", list: "" };
+    expect(prems({ careerPremierships: 0 })).toEqual(none);
+    expect(prems({ careerPremierships: null })).toEqual(none);
+    expect(prems({ careerPremierships: 2, milestoneLabel: "Career Runs" })).toEqual(none);
+    expect(prems({ careerPremierships: 2, junior: true })).toEqual(none);
   });
 });

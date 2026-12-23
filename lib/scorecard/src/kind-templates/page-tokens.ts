@@ -302,6 +302,20 @@ const MILESTONE_CAREER_FIELD_TOKENS: PageToken[] = [
   { key: "careerStumpings", label: "Career stumpings" },
   { key: "careerHighScore", label: "Career high score" },
   { key: "careerBestBowling", label: "Career best bowling" },
+  // The stats row (games milestones, Dec 2026): one value per column, empty
+  // when that column drops, so its column closes up (`milestoneStatsRow`).
+  { key: "careerStatsRow", label: "Stats row as one line (games milestones)" },
+  { key: "statRuns", label: "Stats row: runs" },
+  { key: "statWickets", label: "Stats row: wickets" },
+  { key: "statCatches", label: "Stats row: catches" },
+  { key: "statStumpings", label: "Stats row: stumpings (keepers only)" },
+  { key: "statHighScore", label: "Stats row: high score" },
+  { key: "statBestBowling", label: "Stats row: best bowling" },
+  { key: "careerPremierships", label: "Premierships (games milestones)" },
+  { key: "careerPremiershipList", label: "Premierships list (games milestones)" },
+  { key: "careerStatsBlock", label: "The stats row or premierships line shows (condition)" },
+  { key: "gamesMilestone", label: "A senior games milestone (condition)" },
+  { key: "tierRepeats", label: "The tier label repeats the milestone (condition)" },
 ];
 
 const SINGLE_PAGE_EXTRA_FIELDS: Record<string, PageToken[]> = {

@@ -1,6 +1,6 @@
 {
   "name": "Bold Type milestone",
-  "version": 9,
+  "version": 10,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -668,7 +668,10 @@
                 "h": 1.67
               }
             },
-            "sig": "text:14mi4um0i9b2j9"
+            "sig": "text:14mi4um0i9b2j9",
+            "showWhen": {
+              "noField": "tierRepeats"
+            }
           },
           {
             "kind": "text",
@@ -1273,77 +1276,696 @@
                 "h": 1.98
               }
             },
-            "sig": "text:0uxsdw31au0ylu"
+            "sig": "text:0uxsdw31au0ylu",
+            "showWhen": {
+              "noField": "careerStatsBlock"
+            }
           },
           {
-            "kind": "text",
-            "content": "{{careerLine}}",
-            "style": {
-              "color": "var(--accent-ink)",
-              "fontFamily": "'IBM Plex Sans',sans-serif",
-              "fontSize": 1.9,
-              "fontWeight": 500,
-              "align": "left",
-              "lineHeight": 1.25,
-              "opacity": 0.86
-            },
-            "fit": {
-              "minScale": 0.6,
-              "maxLines": 1
-            },
-            "id": "card-career-line",
-            "name": "Career stats",
+            "id": "card-stats-row",
+            "kind": "group",
+            "name": "Stats row (games milestones)",
             "sizes": ["portrait", "story"],
-            "showWhen": {
-              "field": "careerLine"
+            "stack": {
+              "direction": "row",
+              "align": "start",
+              "justify": "space-evenly"
             },
             "geometry": {
               "portrait": {
                 "x": 6,
-                "y": 87.75,
-                "w": 51.13,
-                "h": 1.9
+                "y": 84.1,
+                "w": 48,
+                "h": 3.95
               },
               "story": {
                 "x": 6,
-                "y": 62.1,
-                "w": 51.13,
-                "h": 1.34
+                "y": 59.7,
+                "w": 48,
+                "h": 2.78
               }
             },
-            "sig": "text:0p7hvc91u8ajfo"
+            "children": [
+              {
+                "id": "card-stat-runs",
+                "kind": "group",
+                "name": "Stat: RUNS",
+                "showWhen": {
+                  "field": "statRuns"
+                },
+                "geometry": {
+                  "portrait": {
+                    "x": 6,
+                    "y": 84.1,
+                    "w": 8,
+                    "h": 3.95
+                  },
+                  "story": {
+                    "x": 6,
+                    "y": 59.7,
+                    "w": 8,
+                    "h": 2.78
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "content": "RUNS",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'IBM Plex Mono',monospace",
+                      "fontSize": 1.45,
+                      "fontWeight": 700,
+                      "letterSpacing": 0.14,
+                      "uppercase": true,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.6,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-runs-label",
+                    "name": "RUNS label",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 84.1,
+                        "w": 8,
+                        "h": 1.35
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 59.7,
+                        "w": 8,
+                        "h": 0.95
+                      }
+                    },
+                    "sig": "text:15qc0gl0djcmac"
+                  },
+                  {
+                    "kind": "text",
+                    "content": "{{statRuns}}",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'Barlow Condensed',sans-serif",
+                      "fontSize": 2.6,
+                      "fontWeight": 800,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.5,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-runs-value",
+                    "name": "RUNS value",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 85.6,
+                        "w": 8,
+                        "h": 2.45
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 60.75,
+                        "w": 8,
+                        "h": 1.72
+                      }
+                    },
+                    "sig": "text:1evik1x17et3ea"
+                  }
+                ],
+                "sig": "group:01pn9t10lri1rs"
+              },
+              {
+                "id": "card-stat-wickets",
+                "kind": "group",
+                "name": "Stat: WKTS",
+                "showWhen": {
+                  "field": "statWickets"
+                },
+                "geometry": {
+                  "portrait": {
+                    "x": 6,
+                    "y": 84.1,
+                    "w": 8,
+                    "h": 3.95
+                  },
+                  "story": {
+                    "x": 6,
+                    "y": 59.7,
+                    "w": 8,
+                    "h": 2.78
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "content": "WKTS",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'IBM Plex Mono',monospace",
+                      "fontSize": 1.45,
+                      "fontWeight": 700,
+                      "letterSpacing": 0.14,
+                      "uppercase": true,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.6,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-wickets-label",
+                    "name": "WKTS label",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 84.1,
+                        "w": 8,
+                        "h": 1.35
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 59.7,
+                        "w": 8,
+                        "h": 0.95
+                      }
+                    },
+                    "sig": "text:0p8tlfg0zhvte1"
+                  },
+                  {
+                    "kind": "text",
+                    "content": "{{statWickets}}",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'Barlow Condensed',sans-serif",
+                      "fontSize": 2.6,
+                      "fontWeight": 800,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.5,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-wickets-value",
+                    "name": "WKTS value",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 85.6,
+                        "w": 8,
+                        "h": 2.45
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 60.75,
+                        "w": 8,
+                        "h": 1.72
+                      }
+                    },
+                    "sig": "text:0y5lqrh0a76w4c"
+                  }
+                ],
+                "sig": "group:1plpoyq00jwdm5"
+              },
+              {
+                "id": "card-stat-catches",
+                "kind": "group",
+                "name": "Stat: CTS",
+                "showWhen": {
+                  "field": "statCatches"
+                },
+                "geometry": {
+                  "portrait": {
+                    "x": 6,
+                    "y": 84.1,
+                    "w": 8,
+                    "h": 3.95
+                  },
+                  "story": {
+                    "x": 6,
+                    "y": 59.7,
+                    "w": 8,
+                    "h": 2.78
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "content": "CTS",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'IBM Plex Mono',monospace",
+                      "fontSize": 1.45,
+                      "fontWeight": 700,
+                      "letterSpacing": 0.14,
+                      "uppercase": true,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.6,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-catches-label",
+                    "name": "CTS label",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 84.1,
+                        "w": 8,
+                        "h": 1.35
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 59.7,
+                        "w": 8,
+                        "h": 0.95
+                      }
+                    },
+                    "sig": "text:0dm2vu50rxnu4u"
+                  },
+                  {
+                    "kind": "text",
+                    "content": "{{statCatches}}",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'Barlow Condensed',sans-serif",
+                      "fontSize": 2.6,
+                      "fontWeight": 800,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.5,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-catches-value",
+                    "name": "CTS value",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 85.6,
+                        "w": 8,
+                        "h": 2.45
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 60.75,
+                        "w": 8,
+                        "h": 1.72
+                      }
+                    },
+                    "sig": "text:0din0qo0gyzftp"
+                  }
+                ],
+                "sig": "group:0caetk60p0079b"
+              },
+              {
+                "id": "card-stat-stumpings",
+                "kind": "group",
+                "name": "Stat: ST",
+                "showWhen": {
+                  "field": "statStumpings"
+                },
+                "geometry": {
+                  "portrait": {
+                    "x": 6,
+                    "y": 84.1,
+                    "w": 8,
+                    "h": 3.95
+                  },
+                  "story": {
+                    "x": 6,
+                    "y": 59.7,
+                    "w": 8,
+                    "h": 2.78
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "content": "ST",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'IBM Plex Mono',monospace",
+                      "fontSize": 1.45,
+                      "fontWeight": 700,
+                      "letterSpacing": 0.14,
+                      "uppercase": true,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.6,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-stumpings-label",
+                    "name": "ST label",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 84.1,
+                        "w": 8,
+                        "h": 1.35
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 59.7,
+                        "w": 8,
+                        "h": 0.95
+                      }
+                    },
+                    "sig": "text:1x1qbe802wysnx"
+                  },
+                  {
+                    "kind": "text",
+                    "content": "{{statStumpings}}",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'Barlow Condensed',sans-serif",
+                      "fontSize": 2.6,
+                      "fontWeight": 800,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.5,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-stumpings-value",
+                    "name": "ST value",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 85.6,
+                        "w": 8,
+                        "h": 2.45
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 60.75,
+                        "w": 8,
+                        "h": 1.72
+                      }
+                    },
+                    "sig": "text:1oe8a5r1oielsy"
+                  }
+                ],
+                "sig": "group:1oxn5ro0i0ti3f"
+              },
+              {
+                "id": "card-stat-highScore",
+                "kind": "group",
+                "name": "Stat: HS",
+                "showWhen": {
+                  "field": "statHighScore"
+                },
+                "geometry": {
+                  "portrait": {
+                    "x": 6,
+                    "y": 84.1,
+                    "w": 8,
+                    "h": 3.95
+                  },
+                  "story": {
+                    "x": 6,
+                    "y": 59.7,
+                    "w": 8,
+                    "h": 2.78
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "content": "HS",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'IBM Plex Mono',monospace",
+                      "fontSize": 1.45,
+                      "fontWeight": 700,
+                      "letterSpacing": 0.14,
+                      "uppercase": true,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.6,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-highScore-label",
+                    "name": "HS label",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 84.1,
+                        "w": 8,
+                        "h": 1.35
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 59.7,
+                        "w": 8,
+                        "h": 0.95
+                      }
+                    },
+                    "sig": "text:16lc2ne19k15dr"
+                  },
+                  {
+                    "kind": "text",
+                    "content": "{{statHighScore}}",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'Barlow Condensed',sans-serif",
+                      "fontSize": 2.6,
+                      "fontWeight": 800,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.5,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-highScore-value",
+                    "name": "HS value",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 85.6,
+                        "w": 8,
+                        "h": 2.45
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 60.75,
+                        "w": 8,
+                        "h": 1.72
+                      }
+                    },
+                    "sig": "text:0iz6xdv1d4birq"
+                  }
+                ],
+                "sig": "group:1jef14i00f18o9"
+              },
+              {
+                "id": "card-stat-bestBowling",
+                "kind": "group",
+                "name": "Stat: BB",
+                "showWhen": {
+                  "field": "statBestBowling"
+                },
+                "geometry": {
+                  "portrait": {
+                    "x": 6,
+                    "y": 84.1,
+                    "w": 8,
+                    "h": 3.95
+                  },
+                  "story": {
+                    "x": 6,
+                    "y": 59.7,
+                    "w": 8,
+                    "h": 2.78
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "content": "BB",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'IBM Plex Mono',monospace",
+                      "fontSize": 1.45,
+                      "fontWeight": 700,
+                      "letterSpacing": 0.14,
+                      "uppercase": true,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.6,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-bestBowling-label",
+                    "name": "BB label",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 84.1,
+                        "w": 8,
+                        "h": 1.35
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 59.7,
+                        "w": 8,
+                        "h": 0.95
+                      }
+                    },
+                    "sig": "text:068q3rz05nwvny"
+                  },
+                  {
+                    "kind": "text",
+                    "content": "{{statBestBowling}}",
+                    "style": {
+                      "color": "var(--accent-ink)",
+                      "fontFamily": "'Barlow Condensed',sans-serif",
+                      "fontSize": 2.6,
+                      "fontWeight": 800,
+                      "align": "center",
+                      "lineHeight": 1
+                    },
+                    "fit": {
+                      "minScale": 0.5,
+                      "maxLines": 1
+                    },
+                    "id": "card-stat-bestBowling-value",
+                    "name": "BB value",
+                    "geometry": {
+                      "portrait": {
+                        "x": 6,
+                        "y": 85.6,
+                        "w": 8,
+                        "h": 2.45
+                      },
+                      "story": {
+                        "x": 6,
+                        "y": 60.75,
+                        "w": 8,
+                        "h": 1.72
+                      }
+                    },
+                    "sig": "text:1act0cj09nrjra"
+                  }
+                ],
+                "sig": "group:1p70o1j1o2ee18"
+              }
+            ],
+            "sig": "group:1e7zh4v0lqmbuy"
           },
           {
-            "kind": "text",
-            "content": "{{careerBestLine}}",
-            "style": {
-              "color": "var(--accent-ink)",
-              "fontFamily": "'IBM Plex Sans',sans-serif",
-              "fontSize": 1.9,
-              "fontWeight": 500,
-              "align": "left",
-              "lineHeight": 1.25,
-              "opacity": 0.731
-            },
-            "fit": {
-              "minScale": 0.6,
-              "maxLines": 1
-            },
-            "id": "card-career-best",
-            "name": "Career bests",
-            "sizes": ["story"],
+            "id": "card-premierships",
+            "kind": "group",
+            "name": "Premierships (games milestones)",
+            "sizes": ["portrait", "story"],
             "showWhen": {
-              "field": "careerBestLine"
+              "field": "careerPremierships"
+            },
+            "stack": {
+              "direction": "row",
+              "gap": 0.8,
+              "align": "center",
+              "justify": "start"
             },
             "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 88.4,
+                "w": 22.3,
+                "h": 1.5
+              },
               "story": {
                 "x": 6,
-                "y": 63.65,
-                "w": 51.13,
-                "h": 1.34
+                "y": 62.72,
+                "w": 22.3,
+                "h": 1.05
               }
             },
-            "sig": "text:1p5ym6m11lkl8d"
+            "children": [
+              {
+                "kind": "text",
+                "content": "PREMIERSHIPS",
+                "style": {
+                  "color": "var(--accent-ink)",
+                  "fontFamily": "'IBM Plex Mono',monospace",
+                  "fontSize": 1.5,
+                  "fontWeight": 700,
+                  "letterSpacing": 0.14,
+                  "uppercase": true,
+                  "align": "left",
+                  "lineHeight": 1
+                },
+                "fit": {
+                  "minScale": 0.6,
+                  "maxLines": 1
+                },
+                "id": "card-premierships-label",
+                "name": "Premierships label",
+                "geometry": {
+                  "portrait": {
+                    "x": 6,
+                    "y": 88.4,
+                    "w": 13.5,
+                    "h": 1.5
+                  },
+                  "story": {
+                    "x": 6,
+                    "y": 62.72,
+                    "w": 13.5,
+                    "h": 1.05
+                  }
+                },
+                "sig": "text:0ezh1ci15if8xl"
+              },
+              {
+                "kind": "text",
+                "content": "{{careerPremierships}}",
+                "style": {
+                  "color": "var(--accent-ink)",
+                  "fontFamily": "'Barlow Condensed',sans-serif",
+                  "fontSize": 1.9,
+                  "fontWeight": 800,
+                  "align": "left",
+                  "lineHeight": 1
+                },
+                "fit": {
+                  "minScale": 0.6,
+                  "maxLines": 1
+                },
+                "id": "card-premierships-value",
+                "name": "Premierships",
+                "geometry": {
+                  "portrait": {
+                    "x": 20.3,
+                    "y": 88.4,
+                    "w": 8,
+                    "h": 1.5
+                  },
+                  "story": {
+                    "x": 20.3,
+                    "y": 62.72,
+                    "w": 8,
+                    "h": 1.05
+                  }
+                },
+                "sig": "text:04p4yf112dsxsu"
+              }
+            ],
+            "sig": "group:15mp7gh1wi73sk"
           },
           {
             "kind": "text",

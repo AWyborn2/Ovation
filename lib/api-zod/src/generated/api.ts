@@ -902,8 +902,13 @@ export const GetMilestonesBoardResponse = zod.object({
   "catches": zod.number(),
   "stumpings": zod.number(),
   "highScore": zod.string().nullable().describe('e.g. \"142\*\" (asterisk = not out); null with no innings of a run or more.'),
-  "bestBowling": zod.string().nullable().describe('e.g. \"6\/23\"; null with no wicket.')
-}).describe('A player\'s senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings).'),zod.null()]).optional().describe('Games career crossings on a central-data club only: the player\'s senior club career up to and including the milestone match, for the games milestone card\'s career stats line. Absent otherwise.')
+  "bestBowling": zod.string().nullable().describe('e.g. \"6\/23\"; null with no wicket.'),
+  "premierships": zod.number().describe('The player\'s premierships on the club\'s own premiership team lists, linked by central GUID or by the club\'s player id, each premiership once: the count the player profile shows (`premiershipsWon`).'),
+  "premiershipList": zod.array(zod.object({
+  "grade": zod.string().describe('e.g. \"A Grade\".'),
+  "season": zod.string().describe('e.g. \"2019\/20\" (a final in January to June closes the season before).')
+})).describe('The same premierships, newest first.')
+}).describe('A player\'s senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings). Also the player\'s premierships, as their player profile counts them, for the card\'s premierships line.'),zod.null()]).optional().describe('Games career crossings on a central-data club only: the player\'s senior club career up to and including the milestone match, for the games milestone card\'s career stats line. Absent otherwise.')
 }))
 })
 

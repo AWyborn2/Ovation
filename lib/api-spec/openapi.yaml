@@ -24719,8 +24719,10 @@ components:
       description: >-
         A player's senior club career up to and including one match (fill-ins
         and private players never have one). With any stumpings the card counts
-        dismissals (catches + stumpings).
-      required: [runs, wickets, catches, stumpings, highScore, bestBowling]
+        dismissals (catches + stumpings). Also the player's premierships, as
+        their player profile counts them, for the card's premierships line.
+      required:
+        [runs, wickets, catches, stumpings, highScore, bestBowling, premierships, premiershipList]
       properties:
         runs:
           type: integer
@@ -24736,6 +24738,28 @@ components:
         bestBowling:
           type: ["string", "null"]
           description: e.g. "6/23"; null with no wicket.
+        premierships:
+          type: integer
+          description: >-
+            The player's premierships on the club's own premiership team lists,
+            linked by central GUID or by the club's player id, each premiership
+            once: the count the player profile shows (`premiershipsWon`).
+        premiershipList:
+          type: array
+          description: The same premierships, newest first.
+          items:
+            $ref: "#/components/schemas/MilestonePremiership"
+
+    MilestonePremiership:
+      type: object
+      required: [grade, season]
+      properties:
+        grade:
+          type: string
+          description: e.g. "A Grade".
+        season:
+          type: string
+          description: e.g. "2019/20" (a final in January to June closes the season before).
 
     MilestonesBoard:
       type: object
