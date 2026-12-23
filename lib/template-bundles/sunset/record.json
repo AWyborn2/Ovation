@@ -1,6 +1,6 @@
 {
   "name": "Sunset record",
-  "version": 3,
+  "version": 4,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1449,6 +1449,47 @@
               }
             },
             "sig": "text:0ezz71c1uhyysl"
+          },
+          {
+            "kind": "text",
+            "content": "RECORDS BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#FFF4EAC7",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "fit": {
+              "minScale": 0.8,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 46.58,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 46.58,
+                "h": 1.09
+              }
+            },
+            "sig": "text:0h9482b02oc25k"
           },
           {
             "kind": "text",

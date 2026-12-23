@@ -162,8 +162,15 @@ export function matchContextPatch(
 // Fixture-derived (matchDay / teamList / countdown)
 // --------------------------------------------------------------------------
 
+/**
+ * A Match Day card from a fixture: the fixture's grade, round, opposition,
+ * venue and start. The note is the admin's to write: it starts blank, so the
+ * sample's note never reaches the card (a design with a note box draws it
+ * only once one is written; kind × look matrix, Dec 2026).
+ */
 export function fixtureToMatchDayState(fixture: Fixture): CardFormState {
   return {
+    grade: fixture.grade,
     roundLabel: roundLabelOf(fixture),
     oppositionName: fixture.opponentName,
     oppositionLogoUrl: fixture.opponentLogoUrl ?? null,
@@ -171,6 +178,8 @@ export function fixtureToMatchDayState(fixture: Fixture): CardFormState {
     venue: fixture.venue ?? "",
     date: formatFixtureDate(fixture.startAt),
     startTime: formatFixtureTime(fixture.startAt),
+    noteTitle: "",
+    noteBody: "",
   };
 }
 
@@ -405,14 +414,29 @@ export function fixtureRoundTeamsToState(
 // Stats-derived (ladder / clubLeaderboard / weekendWrap)
 // --------------------------------------------------------------------------
 
+/** "AFTER ROUND 9" for the latest completed round, or "" when none is known. */
+export function ladderAsOfLabel(round: number | null | undefined): string {
+  return typeof round === "number" && Number.isInteger(round) && round > 0
+    ? `AFTER ROUND ${round}`
+    : "";
+}
+
+/**
+ * A Ladder card from the grade's standings. `round` is the grade's latest
+ * completed round that season (`GET /social-prefill/ladder-round`): the card
+ * says "AFTER ROUND n", and with no round known the line is left blank, so
+ * the design drops it rather than print the sample's round.
+ */
 export function ladderRowsToState(
   grade: string,
   rows: LadderCardRow[],
-): { competitionName: string; gradeLabel: string; rows: LadderRow[] } {
+  round?: number | null,
+): { competitionName: string; gradeLabel: string; asOfLabel: string; rows: LadderRow[] } {
   const gradeLabel = grade.toUpperCase();
   return {
     competitionName: gradeLabel,
     gradeLabel,
+    asOfLabel: ladderAsOfLabel(round),
     rows: rows.map((r) => ({
       pos: r.pos,
       team: r.team,

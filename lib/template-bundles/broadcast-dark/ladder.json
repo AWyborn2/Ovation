@@ -1,6 +1,6 @@
 {
   "name": "Broadcast Dark ladder",
-  "version": 4,
+  "version": 5,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -498,7 +498,10 @@
               }
             },
             "sig": "text:0fuhvsv1ool8ni",
-            "link": "card-l13"
+            "link": "card-l13",
+            "showWhen": {
+              "field": "asOfLabel"
+            }
           },
           {
             "kind": "text",
@@ -537,7 +540,10 @@
               }
             },
             "sig": "text:0w3ms2l1m8660e",
-            "link": "card-l13"
+            "link": "card-l13",
+            "showWhen": {
+              "field": "asOfLabel"
+            }
           },
           {
             "kind": "text",
@@ -1971,6 +1977,47 @@
             },
             "sig": "text:1tubrzi07u0nz7",
             "link": "card-l48"
+          },
+          {
+            "kind": "text",
+            "content": "LADDER VIA {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#F2F5F8A3",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "fit": {
+              "minScale": 0.8,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 46.58,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 46.58,
+                "h": 1.09
+              }
+            },
+            "sig": "text:020afdv0ynrxuc"
           },
           {
             "kind": "text",

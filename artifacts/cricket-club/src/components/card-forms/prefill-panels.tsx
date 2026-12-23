@@ -19,7 +19,9 @@ import {
   getGetSocialTeamListPrefillQueryKey,
   getGetFixtureTeamListQueryKey,
   useGetSocialLadderPrefill,
+  useGetSocialLadderRound,
   getGetSocialLadderPrefillQueryKey,
+  getGetSocialLadderRoundQueryKey,
   useGetSocialClubSeasonTotals,
   getGetSocialClubSeasonTotalsQueryKey,
   useGetSocialWeekendWrapPrefill,
@@ -389,7 +391,9 @@ function FixturePrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply
       hint={
         kind === "teamList"
           ? "Pulls the fixture heading and the saved team list, as your team list queue would (fill-in players excluded)."
-          : "Fills the fixture details; hype / note lines stay for you to write."
+          : kind === "matchDay"
+            ? "Fills the fixture's grade, round and details; the note starts blank for you to write."
+            : "Fills the fixture details; the hype lines stay for you to write."
       }
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -559,14 +563,21 @@ function LadderPrefillPanel({ onApply }: { onApply: Apply }) {
   const q = useGetSocialLadderPrefill(params, {
     query: { enabled: false, queryKey: getGetSocialLadderPrefillQueryKey(params) },
   });
+  // The grade's latest completed round, for "AFTER ROUND n" (none known: the line drops).
+  const roundQ = useGetSocialLadderRound(params, {
+    query: { enabled: false, queryKey: getGetSocialLadderRoundQueryKey(params) },
+  });
 
   const apply = async () => {
-    const res = await q.refetch();
-    if (res.data) onApply(ladderRowsToState(grade, res.data));
+    const [res, round] = await Promise.all([q.refetch(), roundQ.refetch()]);
+    if (res.data) onApply(ladderRowsToState(grade, res.data, round.data?.round ?? null));
   };
 
   return (
-    <PrefillCard title="Prefill from the ladder" hint="Loads the current standings for the grade.">
+    <PrefillCard
+      title="Prefill from the ladder"
+      hint="Loads the current standings for the grade, and the latest round played."
+    >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <SelectField label="Grade" value={grade} onChange={setGrade}>
           {grades.map((g) => (
@@ -577,7 +588,11 @@ function LadderPrefillPanel({ onApply }: { onApply: Apply }) {
         </SelectField>
         <YearField value={seasonYear} onChange={setSeasonYear} />
       </div>
-      <ApplyButton onClick={apply} disabled={q.isFetching} loading={q.isFetching} />
+      <ApplyButton
+        onClick={apply}
+        disabled={q.isFetching || roundQ.isFetching}
+        loading={q.isFetching || roundQ.isFetching}
+      />
     </PrefillCard>
   );
 }

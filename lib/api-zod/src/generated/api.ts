@@ -19823,6 +19823,20 @@ export const GetSocialLadderPrefillResponse = zod.array(GetSocialLadderPrefillRe
 
 
 /**
+ * The highest numbered regular-season round in which the tenant's club has a finished (or abandoned) match in the grade that season, from the central matches (`centralClubMatches`). Finals are not numbered rounds. `round` is null when none is known; the card then leaves the line out.
+ * @summary Ladder card (A7) prefill: the grade's latest completed round that season, for the card's "AFTER ROUND n" line. Admin + socialStudio entitlement.
+ */
+export const GetSocialLadderRoundQueryParams = zod.object({
+  "grade": zod.coerce.string().describe('App grade (e.g. \"A Grade\").'),
+  "season": zod.coerce.number().describe('Season start year (e.g. 2026 for 2026\/27).')
+})
+
+export const GetSocialLadderRoundResponse = zod.object({
+  "round": zod.number().nullable()
+}).describe('The grade\'s latest completed round that season (Ladder card, \"AFTER ROUND n\"); null when none is known.')
+
+
+/**
  * Season-scoped, per-grade leaders from central. Seniors-only (junior grades never reach central data). Private players excluded; no fill-in sentinel exists in central data.
  * @summary Club Runs/Wickets leaderboard card (A19/A20) prefill — per senior grade, the season's top run scorer and top wicket taker for the tenant's club. Admin + socialStudio entitlement.
  */

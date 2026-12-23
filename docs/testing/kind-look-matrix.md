@@ -1,7 +1,8 @@
 # Card kind × look matrix (Portrait and Story)
 
-Audit of 23/12/2026, on `main` after #717 to #720. Enforced by
-`artifacts/cricket-club/src/lib/pack-render/kind-look-matrix.test.ts` (1,407 cases), with the
+Audit of 23/12/2026, on `main` after #717 to #720, and its follow-up (`cards/audit-followups`,
+which fixed the first four items the audit left: see "Fixed in the follow-up"). Enforced by
+`artifacts/cricket-club/src/lib/pack-render/kind-look-matrix.test.ts` (2,373 cases), with the
 resolver rules in `lib/scorecard/src/card-sponsors.test.ts`. The test reads the looks and kinds
 from the bundle index (`lib/template-bundles/index.ts`), so a new look or kind is checked as
 soon as it ships. Anything listed here as a gap has a line in the test that fails once the gap
@@ -28,20 +29,35 @@ The kind's Create prefill (`card-forms/prefill.ts`, applied as the panel applies
 size must come from the prefill or the club, never from the template's sample or the kind's
 sample card.
 
-| Kind                                                                                               | Prefill source                                               | Result                                                                                                                                                                         |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| milestone, premiership, clubLeaderboard, weekendWrap, roundFixtures, teamListRound, resultsSummary | milestone feed, premierships, stats, fixtures, round results | Pass in every look                                                                                                                                                             |
-| bigMoment                                                                                          | recent century / five-for                                    | **Fixed here.** The moment has no boundary count, live score or chase, and the pack samples ("12 FOURS · 4 SIXES", a made-up chase) printed. Now blank.                        |
-| countdown                                                                                          | fixture                                                      | Pass. The two hype lines keep the kind's editorial default ("THE WAIT IS ALMOST OVER") for the admin to reword.                                                                |
-| teamOfWeek                                                                                         | round results                                                | Pass. The title keeps its editorial default ("SENIOR TEAM OF THE WEEK").                                                                                                       |
-| matchDay                                                                                           | fixture                                                      | **Gap, not fixed here**: the fixture's grade isn't set, so the sample card's grade prints; the sample's note ("BAR & KITCHEN OPEN") stays in the form (classic looks draw it). |
-| ladder                                                                                             | ladder                                                       | **Gap, not fixed here**: the sample's "AFTER ROUND 8" stays (the ladder prefill has no round).                                                                                 |
-| player, debut                                                                                      | match context only                                           | Player linking is handled in `create/link-player-match-prefill`. Not driven here.                                                                                              |
-| record, gradeLeader                                                                                | match context (grade) only                                   | By design: the record or leader is typed, so nothing false is asserted.                                                                                                        |
-| matchSummary, teamList, century, fiveFor                                                           | server-built card                                            | The panel clears the sample before applying the server's card. Not driven client-side.                                                                                         |
-| newSigning, tradingCard, juniorHighlights, announcement, sponsor                                   | none (form only)                                             | No data source.                                                                                                                                                                |
+| Kind                                                                                               | Prefill source                                               | Result                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| milestone, premiership, clubLeaderboard, weekendWrap, roundFixtures, teamListRound, resultsSummary | milestone feed, premierships, stats, fixtures, round results | Pass in every look                                                                                                                                                                                                                                                                          |
+| bigMoment                                                                                          | recent century / five-for                                    | **Fixed here.** The moment has no boundary count, live score or chase, and the pack samples ("12 FOURS · 4 SIXES", a made-up chase) printed. Now blank.                                                                                                                                     |
+| countdown                                                                                          | fixture                                                      | Pass. The two hype lines keep the kind's editorial default ("THE WAIT IS ALMOST OVER") for the admin to reword.                                                                                                                                                                             |
+| teamOfWeek                                                                                         | round results                                                | Pass. The title keeps its editorial default ("SENIOR TEAM OF THE WEEK").                                                                                                                                                                                                                    |
+| matchDay                                                                                           | fixture                                                      | **Fixed in the follow-up.** The fixture's grade is set (the form has a Grade field) and the note starts blank, so no look prints the sample's grade or note. A Create Match Day card draws the fixture page only; the title, day and sponsors pages are a carousel's, built from the round. |
+| ladder                                                                                             | ladder, and the grade's latest completed round               | **Fixed in the follow-up.** "AFTER ROUND n" is the grade's latest completed round that season (`GET /social-prefill/ladder-round`). With no round known the line is blank and hidden.                                                                                                       |
+| player, debut                                                                                      | match context only                                           | Player linking is handled in `create/link-player-match-prefill`. Not driven here.                                                                                                                                                                                                           |
+| record, gradeLeader                                                                                | match context (grade) only                                   | By design: the record or leader is typed, so nothing false is asserted.                                                                                                                                                                                                                     |
+| matchSummary, teamList, century, fiveFor                                                           | server-built card                                            | The panel clears the sample before applying the server's card. Not driven client-side.                                                                                                                                                                                                      |
+| newSigning, tradingCard, juniorHighlights, announcement, sponsor                                   | none (form only)                                             | No data source.                                                                                                                                                                                                                                                                             |
 
-Counts: 179 cells driven, 141 pass outright, 38 carry the recorded matchDay and ladder gaps.
+Counts: 178 cells driven, all pass. Also checked: every Match Day cell (40) prints the fixture's
+grade where the design has a grade line and no sample note; every Ladder cell (36) prints "AFTER
+ROUND 10" with a round and no round line at all without one.
+
+Where the ladder's round comes from: the club's central matches in that grade and season
+(`centralClubMatches`, through `@workspace/db/central-queries`; no new central read), the
+highest numbered round with a finished or abandoned match. A final isn't a numbered round
+(`matchRoundStage`, which reads PlayHQ's finals flag), and a match still in progress doesn't
+complete its round. The round-up's automatic ladder drafts already said "AFTER ROUND n" from the
+same central matches (`latestPlayedRound`, the round just played, and only once the grade's
+ladder includes it), so they are unchanged.
+
+Hiding the line: the strip looks draw `{{asOfLabel}}` on a line of its own, which now carries
+`showWhen: { field: "asOfLabel" }` (Bold Type, Broadcast Dark, Gold Foil, Neon Night, Sunset, at
+every size). Club Kit and the classic looks print it after the competition
+("{{competitionName}} · {{asOfLabel}}"), where an empty round drops with its separator.
 
 ## Check 2: Photo
 
@@ -89,32 +105,50 @@ look's light plate with the logo. Square and Landscape keep their footers.
 | Duotone                                                                              | Logo in the strip. Pass.                                                                                                               |
 | Sponsored Player announcement, sponsor                                               | No club sponsor layer by design (the look is built round a player's own sponsor; the sponsor card is the sponsor's own art). Recorded. |
 | Ovation Match Graphics                                                               | No sponsor on the result by design. Recorded.                                                                                          |
-| Strip looks' matchSummary (Bold Type, Broadcast Dark, Gold Foil, Neon Night, Sunset) | Logo in the strip, and the result's own "presented by {sponsor}" line names it too. Recorded, not fixed here.                          |
+| Strip looks' matchSummary (Bold Type, Broadcast Dark, Gold Foil, Neon Night, Sunset) | **Fixed in the follow-up.** Logo in the strip; the result's "presented by {sponsor}" line shows only with no logo (or Text).           |
 
-Counts: 385 cells. 374 draw the logo (364 with no name beside it, 10 strip-look match results
-with the recorded "presented by" line); 11 recorded with no club sponsor by design (Sponsored
-Player announcement and sponsor, Ovation Match Graphics).
+Counts: 385 cells. 374 draw the logo with no name beside it; 11 recorded with no club sponsor by
+design (Sponsored Player announcement and sponsor, Ovation Match Graphics). With no logo, each
+design with a name line names the sponsor exactly once.
 
 ## Check 4: Logo / Text switch
 
-Offered (`SPONSOR_SHOW_KINDS`) for exactly the single-card kinds whose every look has a name line
-to fall back to: premiership, milestone, century, fiveFor, debut, player, newSigning, bigMoment
-and now **announcement** (fixed here: the classic looks' new footer, and Club Kit's announcement
-gained the strip looks' name line). With Text, each of the 153 cells names the sponsor once with
-no logo.
+Offered on every single-card kind with a club sponsor (`SPONSOR_SHOW_KINDS`), in two groups
+(`lib/scorecard/src/card-sponsors.ts`):
 
-Square and Landscape render byte-identically to `main` in every look and kind (4,848 renders
-compared: no player, a player with and without a sponsor, Logo and Text, logo and no logo). The
-only difference is Club Kit's announcement set to Text, a choice that couldn't be saved before:
-like the player cards, Text drops its strip logos at every size.
+- **Every look**: premiership, milestone, century, fiveFor, debut, player, newSigning, bigMoment
+  and announcement. Every look's design has the name line.
+- **Per look** (`SPONSOR_SHOW_PER_LOOK_KINDS`, fixed in the follow-up): clubLeaderboard,
+  countdown, gradeLeader, juniorHighlights, ladder, matchDay, matchSummary, record, sponsor,
+  teamList, teamOfWeek and tradingCard. Offered where the look's design has a name line
+  (`sponsorShowOffered`, a layer shown with no `sponsor1`), which the editor and the renderer
+  both read. The classic looks have one (#722); the strip looks now do too (below). Duotone's
+  match day, match result and team list draw a lone logo with no room for a name, so they keep
+  the logo and the switch isn't offered there. Per look rather than per kind so Text never
+  leaves a card with no sponsor.
+
+The strip looks' new name lines (Portrait and Story, `*-sponsor-text-ps`): the strip's own label
+followed by the sponsor, in the label's style, where the label sits, ending before the hashtags,
+shown with no logo (`noField: sponsor1`, `sponsors: false`, `field: sponsorPresentedBy`):
+
+| Look                                                     | Kinds and line                                                                                                                                                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bold Type, Broadcast Dark, Gold Foil, Neon Night, Sunset | clubLeaderboard and gradeLeader "STATS BY …", ladder "LADDER VIA …", record "RECORDS BY …", matchDay and teamList "SUPPORTED BY …", countdown "PRESENTED BY …" (its strip says "SEASON LAUNCH") |
+| Club Kit                                                 | "SUPPORTED BY …" on clubLeaderboard, countdown, gradeLeader, juniorHighlights, ladder, matchDay (centred in the tile row), matchSummary, record, sponsor, teamList, teamOfWeek, tradingCard     |
+
+The strip looks' match result needs no footer line: its "presented by {sponsor}" line is the
+fallback (check 6).
+
+With Text, each of the 328 offered cells names the sponsor once with no logo. A club kind's name
+line is at Portrait and Story only, so Text applies there; at Square and Landscape the card keeps
+its logo, exactly as before (checked: Text renders the same as Logo there). The every-look kinds
+keep their rule: Text drops the strip logos at every size.
 
 Not offered, and why:
 
 - Sets (roundFixtures, resultsSummary, teamListRound, weekendWrap): the Fields panel offers the
   switch on single cards only.
-- Every other kind (clubLeaderboard, countdown, gradeLeader, juniorHighlights, ladder, matchDay,
-  matchSummary, record, sponsor, teamList, teamOfWeek, tradingCard): the classic looks now have a
-  name line, but the strip looks have none, and the switch is per kind (see Not fixed here).
+- Duotone matchDay, matchSummary, teamList: no name line (above).
 - The Sponsored Player look has no name line: Text leaves its player-sponsor panel as it is.
 
 ## Check 5: Single sponsor on player cards
@@ -144,6 +178,29 @@ Classic, Club Kit Classic, Sponsored Player) at Portrait and Story: 403 cases, a
   looks Text also hides the player panel's logo at Portrait and Story, so the player's sponsor is
   named once rather than drawn and named.
 
+## Check 6: Sponsor shown once
+
+Fixed in the follow-up, and enforced across every look × kind at every size it ships (748
+cells): a card draws its sponsor once, as its logo when it has one, else as its name line (no
+logo, or Text), never both and never twice. At Portrait and Story the sponsor always shows, one
+way or the other. The only kind × look that showed both was the strip looks' match result
+("presented by {sponsor}" in the result plus the strip logo): that line now carries
+`noField: sponsor1` at every size, so with a logo only the logo shows, and the line stays as the
+fallback with no logo or with Text.
+
+## Square and Landscape
+
+Rendered against `main` (6,540 renders: every look × kind × four sizes, with the presenting
+sponsor's logo, with no logo, with no sponsor, Logo and Text, a player with and without a
+sponsor, and a ladder with no round). Square and Landscape are byte-identical except:
+
+- Bold Type, Broadcast Dark, Gold Foil, Neon Night and Sunset match result (`matchSummary`),
+  Square and Landscape: with a sponsor logo in the strip, the "presented by {sponsor}" line is
+  no longer drawn (check 6). With no logo it is drawn as before.
+
+Every other change is at Portrait and Story: the new name lines (shown only with no logo or with
+Text) and the match result line above.
+
 ## Signatures (`sig`)
 
 A layer's `sig` is its design signature (`layerSignature`, `lib/scorecard/src/kind-templates/signature.ts`):
@@ -159,30 +216,29 @@ and Sunset (`card-l60`). Each kept the signature of the layer it was copied from
 colour, fit or shadow changed. Re-signed here (render unchanged; those four milestone bundles take
 the next version). Every layer added in this pass is signed.
 
+## Fixed in the follow-up
+
+The audit's "Not fixed here" items 1, 2, 4 and 5 (Create prefill matchDay; ladder round; Logo /
+Text switch per look; strip-look match result naming its sponsor twice): see checks 1, 4 and 6.
+Each recorded gap in the test now asserts the fixed behaviour.
+
 ## Not fixed here
 
-1. **Create prefill, matchDay**: `fixtureToMatchDayState` doesn't set the fixture's grade, and
-   the sample card's note stays in the form. `card-forms/prefill.ts` is being changed on
-   `create/link-player-match-prefill`; fix it there or after.
-2. **Create prefill, ladder**: no round on the ladder DTO, so the sample's "AFTER ROUND 8" stays.
-   Needs the round from the API (an OpenAPI change) or a blank default.
-3. **Debut / player Create prefill player linking**: handled in `create/link-player-match-prefill`.
-4. **Logo / Text switch per look**: the switch is per kind. For the club kinds the classic looks
-   now have a name line but the strip looks don't, so it stays off. Offering it per look (the
-   editor reads the document for a name line, as the renderer now does) or adding strip-look name
-   lines is a design decision.
-5. **Strip looks' match result names its sponsor twice** (Bold Type, Broadcast Dark, Gold Foil,
-   Neon Night, Sunset): "presented by {sponsor}" in the result plus the logo in the strip.
-   Hiding the line when the logo shows is a design call.
-6. **Sponsored Player announcement and sponsor cards** draw no club sponsor, and the look has no
+1. **Debut / player Create prefill player linking**: handled in `create/link-player-match-prefill`.
+2. **Sponsored Player announcement and sponsor cards** draw no club sponsor, and the look has no
    name line, so Text does nothing there. By design today.
-7. **Ovation Match Graphics** looks: no sponsor on the result, and Portrait only (not designed at
+3. **Ovation Match Graphics** looks: no sponsor on the result, and Portrait only (not designed at
    Story).
-8. **The other stale signatures**: about 500 more layers on `main` carry a stale `sig`, mostly
+4. **Duotone** match day, match result and team list have no name line, so the Logo / Text
+   switch isn't offered there (check 4). Adding one is a design decision.
+5. **The ladder's standings** come from the central `ladder` table, which is all-time
+   cumulative per grade (no season). The round line is the season's; the standings were already
+   all-time before this pass.
+6. **The other stale signatures**: about 500 more layers on `main` carry a stale `sig`, mostly
    hashtags and fixture text copied between kinds and then restyled. `scripts/src/sign-bundles.ts`
    re-signs them all, but it would raise the version of about 100 bundles for no visible change,
    so it is left for a deliberate pass.
-9. **Existing fit failures**: the bundle fit check fails exactly as on `main` (10 known, 9
+7. **Existing fit failures**: the bundle fit check fails exactly as on `main` (10 known, 9
    unlisted: Broadcast Classic, Club Kit Classic and Clubhouse teamList and set:teamLists, Club
    Kit Classic and Clubhouse countdown, Clubhouse tradingCard). None is new; the classic teamList
    overflow predates this pass.

@@ -272,6 +272,8 @@ export const DESCRIPTORS: Record<CardKind, KindDescriptor> = {
   matchDay: {
     prefill: "fixture",
     fields: [
+      // The fixture's grade ("B Grade"); blank prints the design's "GAME DAY".
+      { key: "grade", label: "Grade", type: "text", placeholder: "A Grade" },
       { key: "roundLabel", label: "Round label", type: "text", placeholder: "ROUND 8" },
       { key: "oppositionName", label: "Opposition", type: "text" },
       { key: "oppositionLogoUrl", label: "Opposition logo", type: "image", full: true },

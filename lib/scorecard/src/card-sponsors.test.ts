@@ -4,8 +4,11 @@ import {
   gradeMatchKey,
   maxSponsorLogos,
   sponsorsForCard,
+  hasSponsorNameLine,
+  sponsorShowOffered,
   sponsorShowsName,
   SPONSOR_SHOW_KINDS,
+  SPONSOR_SHOW_PER_LOOK_KINDS,
   type CardSponsorContext,
   type SponsorLike,
 } from "./card-sponsors";
@@ -160,9 +163,39 @@ describe("sponsorShowsName (Season sponsor: Logo / Text)", () => {
     expect(sponsorShowsName("premiership", "text")).toBe(true);
     expect(sponsorShowsName("premiership", "logo")).toBe(false);
     expect(sponsorShowsName("premiership", undefined)).toBe(false);
-    // A match result and a team list have no name line to show instead.
+    // A match result and a team list with no name line to show instead keep the logo.
     expect(sponsorShowsName("matchSummary", "text")).toBe(false);
     expect(sponsorShowsName("teamList", "text")).toBe(false);
+  });
+
+  it("offers a club kind per look: only where the design has the name line", () => {
+    const named = {
+      pages: { card: { layers: [{ id: "n", showWhen: { noField: "sponsor1" } }] } },
+    };
+    const nested = {
+      pages: { team: { layers: [{ id: "g", children: [{ showWhen: { noField: "sponsor1" } }] }] } },
+    };
+    const logoOnly = { pages: { result: { layers: [{ id: "l", content: "{{sponsor1}}" }] } } };
+    for (const kind of SPONSOR_SHOW_PER_LOOK_KINDS) {
+      expect(hasSponsorNameLine(named)).toBe(true);
+      expect(sponsorShowOffered(kind, named), kind).toBe(true);
+      expect(sponsorShowOffered(kind, nested), kind).toBe(true);
+      expect(sponsorShowsName(kind, "text", named), kind).toBe(true);
+      expect(sponsorShowsName(kind, "logo", named), kind).toBe(false);
+      // Duotone's lone logo: no name line, so Text would leave no sponsor at all.
+      expect(sponsorShowOffered(kind, logoOnly), kind).toBe(false);
+      expect(sponsorShowsName(kind, "text", logoOnly), kind).toBe(false);
+    }
+    // A club kind's name line is at Portrait and Story: Square and Landscape keep the logo.
+    expect(sponsorShowsName("ladder", "text", named, "portrait")).toBe(true);
+    expect(sponsorShowsName("ladder", "text", named, "story")).toBe(true);
+    expect(sponsorShowsName("ladder", "text", named, "square")).toBe(false);
+    expect(sponsorShowsName("ladder", "text", named, "landscape")).toBe(false);
+    expect(sponsorShowsName("milestone", "text", logoOnly, "square")).toBe(true);
+    // The every-look kinds don't depend on the document.
+    expect(sponsorShowOffered("milestone", logoOnly)).toBe(true);
+    // A set has no switch.
+    expect(sponsorShowOffered("weekendWrap", named)).toBe(false);
   });
 
   it("covers the player cards too, whose footers now have a name line (Dec 2026)", () => {
@@ -173,10 +206,16 @@ describe("sponsorShowsName (Season sponsor: Logo / Text)", () => {
       expect(sponsorShowsName(kind, undefined), kind).toBe(false);
     }
     expect([...SPONSOR_SHOW_KINDS].sort()).toEqual(
-      ["premiership", ...PLAYER_CARDS, "bigMoment", "announcement"].sort(),
+      [
+        "premiership",
+        ...PLAYER_CARDS,
+        "bigMoment",
+        "announcement",
+        ...SPONSOR_SHOW_PER_LOOK_KINDS,
+      ].sort(),
     );
-    // Cards with no name line in their footer stay off the switch.
-    for (const kind of ["teamList", "matchSummary", "ladder", "record"])
+    // Sets (carousels) stay off the switch.
+    for (const kind of ["weekendWrap", "roundFixtures", "resultsSummary", "teamListRound"])
       expect(SPONSOR_SHOW_KINDS.has(kind), kind).toBe(false);
   });
 });

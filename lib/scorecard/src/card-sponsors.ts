@@ -53,15 +53,13 @@ export const PLAYER_SPONSOR_IMAGES = ["playerSponsorLogo", "playerSponsor2Logo"]
 /**
  * Card kinds whose sponsor can show as its name instead of its logo, per
  * draft (the editor's Fields panel, Logo / Text, the document's
- * `sponsorShow`): the kinds whose Portrait and Story footer has a name line
- * made for it (shown when the logo isn't) in every look. The premiership
- * footer had one first; the player cards (`PLAYER_SPONSOR_KINDS`) joined it in
- * Dec 2026, the announcement last once its footers had the logo tile and name
- * line too (kind × look matrix, `docs/testing/kind-look-matrix.md`). A match
- * result and a team list draw their one logo in the sponsor strip with no name
- * line to fall back to in the strip looks.
+ * `sponsorShow`), in every look: the kinds whose Portrait and Story footer
+ * has a name line made for it (shown when the logo isn't) in every look. The
+ * premiership footer had one first; the player cards (`PLAYER_SPONSOR_KINDS`)
+ * joined it in Dec 2026, the announcement last once its footers had the logo
+ * tile and name line too (kind × look matrix, `docs/testing/kind-look-matrix.md`).
  */
-export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set([
+const SPONSOR_SHOW_EVERY_LOOK: ReadonlySet<string> = new Set([
   "premiership",
   "milestone",
   "century",
@@ -74,12 +72,78 @@ export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether a card of `kind` drops its sponsor logos for the sponsor's name: the
- * draft chose Text (`sponsorShow: "text"`). Absent or "logo" keeps the logos,
- * exactly as before the choice existed.
+ * The club kinds whose switch is offered per look (`sponsorShowOffered`):
+ * offered where the look's design has the name line. The classic looks
+ * (Dec 2026) and the strip looks (Bold Type, Broadcast Dark, Club Kit, Gold
+ * Foil, Neon Night, Sunset; the kind × look matrix follow-up) have one;
+ * Duotone's match day, match result and team list draw a lone logo with no
+ * room for a name, so they keep the logo. Per look rather than per kind so
+ * Text never leaves a card with no sponsor at all.
  */
-export function sponsorShowsName(kind: string, sponsorShow: unknown): boolean {
-  return sponsorShow === "text" && SPONSOR_SHOW_KINDS.has(kind);
+export const SPONSOR_SHOW_PER_LOOK_KINDS: ReadonlySet<string> = new Set([
+  "clubLeaderboard",
+  "countdown",
+  "gradeLeader",
+  "juniorHighlights",
+  "ladder",
+  "matchDay",
+  "matchSummary",
+  "record",
+  "sponsor",
+  "teamList",
+  "teamOfWeek",
+  "tradingCard",
+]);
+
+/** Every single-card kind whose sponsor can show as Text, in some look or all. */
+export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set([
+  ...SPONSOR_SHOW_EVERY_LOOK,
+  ...SPONSOR_SHOW_PER_LOOK_KINDS,
+]);
+
+/**
+ * Whether a document draws the sponsor's name line: a layer shown only with
+ * no `sponsor1` (`showWhen.noField`), on any page, groups' children too.
+ */
+export function hasSponsorNameLine(doc: unknown): boolean {
+  const pages = (doc as { pages?: Record<string, { layers?: unknown[] } | undefined> } | null)
+    ?.pages;
+  if (!pages || typeof pages !== "object") return false;
+  const named = (layers: unknown[] | undefined): boolean =>
+    (Array.isArray(layers) ? layers : []).some((raw) => {
+      const layer = raw as { showWhen?: { noField?: unknown }; children?: unknown[] } | null;
+      return layer?.showWhen?.noField === "sponsor1" || named(layer?.children);
+    });
+  return Object.values(pages).some((page) => named(page?.layers));
+}
+
+/**
+ * Whether the Logo / Text switch is offered for a card of `kind` drawn with
+ * `doc`: always for `SPONSOR_SHOW_EVERY_LOOK`, and for a club kind
+ * (`SPONSOR_SHOW_PER_LOOK_KINDS`) when its design has the name line.
+ */
+export function sponsorShowOffered(kind: string, doc: unknown): boolean {
+  if (SPONSOR_SHOW_EVERY_LOOK.has(kind)) return true;
+  return SPONSOR_SHOW_PER_LOOK_KINDS.has(kind) && hasSponsorNameLine(doc);
+}
+
+/**
+ * Whether a card of `kind` drops its sponsor logos for the sponsor's name: the
+ * draft chose Text (`sponsorShow: "text"`) and the switch is offered for its
+ * design (`sponsorShowOffered`). A club kind's name line is drawn at Portrait
+ * and Story, so at Square and Landscape (`size`) it keeps its logos, as
+ * before the choice existed. Absent or "logo" keeps the logos, exactly as
+ * before the choice existed.
+ */
+export function sponsorShowsName(
+  kind: string,
+  sponsorShow: unknown,
+  doc?: unknown,
+  size?: string,
+): boolean {
+  if (sponsorShow !== "text" || !sponsorShowOffered(kind, doc)) return false;
+  const nameLineSize = size === undefined || size === "portrait" || size === "story";
+  return nameLineSize || !SPONSOR_SHOW_PER_LOOK_KINDS.has(kind);
 }
 
 /** The most sponsor logos a card of `kind` shows; undefined = the renderer's own cap. */
