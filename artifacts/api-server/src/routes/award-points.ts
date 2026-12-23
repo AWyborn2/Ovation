@@ -83,13 +83,20 @@ function categoriesToColumns(cats: PointsCategories) {
 
 async function leaderboardResponse(
   config: AwardPointsConfigRow,
-  award: { id: number; key: string; title: string; pointsGrade: string | null; published: boolean },
+  award: {
+    id: number;
+    tenantId: number;
+    key: string;
+    title: string;
+    pointsGrade: string | null;
+    published: boolean;
+  },
   forcedVisible: boolean,
 ) {
   const grade = award.pointsGrade;
   const visible = forcedVisible || isLeaderboardVisible(config, award.published);
   const { entries, winnerPlayerIds } = grade
-    ? await computeLeaderboard(config, grade)
+    ? await computeLeaderboard(config, grade, award.tenantId)
     : { entries: [], winnerPlayerIds: [] };
   return {
     configId: config.id,
@@ -299,9 +306,12 @@ router.post("/points-configs/:id/finalise", requireAdmin, async (req, res): Prom
     return;
   }
 
-  const { entries, winnerPlayerIds } = await computeLeaderboard(config, award.pointsGrade);
+  const { winners: leaders, winnerPlayerIds } = await computeLeaderboard(
+    config,
+    award.pointsGrade,
+    award.tenantId,
+  );
   await assertPlayerInTenantSpace(award.tenantId, winnerPlayerIds);
-  const nameById = new Map(entries.map((e) => [e.playerId, e.name]));
 
   // Replace any previously-finalised winners for this award+season so finalise
   // is idempotent and reflects the latest leaderboard.
@@ -310,14 +320,16 @@ router.post("/points-configs/:id/finalise", requireAdmin, async (req, res): Prom
     .where(
       and(eq(awardWinnersTable.awardId, award.id), eq(awardWinnersTable.season, config.season)),
     );
-  if (winnerPlayerIds.length > 0) {
+  // A central leader the club's crosswalk can't link yet is still recorded,
+  // by name only, so the roll of winners never silently drops them.
+  if (leaders.length > 0) {
     await db.insert(awardWinnersTable).values(
-      winnerPlayerIds.map((playerId, i) => ({
+      leaders.map((w, i) => ({
         tenantId: award.tenantId,
         awardId: award.id,
         season: config.season,
-        playerId,
-        name: nameById.get(playerId) ?? `#${playerId}`,
+        playerId: w.playerId,
+        name: w.name,
         displayOrder: i,
         published: award.published,
       })),

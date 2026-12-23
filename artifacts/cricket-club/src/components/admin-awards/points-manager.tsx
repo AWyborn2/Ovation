@@ -330,6 +330,11 @@ function PointsBoardView({ configId }: { configId: number }) {
     );
   }
   const winners = new Set(data.winnerPlayerIds);
+  // playerId 0 = a player the club hasn't linked yet (central clubs): still a
+  // leader when tied on top; finalise records them by name only.
+  const topPoints = data.entries[0]?.points ?? 0;
+  const leading = (e: (typeof data.entries)[number]) =>
+    winners.has(e.playerId) || (e.playerId === 0 && topPoints > 0 && e.points === topPoints);
   return (
     <div className="rounded-md border border-border overflow-hidden">
       <table className="w-full text-sm">
@@ -344,13 +349,14 @@ function PointsBoardView({ configId }: { configId: number }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {data.entries.map((e) => (
-            <tr key={e.playerId} className={winners.has(e.playerId) ? "bg-primary/10" : ""}>
+          {data.entries.map((e, i) => (
+            <tr
+              key={e.playerId > 0 ? e.playerId : `unlinked-${i}`}
+              className={leading(e) ? "bg-primary/10" : ""}
+            >
               <td className="px-3 py-2 font-medium">
                 {e.name}
-                {winners.has(e.playerId) && (
-                  <span className="ml-2 text-xs text-primary-text">● leader</span>
-                )}
+                {leading(e) && <span className="ml-2 text-xs text-primary-text">● leader</span>}
               </td>
               <td className="px-3 py-2 text-right font-bold">{e.points}</td>
               <td className="px-3 py-2 text-right text-muted-foreground">{e.runs}</td>

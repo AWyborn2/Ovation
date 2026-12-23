@@ -39,8 +39,30 @@ export async function validateWinnerLinks(tenantId: number, ids: number[]) {
 
 export type Recipient = { playerId: number; name: string };
 
+/**
+ * Display names for player ids in a tenant's id space, for admin surfaces
+ * (voting tallies, ballots, finalised winners). Unlike the public directory a
+ * private player keeps a row, named "Private Player", so an admin still sees
+ * who polled; an id outside the space is simply absent.
+ */
+export async function tenantPlayerNames(
+  tenantId: number,
+  ids: number[],
+): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  const unique = [...new Set(ids)];
+  if (!unique.length) return out;
+  const directory = await recipientDirectory(tenantId, unique, { keepPrivate: true });
+  for (const [id, r] of directory) out.set(id, r.name);
+  return out;
+}
+
 /** Resolve only this tenant's identity space, folding confirmed merges and privacy. */
-async function recipientDirectory(tenantId: number, ids: number[]) {
+async function recipientDirectory(
+  tenantId: number,
+  ids: number[],
+  opts: { keepPrivate?: boolean } = {},
+) {
   const result = new Map<number, Recipient>();
   if (!ids.length) return result;
   if (await curatedIdsAreNative(tenantId)) {
@@ -58,7 +80,11 @@ async function recipientDirectory(tenantId: number, ids: number[]) {
       const guid = identity.guidForPlayerId(id);
       if (!guid) continue;
       const p = names.get(guid);
-      if (p?.isPrivate) continue;
+      if (p?.isPrivate) {
+        if (opts.keepPrivate)
+          result.set(id, { playerId: identity.intByGuid.get(guid) ?? id, name: "Private Player" });
+        continue;
+      }
       const name = identity.nameFor(guid, p?.displayName ?? null);
       if (name) result.set(id, { playerId: identity.intByGuid.get(guid) ?? id, name });
     }

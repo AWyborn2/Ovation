@@ -7,6 +7,9 @@ import {
   awardBallotsTable,
   type AwardVotingConfigRow,
 } from "@workspace/db";
+import { tenantPlayerNames } from "./award-recipients";
+import { getTenantCentralClubId, tenantReadsFromCentral } from "./tenant";
+import { loadClubOverlay } from "./club-overlay";
 
 export type TallyEntry = {
   playerId: number;
@@ -27,26 +30,37 @@ export function playerName(p: { givenName: string; surname: string }): string {
   return `${p.givenName} ${p.surname}`.trim();
 }
 
-/** Map playerId -> "Given Surname" for the supplied ids. */
-export async function loadPlayerNames(ids: number[]): Promise<Map<number, string>> {
-  const map = new Map<number, string>();
-  const unique = [...new Set(ids)];
-  if (unique.length === 0) return map;
-  const rows = await db
-    .select({
-      id: playersTable.id,
-      givenName: playersTable.givenName,
-      surname: playersTable.surname,
-    })
-    .from(playersTable)
-    .where(inArray(playersTable.id, unique));
-  for (const r of rows) map.set(r.id, playerName(r));
-  return map;
+/**
+ * Map playerId -> display name for the supplied ids, in the TENANT's player id
+ * space: native `players` for Halls Head while it reads native, the club's
+ * crosswalk and central names (merges and curated names applied) otherwise.
+ */
+export async function loadPlayerNames(
+  tenantId: number,
+  ids: number[],
+): Promise<Map<number, string>> {
+  return tenantPlayerNames(tenantId, ids);
 }
 
-/** Distinct imported (non-abandoned) round numbers for the tracked grades+season. */
-export async function countRoundsPlayed(grades: string[], season: number): Promise<number> {
+/**
+ * Distinct played (non-abandoned) round numbers for the tracked grades+season,
+ * from the tenant's own stats source (native for Halls Head while it reads
+ * native, central filtered to the club otherwise).
+ */
+export async function countRoundsPlayed(
+  tenantId: number,
+  grades: string[],
+  season: number,
+): Promise<number> {
   if (grades.length === 0) return 0;
+  if (await tenantReadsFromCentral(tenantId)) {
+    // Like native: distinct round numbers across the tracked grades.
+    const rounds = new Set<number>();
+    for (const grade of grades) {
+      for (const rd of await centralRoundsForGrade(tenantId, grade, season)) rounds.add(rd.round);
+    }
+    return rounds.size;
+  }
   const rows = await db
     .select({ round: matchesTable.round })
     .from(matchesTable)
@@ -64,7 +78,10 @@ export async function countRoundsPlayed(grades: string[], season: number): Promi
 }
 
 /** Sum 3-2-1 points across every ballot for a voting config. */
-export async function computeTally(config: AwardVotingConfigRow): Promise<ComputedTally> {
+export async function computeTally(
+  config: AwardVotingConfigRow,
+  tenantId: number,
+): Promise<ComputedTally> {
   const ballots = await db
     .select()
     .from(awardBallotsTable)
@@ -89,7 +106,7 @@ export async function computeTally(config: AwardVotingConfigRow): Promise<Comput
     bump(b.pick3PlayerId, 1, 3);
   }
 
-  const names = await loadPlayerNames([...byPlayer.keys()]);
+  const names = await loadPlayerNames(tenantId, [...byPlayer.keys()]);
   const entries: TallyEntry[] = [...byPlayer.values()]
     .map((a) => ({ ...a, name: names.get(a.playerId) ?? `#${a.playerId}` }))
     .sort(
@@ -101,7 +118,7 @@ export async function computeTally(config: AwardVotingConfigRow): Promise<Comput
   const winnerPlayerIds =
     top > 0 ? entries.filter((e) => e.points === top).map((e) => e.playerId) : [];
 
-  const roundsPlayed = await countRoundsPlayed(config.grades, config.season);
+  const roundsPlayed = await countRoundsPlayed(tenantId, config.grades, config.season);
   return { entries, winnerPlayerIds, roundsPlayed };
 }
 
@@ -123,8 +140,67 @@ export type MatchRound = {
   players: EligiblePlayer[];
 };
 
-/** Imported (non-abandoned) rounds for a grade+season with their players. */
-export async function loadRoundsForGrade(grade: string, season: number): Promise<MatchRound[]> {
+/**
+ * Played (non-abandoned) regular-season rounds for a grade+season with the
+ * club's players in each, from the tenant's own stats source. Player ids are
+ * in the tenant's id space, so a ballot's picks pass assertPlayerInTenantSpace.
+ */
+export async function loadRoundsForGrade(
+  tenantId: number,
+  grade: string,
+  season: number,
+): Promise<MatchRound[]> {
+  if (await tenantReadsFromCentral(tenantId)) {
+    return centralRoundsForGrade(tenantId, grade, season);
+  }
+  return nativeRoundsForGrade(grade, season);
+}
+
+/**
+ * Central rounds: each regular-season match's team sheet and scorecard lines,
+ * merges folded, mapped to the club's crosswalk ids. A player the crosswalk
+ * can't link yet has no id to vote for, so is left off the list.
+ */
+async function centralRoundsForGrade(
+  tenantId: number,
+  grade: string,
+  season: number,
+): Promise<MatchRound[]> {
+  const clubId = await getTenantCentralClubId(tenantId);
+  const central = await import("@workspace/db/central-queries");
+  const { identity } = await loadClubOverlay(tenantId);
+  const data = await central.centralPointsSeasonLines(clubId, grade, season);
+  const rounds = data.matches.filter((m) => m.round != null && m.stage == null);
+  if (rounds.length === 0) return [];
+
+  const keepers = [...new Set(data.appearances.map((a) => identity.canonicalOf(a.participantId)))];
+  const names = await central.centralPlayerNames(keepers, identity.merges);
+  const playersByMatch = new Map<number, Map<number, EligiblePlayer>>();
+  for (const a of data.appearances) {
+    const keeper = identity.canonicalOf(a.participantId);
+    const playerId = identity.intByGuid.get(keeper);
+    if (playerId == null) continue;
+    const p = names.get(keeper);
+    const name = p?.isPrivate
+      ? "Private Player"
+      : (identity.nameFor(keeper, p?.displayName ?? null) ?? "Unknown player");
+    if (!playersByMatch.has(a.matchId)) playersByMatch.set(a.matchId, new Map());
+    playersByMatch.get(a.matchId)!.set(playerId, { playerId, name });
+  }
+  return rounds
+    .map((m) => ({
+      round: m.round as number,
+      matchId: m.id,
+      opponent: m.opponent,
+      matchDate: m.matchDate,
+      players: [...(playersByMatch.get(m.id)?.values() ?? [])].sort((a, b) =>
+        a.name.localeCompare(b.name),
+      ),
+    }))
+    .sort((a, b) => a.round - b.round);
+}
+
+async function nativeRoundsForGrade(grade: string, season: number): Promise<MatchRound[]> {
   const matches = await db
     .select({
       id: matchesTable.id,

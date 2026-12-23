@@ -113,15 +113,35 @@ Each unit is its own PR. Phases 0 to 4 are the March 2027 target; 5 and 6 can fo
 
 ### Phase 0: make awards data right for every club (prerequisite)
 
-- **U0a. Points awards read central.** When `shouldReadCentral` is on, `computeLeaderboard`
-  tallies from `central.match_batting` / `match_bowling` / fielding filtered by the club's
-  `club_id` through `central-queries.ts`, using `matchStage` for the finals switch. Keep fill-in
-  exclusion and merges. Add a `*-consistency.test.ts` comparing native and central totals for
-  Halls Head (club 1).
-- **U0b. Voting finalise names.** Resolve winner names through `withAwardRecipients`
-  (tenant id space) instead of the native `players` table.
-- **U0c. Keep the ranked tally.** Finalising voted and points awards stores the top N
-  (default 3) as **placings** (see U1a), not just the winner.
+**Status (23/12/2026): U0a, U0b and U0d built; U0c moved to Phase 1.** No migration.
+
+- **U0a. Points awards read central. BUILT.** `computeLeaderboard` (`api-server/src/lib/points.ts`)
+  now takes the tenant and decides native or central through the fail-closed
+  `tenantReadsFromCentral`. The central path reads `centralPointsSeasonLines`
+  (`lib/db/src/central/award-points.ts`): the club's non-abandoned matches in the grade and season,
+  every (participant, match) appearance including team-sheet-only players, and the per-match lines.
+  The club's corrections are applied, merges folded, curated names used and private players shown
+  as "Private Player". Fifties and hundreds count per innings, five-fors per spell, and finals
+  (`stage` set) only with `includeFinals`. A leader with no crosswalk link is recorded at finalise
+  by name only (`playerId` null) instead of being dropped. Tests: `points.test.ts` (counting
+  rules) and `awards-central.int.test.ts` (a real central club in the CI database).
+  - **Not done:** a native-vs-central consistency check for Halls Head. It needs Halls Head's
+    real history, which the CI database doesn't have. Run the A Grade points leaderboard both ways
+    in dev before Halls Head switches to central.
+  - **Known difference:** the native tally counts milestones per match line; central counts them
+    per innings, matching how the rest of the central stats count 50s and 5-fors.
+- **U0b. Voting names. BUILT.** Tally, ballot and finalise names come from `tenantPlayerNames`
+  (`lib/award-recipients.ts`, the tenant id space) instead of the native `players` table.
+- **U0c. Keep the ranked tally.** Needs the `placing` column, so it moves into Phase 1 (with U1a).
+- **U0d. Voting rounds and eligible players read central. BUILT (found during Phase 0).**
+  `loadRoundsForGrade` and `countRoundsPlayed` (`lib/voting.ts`) read the native tables only, so
+  captains at central clubs had no players to vote for. They now follow the same native / central
+  switch. Votable rounds are regular-season rounds; players are the club's linked players in that
+  match (a player with no crosswalk link can't be voted for until linked).
+  - **Isolation fix:** `GET /captain/voting` looked up each voting config's award by id with no
+    club filter, so a captain at another club with the same grade could see Halls Head's voted
+    awards and their players. It now filters by the request's tenant
+    (`captain-voting-isolation.test.ts`, which fails without the fix).
 
 ### Phase 1: richer award records
 

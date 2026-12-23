@@ -67,3 +67,4 @@ export * from "./central/grade-debuts";
 export * from "./central/squad-link";
 export * from "./central/card-names";
 export * from "./central/last-meeting";
+export * from "./central/award-points";
