@@ -83,12 +83,13 @@ export function AwardSlideCard({
     });
   }, [bundle, awards, slide.awardId]);
 
+  const sponsorsOn = (data.sponsors?.length ?? 0) !== 0;
   return (
     <PackCard
       input={input}
       size="landscape"
       frame={WIDESCREEN_FRAME}
-      sponsorsOn={data.sponsors != null && data.sponsors.length > 0}
+      sponsorsOn={sponsorsOn}
       junior={false}
       data={data}
       packId={AWARDS_NIGHT_PACK_ID}
