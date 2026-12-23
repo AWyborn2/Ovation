@@ -54,6 +54,8 @@ export type ComputedLeaderboard = {
   winnerPlayerIds: number[];
   /** Every tied leader, linked or not, in leaderboard order. */
   winners: PointsWinner[];
+  /** Every tallied player best first, with the id finalise records (never masked). */
+  places: Array<{ playerId: number | null; name: string; points: number }>;
 };
 
 /** Pull the per-category (enabled, value) pairs off a stored config row. */
@@ -154,6 +156,7 @@ export function rankAggregates(aggs: NamedAgg[], cats: PointsCategories): Comput
   return {
     entries,
     winners,
+    places: ranked.map((r) => ({ playerId: r.playerId, name: r.name, points: r.points })),
     winnerPlayerIds: winners.flatMap((w) => (w.playerId == null ? [] : [w.playerId])),
   };
 }

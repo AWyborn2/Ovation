@@ -4454,6 +4454,96 @@ paths:
         "404":
           description: Award not found
 
+  /awards/{id}/nominees:
+    get:
+      operationId: listAwardNominees
+      tags: [awards]
+      summary: Runners-up and nominees for an award, every season (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Nominees, newest season first, then by placing
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwardNominee"
+        "404":
+          description: Award not found
+    post:
+      operationId: createAwardNominee
+      tags: [awards]
+      summary: Add a runner-up or nominee to an award's season (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardNomineeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardNominee"
+        "404":
+          description: Award not found
+
+  /award-nominees/{id}:
+    patch:
+      operationId: updateAwardNominee
+      tags: [awards]
+      summary: Update a runner-up or nominee (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardNomineeUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardNominee"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteAwardNominee
+      tags: [awards]
+      summary: Remove a runner-up or nominee (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
   /award-winners/{id}:
     patch:
       operationId: updateAwardWinner
@@ -19510,6 +19600,19 @@ components:
           type: integer
         published:
           type: boolean
+        placing:
+          type: integer
+          minimum: 1
+          description: 1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.
+        citation:
+          type: string
+          description: What is read out on the night; shown on the winner's slide.
+        photoUrl:
+          type: ["string", "null"]
+          description: The winner's slide photo (one of the club's own player images or library photos).
+        statLineOverride:
+          type: ["string", "null"]
+          description: Replaces the automatic stat line on the slide.
 
     AwardRecipient:
       type: object
@@ -19543,6 +19646,18 @@ components:
           type: boolean
         pointsGrade:
           type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+          description: The grade the award belongs to (any mechanism). Awards night U1a.
+        category:
+          type: ["string", "null"]
+          description: Grouping label, e.g. "Club awards" or "Grade awards".
+        sponsorId:
+          type: ["integer", "null"]
+          description: The club sponsor presenting the award (one of the club's own sponsors).
+        presenterName:
+          type: ["string", "null"]
+          description: Who hands the award over on the night.
         winners:
           type: array
           items:
@@ -19568,6 +19683,19 @@ components:
           type: boolean
         pointsGrade:
           type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+          maxLength: 60
+        category:
+          type: ["string", "null"]
+          maxLength: 60
+        sponsorId:
+          type: ["integer", "null"]
+          minimum: 1
+          description: One of the club's own sponsors; anything else is rejected.
+        presenterName:
+          type: ["string", "null"]
+          maxLength: 120
 
     AwardUpdate:
       type: object
@@ -19588,6 +19716,19 @@ components:
           type: boolean
         pointsGrade:
           type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+          maxLength: 60
+        category:
+          type: ["string", "null"]
+          maxLength: 60
+        sponsorId:
+          type: ["integer", "null"]
+          minimum: 1
+          description: One of the club's own sponsors; anything else is rejected.
+        presenterName:
+          type: ["string", "null"]
+          maxLength: 120
 
     AwardWinnerInput:
       type: object
@@ -19611,6 +19752,20 @@ components:
           type: integer
         published:
           type: boolean
+        placing:
+          type: integer
+          minimum: 1
+          maximum: 10
+        citation:
+          type: string
+          maxLength: 600
+        photoUrl:
+          type: ["string", "null"]
+          maxLength: 500
+          description: Must be one of the club's own player images or photo-library objects.
+        statLineOverride:
+          type: ["string", "null"]
+          maxLength: 120
 
     AwardWinnerUpdate:
       type: object
@@ -19633,6 +19788,83 @@ components:
           type: integer
         published:
           type: boolean
+        placing:
+          type: integer
+          minimum: 1
+          maximum: 10
+        citation:
+          type: string
+          maxLength: 600
+        photoUrl:
+          type: ["string", "null"]
+          maxLength: 500
+          description: Must be one of the club's own player images or photo-library objects.
+        statLineOverride:
+          type: ["string", "null"]
+          maxLength: 120
+
+    AwardNominee:
+      type: object
+      description: A runner-up or nominee (placing 2+). Never shown as a winner; admin-only until an awards night publishes it.
+      required: [id, awardId, season, placing, playerId, name, scoreLabel]
+      properties:
+        id:
+          type: integer
+        awardId:
+          type: integer
+        season:
+          type: integer
+        placing:
+          type: integer
+          minimum: 2
+        playerId:
+          type: ["integer", "null"]
+        name:
+          type: string
+        scoreLabel:
+          type: ["string", "null"]
+          description: The tally figure that earned the place, e.g. "21 votes".
+
+    AwardNomineeInput:
+      type: object
+      required: [season, placing, name]
+      properties:
+        season:
+          type: integer
+        placing:
+          type: integer
+          minimum: 2
+          maximum: 10
+        playerId:
+          type: ["integer", "null"]
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        scoreLabel:
+          type: ["string", "null"]
+          maxLength: 40
+
+    AwardNomineeUpdate:
+      type: object
+      properties:
+        season:
+          type: integer
+        placing:
+          type: integer
+          minimum: 2
+          maximum: 10
+        playerId:
+          type: ["integer", "null"]
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        scoreLabel:
+          type: ["string", "null"]
+          maxLength: 40
 
     AwardPointsConfig:
       type: object

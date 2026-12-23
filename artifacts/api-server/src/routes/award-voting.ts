@@ -30,6 +30,7 @@ import { getTenantId } from "../middlewares/tenant-context";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { normaliseGrades } from "../lib/normalise-grades";
 import { withAwardRecipients } from "../lib/award-recipients";
+import { replaceSeasonNominees, runnersUp } from "../lib/award-presentation";
 import {
   computeTally,
   isTallyVisible,
@@ -473,7 +474,7 @@ router.post("/voting-configs/:id/finalise", requireAdmin, async (req, res): Prom
     return;
   }
 
-  const { winnerPlayerIds } = await computeTally(config, award.tenantId);
+  const { winnerPlayerIds, entries } = await computeTally(config, award.tenantId);
   await assertPlayerInTenantSpace(award.tenantId, winnerPlayerIds);
   const names = await loadPlayerNames(award.tenantId, winnerPlayerIds);
 
@@ -496,6 +497,14 @@ router.post("/voting-configs/:id/finalise", requireAdmin, async (req, res): Prom
       })),
     );
   }
+  // Keep the next places as runners-up for the awards night (U0c).
+  await replaceSeasonNominees(
+    db,
+    award,
+    config.season,
+    runnersUp(entries),
+    (p) => `${p} vote${p === 1 ? "" : "s"}`,
+  );
   await db
     .update(awardVotingConfigTable)
     .set({ votingOpen: false, finalisedAt: new Date() })

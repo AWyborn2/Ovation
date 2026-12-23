@@ -21,6 +21,7 @@ import { requireAdmin } from "../middlewares/require-admin";
 import { getTenantId } from "../middlewares/tenant-context";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { withAwardRecipients } from "../lib/award-recipients";
+import { replaceSeasonNominees, runnersUp } from "../lib/award-presentation";
 import {
   computeLeaderboard,
   configCategories,
@@ -306,11 +307,11 @@ router.post("/points-configs/:id/finalise", requireAdmin, async (req, res): Prom
     return;
   }
 
-  const { winners: leaders, winnerPlayerIds } = await computeLeaderboard(
-    config,
-    award.pointsGrade,
-    award.tenantId,
-  );
+  const {
+    winners: leaders,
+    winnerPlayerIds,
+    places,
+  } = await computeLeaderboard(config, award.pointsGrade, award.tenantId);
   await assertPlayerInTenantSpace(award.tenantId, winnerPlayerIds);
 
   // Replace any previously-finalised winners for this award+season so finalise
@@ -335,6 +336,8 @@ router.post("/points-configs/:id/finalise", requireAdmin, async (req, res): Prom
       })),
     );
   }
+  // Keep the next places as runners-up for the awards night (U0c).
+  await replaceSeasonNominees(db, award, config.season, runnersUp(places), (p) => `${p} pts`);
   await db
     .update(awardPointsConfigTable)
     .set({ finalisedAt: new Date() })

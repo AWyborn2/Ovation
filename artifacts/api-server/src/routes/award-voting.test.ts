@@ -7,12 +7,21 @@ import {
   SESSION_COOKIE,
   CAPTAIN_SESSION_COOKIE,
 } from "../lib/auth";
-import { db, adminsTable, awardBallotsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, adminsTable, awardBallotsTable, awardNomineesTable } from "@workspace/db";
+import { and, asc, eq } from "drizzle-orm";
 import { createVotingScenario, getWinners, type VotingScenario } from "../lib/voting.test-helpers";
 
 const GRADE = "A Grade";
 const SEASON = 2099;
+
+/** Runners-up kept at finalise (awards night U0c), best first. */
+async function getNominees(awardId: number, season: number) {
+  return db
+    .select({ playerId: awardNomineesTable.playerId, placing: awardNomineesTable.placing })
+    .from(awardNomineesTable)
+    .where(and(eq(awardNomineesTable.awardId, awardId), eq(awardNomineesTable.season, season)))
+    .orderBy(asc(awardNomineesTable.placing));
+}
 
 describe("voting + finalise flow (integration)", () => {
   let scenario: VotingScenario;
@@ -102,6 +111,11 @@ describe("voting + finalise flow (integration)", () => {
     expect(finRes.status).toBe(200);
     const winners1 = await getWinners(scenario.awardId, SEASON);
     expect(winners1.map((w) => w.playerId)).toEqual([a]);
+    // The next two places are kept as runners-up, never as winners.
+    expect(await getNominees(scenario.awardId, SEASON)).toEqual([
+      { playerId: b, placing: 2 },
+      { playerId: c, placing: 3 },
+    ]);
 
     // 4. Finalise again is idempotent (no duplicate winner rows).
     const finRes2 = await request(app)
@@ -127,5 +141,10 @@ describe("voting + finalise flow (integration)", () => {
     const winners3 = await getWinners(scenario.awardId, SEASON);
     expect(winners3.length).toBe(1);
     expect(winners3.map((w) => w.playerId)).toEqual([d]);
+    // Runners-up are replaced too, not appended.
+    expect(await getNominees(scenario.awardId, SEASON)).toEqual([
+      { playerId: a, placing: 2 },
+      { playerId: b, placing: 3 },
+    ]);
   });
 });

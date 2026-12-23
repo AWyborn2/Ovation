@@ -4582,6 +4582,23 @@ export interface AwardWinner {
   name: string;
   displayOrder: number;
   published: boolean;
+  /**
+     * 1 = the winner; 2+ = runner-up or nominee. Public honour rolls show placing 1 only.
+     * @minimum 1
+     */
+  placing?: number;
+  /** What is read out on the night; shown on the winner's slide. */
+  citation?: string;
+  /**
+     * The winner's slide photo (one of the club's own player images or library photos).
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * Replaces the automatic stat line on the slide.
+     * @nullable
+     */
+  statLineOverride?: string | null;
 }
 
 export interface Award {
@@ -4595,6 +4612,26 @@ export interface Award {
   published: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * The grade the award belongs to (any mechanism). Awards night U1a.
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * Grouping label, e.g. "Club awards" or "Grade awards".
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * The club sponsor presenting the award (one of the club's own sponsors).
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * Who hands the award over on the night.
+     * @nullable
+     */
+  presenterName?: string | null;
   winners: AwardWinner[];
 }
 
@@ -4608,6 +4645,27 @@ export interface AwardInput {
   published?: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * One of the club's own sponsors; anything else is rejected.
+     * @minimum 1
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  presenterName?: string | null;
 }
 
 export interface AwardUpdate {
@@ -4620,6 +4678,27 @@ export interface AwardUpdate {
   published?: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * One of the club's own sponsors; anything else is rejected.
+     * @minimum 1
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  presenterName?: string | null;
 }
 
 export interface AwardWinnerInput {
@@ -4634,6 +4713,24 @@ export interface AwardWinnerInput {
   name: string;
   displayOrder?: number;
   published?: boolean;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  placing?: number;
+  /** @maxLength 600 */
+  citation?: string;
+  /**
+     * Must be one of the club's own player images or photo-library objects.
+     * @maxLength 500
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  statLineOverride?: string | null;
 }
 
 export interface AwardWinnerUpdate {
@@ -4648,6 +4745,91 @@ export interface AwardWinnerUpdate {
   name?: string;
   displayOrder?: number;
   published?: boolean;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  placing?: number;
+  /** @maxLength 600 */
+  citation?: string;
+  /**
+     * Must be one of the club's own player images or photo-library objects.
+     * @maxLength 500
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  statLineOverride?: string | null;
+}
+
+/**
+ * A runner-up or nominee (placing 2+). Never shown as a winner; admin-only until an awards night publishes it.
+ */
+export interface AwardNominee {
+  id: number;
+  awardId: number;
+  season: number;
+  /** @minimum 2 */
+  placing: number;
+  /** @nullable */
+  playerId: number | null;
+  name: string;
+  /**
+     * The tally figure that earned the place, e.g. "21 votes".
+     * @nullable
+     */
+  scoreLabel: string | null;
+}
+
+export interface AwardNomineeInput {
+  season: number;
+  /**
+     * @minimum 2
+     * @maximum 10
+     */
+  placing: number;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  playerId?: number | null;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  scoreLabel?: string | null;
+}
+
+export interface AwardNomineeUpdate {
+  season?: number;
+  /**
+     * @minimum 2
+     * @maximum 10
+     */
+  placing?: number;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  playerId?: number | null;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  scoreLabel?: string | null;
 }
 
 export interface PointsCategory {

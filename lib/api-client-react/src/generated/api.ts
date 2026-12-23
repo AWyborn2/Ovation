@@ -46,6 +46,9 @@ import type {
   AvailableClub,
   Award,
   AwardInput,
+  AwardNominee,
+  AwardNomineeInput,
+  AwardNomineeUpdate,
   AwardPointsConfig,
   AwardTally,
   AwardUpdate,
@@ -13643,6 +13646,297 @@ export const useCreateAwardWinner = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateAwardWinnerMutationOptions(options));
+    }
+
+export const getListAwardNomineesUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards/${id}/nominees`
+}
+
+/**
+ * @summary Runners-up and nominees for an award, every season (admin)
+ */
+export const listAwardNominees = async (id: number, options?: RequestInit): Promise<AwardNominee[]> => {
+
+  return customFetch<AwardNominee[]>(getListAwardNomineesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAwardNomineesQueryKey = (id: number,) => {
+    return [
+    `/api/awards/${id}/nominees`
+    ] as const;
+    }
+
+
+export const getListAwardNomineesQueryOptions = <TData = Awaited<ReturnType<typeof listAwardNominees>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAwardNominees>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAwardNomineesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAwardNominees>>> = ({ signal }) => listAwardNominees(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAwardNominees>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAwardNomineesQueryResult = NonNullable<Awaited<ReturnType<typeof listAwardNominees>>>
+export type ListAwardNomineesQueryError = ErrorType<void>
+
+
+/**
+ * @summary Runners-up and nominees for an award, every season (admin)
+ */
+
+export function useListAwardNominees<TData = Awaited<ReturnType<typeof listAwardNominees>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAwardNominees>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAwardNomineesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateAwardNomineeUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards/${id}/nominees`
+}
+
+/**
+ * @summary Add a runner-up or nominee to an award's season (admin)
+ */
+export const createAwardNominee = async (id: number,
+    awardNomineeInput: AwardNomineeInput, options?: RequestInit): Promise<AwardNominee> => {
+
+  return customFetch<AwardNominee>(getCreateAwardNomineeUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      awardNomineeInput,)
+  }
+);}
+
+
+
+
+export const getCreateAwardNomineeMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAwardNominee>>, TError,{id: number;data: BodyType<AwardNomineeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAwardNominee>>, TError,{id: number;data: BodyType<AwardNomineeInput>}, TContext> => {
+
+const mutationKey = ['createAwardNominee'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAwardNominee>>, {id: number;data: BodyType<AwardNomineeInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createAwardNominee(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAwardNomineeMutationResult = NonNullable<Awaited<ReturnType<typeof createAwardNominee>>>
+    export type CreateAwardNomineeMutationBody = BodyType<AwardNomineeInput>
+    export type CreateAwardNomineeMutationError = ErrorType<void>
+
+    /**
+ * @summary Add a runner-up or nominee to an award's season (admin)
+ */
+export const useCreateAwardNominee = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAwardNominee>>, TError,{id: number;data: BodyType<AwardNomineeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAwardNominee>>,
+        TError,
+        {id: number;data: BodyType<AwardNomineeInput>},
+        TContext
+      > => {
+      return useMutation(getCreateAwardNomineeMutationOptions(options));
+    }
+
+export const getUpdateAwardNomineeUrl = (id: number,) => {
+
+
+
+
+  return `/api/award-nominees/${id}`
+}
+
+/**
+ * @summary Update a runner-up or nominee (admin)
+ */
+export const updateAwardNominee = async (id: number,
+    awardNomineeUpdate: AwardNomineeUpdate, options?: RequestInit): Promise<AwardNominee> => {
+
+  return customFetch<AwardNominee>(getUpdateAwardNomineeUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      awardNomineeUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateAwardNomineeMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAwardNominee>>, TError,{id: number;data: BodyType<AwardNomineeUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAwardNominee>>, TError,{id: number;data: BodyType<AwardNomineeUpdate>}, TContext> => {
+
+const mutationKey = ['updateAwardNominee'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAwardNominee>>, {id: number;data: BodyType<AwardNomineeUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAwardNominee(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAwardNomineeMutationResult = NonNullable<Awaited<ReturnType<typeof updateAwardNominee>>>
+    export type UpdateAwardNomineeMutationBody = BodyType<AwardNomineeUpdate>
+    export type UpdateAwardNomineeMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a runner-up or nominee (admin)
+ */
+export const useUpdateAwardNominee = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAwardNominee>>, TError,{id: number;data: BodyType<AwardNomineeUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAwardNominee>>,
+        TError,
+        {id: number;data: BodyType<AwardNomineeUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAwardNomineeMutationOptions(options));
+    }
+
+export const getDeleteAwardNomineeUrl = (id: number,) => {
+
+
+
+
+  return `/api/award-nominees/${id}`
+}
+
+/**
+ * @summary Remove a runner-up or nominee (admin)
+ */
+export const deleteAwardNominee = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteAwardNomineeUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteAwardNomineeMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAwardNominee>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAwardNominee>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteAwardNominee'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAwardNominee>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAwardNominee(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAwardNomineeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAwardNominee>>>
+
+    export type DeleteAwardNomineeMutationError = ErrorType<void>
+
+    /**
+ * @summary Remove a runner-up or nominee (admin)
+ */
+export const useDeleteAwardNominee = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAwardNominee>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAwardNominee>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteAwardNomineeMutationOptions(options));
     }
 
 export const getUpdateAwardWinnerUrl = (id: number,) => {
