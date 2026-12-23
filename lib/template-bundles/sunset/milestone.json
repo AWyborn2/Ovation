@@ -1,6 +1,6 @@
 {
   "name": "Sunset milestone",
-  "version": 7,
+  "version": 8,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -2110,7 +2110,7 @@
                 "h": 1.88
               }
             },
-            "sig": "text:13urzgz0pk0ggs"
+            "sig": "text:0r4dq7i0sgbqtf"
           },
           {
             "kind": "text",
