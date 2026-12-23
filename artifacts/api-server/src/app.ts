@@ -128,6 +128,12 @@ clubTemplateBodies.post("/", tenantContext, requireAdmin, setDesignJson);
 clubTemplateBodies.put("/:id", tenantContext, requireAdmin, setDesignJson);
 app.use("/api/club-templates", clubTemplateBodies);
 
+// An awards night save sends the whole deck: up to 150 slides with MC notes
+// (about 470 KB at the schema's limits). Signed in first; only this one route.
+const awardsNightBodies = express.Router();
+awardsNightBodies.patch("/:id", tenantContext, requireAdmin, express.json({ limit: "1mb" }));
+app.use("/api/awards-nights", awardsNightBodies);
+
 // Explicit body ceilings, pinned at body-parser's own default rather than left
 // implicit. Bodies here are small JSON (settings patches, import reconcile
 // maps); images and logos travel as URLs and file uploads go through multer's

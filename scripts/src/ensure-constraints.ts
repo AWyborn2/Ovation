@@ -153,6 +153,16 @@ const CONSTRAINTS: ConstraintSpec[] = [
 /** CHECK constraints for the comment-only value sets (plan.md §5.4). */
 const CHECKS: { table: string; name: string; sql: string }[] = [
   {
+    table: "award_nominees",
+    name: "award_nominees_placing_check",
+    sql: `"placing" >= 2`,
+  },
+  {
+    table: "award_presentations",
+    name: "award_presentations_status_check",
+    sql: `"status" IN ('draft', 'ready', 'presented', 'published')`,
+  },
+  {
     table: "tenants",
     name: "tenants_plan_check",
     sql: `"plan" IN ('free', 'club', 'pro', 'pilot')`,

@@ -51,6 +51,24 @@ describe("buildAwardsNightSlides", () => {
     expect(slides.every((s) => s.notes === "" && s.skip === false)).toBe(true);
   });
 
+  it("reveals the club's last-listed award last, whatever category it is in", () => {
+    const slides = buildAwardsNightSlides(
+      [
+        award(1, 1, "Club awards"), // Fielding award, early in the list
+        award(2, 5, "Grade awards"),
+        award(3, 16, "club Awards "), // the club champion: same category, other spelling
+      ],
+      opts,
+    );
+    const reveals = slides.filter((s) => s.type === "reveal").map((s) => s.awardId);
+    expect(reveals.at(-1)).toBe(3);
+    // One section per category, case and spacing ignored, first spelling kept.
+    expect(slides.filter((s) => s.type === "section").map((s) => s.heading)).toEqual([
+      "Grade awards",
+      "Club awards",
+    ]);
+  });
+
   it("leaves out the sponsors slide when the club has none", () => {
     const slides = buildAwardsNightSlides([award(1, 1, null)], { ...opts, hasSponsors: false });
     expect(slides.some((s) => s.type === "sponsors")).toBe(false);

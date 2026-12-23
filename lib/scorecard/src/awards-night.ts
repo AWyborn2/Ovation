@@ -54,9 +54,11 @@ function slide(
  *   (nominees when it has runners-up, then the reveal) → season in numbers →
  *   sponsors → thanks.
  *
- * Awards keep the club's display order, so the club's big medal (usually last
- * in the list) is revealed last. Categories appear in the order of their first
- * award. Unpublished awards are included: the admin decides on the night.
+ * Awards keep the club's display order within a category, and categories
+ * play in the order of their last award, so the club's last-listed award (its
+ * big medal) is the final reveal. Pass only the awards that belong on the
+ * night (the API passes published awards and any with a winner or runner-up
+ * this season).
  */
 export function buildAwardsNightSlides(
   awards: readonly AwardsNightAwardInput[],
@@ -64,19 +66,28 @@ export function buildAwardsNightSlides(
 ): AwardsNightSlide[] {
   const taken = new Set<string>();
   const ordered = [...awards].sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
-  const byCategory = new Map<string, AwardsNightAwardInput[]>();
+  // Group case- and space-insensitively ("Grade Awards" = "grade awards"),
+  // shown with the first spelling met.
+  const groups = new Map<string, { label: string; awards: AwardsNightAwardInput[] }>();
   for (const a of ordered) {
-    const c = a.category?.trim() || UNCATEGORISED;
-    if (!byCategory.has(c)) byCategory.set(c, []);
-    byCategory.get(c)!.push(a);
+    const label = a.category?.trim().replace(/\s+/g, " ") || UNCATEGORISED;
+    const key = label.toLowerCase();
+    if (!groups.has(key)) groups.set(key, { label, awards: [] });
+    groups.get(key)!.awards.push(a);
   }
+  // A category plays in the order of its LAST award, so the category holding
+  // the club's last-listed award (its big medal) plays last, and that award is
+  // the night's final reveal.
+  const lastIndex = (g: { awards: AwardsNightAwardInput[] }) =>
+    ordered.indexOf(g.awards[g.awards.length - 1]!);
+  const byCategory = [...groups.values()].sort((a, b) => lastIndex(a) - lastIndex(b));
 
   const slides: AwardsNightSlide[] = [
     slide("title", taken, { heading: `${opts.clubName} ${opts.seasonLabel} Awards Night` }),
     slide("welcome", taken, { heading: "Welcome" }),
   ];
-  for (const [category, list] of byCategory) {
-    slides.push(slide("section", taken, { heading: category }));
+  for (const { label, awards: list } of byCategory) {
+    slides.push(slide("section", taken, { heading: label }));
     for (const a of list) {
       if (a.hasNominees) slides.push(slide("nominees", taken, { awardId: a.id }));
       slides.push(slide("reveal", taken, { awardId: a.id }));

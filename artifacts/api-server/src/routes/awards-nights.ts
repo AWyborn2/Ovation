@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import {
   db,
   awardsTable,
@@ -19,6 +19,7 @@ import {
   RebuildAwardsNightParams,
 } from "@workspace/api-zod";
 import {
+  AWARD_SLIDE_TYPES,
   awardsNightWarnings,
   buildAwardsNightSlides,
   type AwardsNightAwardState,
@@ -30,6 +31,7 @@ import { getTenantId } from "../middlewares/tenant-context";
 import { getTenantBrand } from "../lib/tenant-brand";
 import { winnerPlayerIds } from "../lib/award-recipients";
 import { seasonLabel } from "../lib/grades-helpers";
+import { resolveActivePackId } from "@workspace/scorecard/queued-carousel";
 
 /**
  * Awards night slide shows (plan 2026-12-23-001, Phase 2). Admin-only and
@@ -43,7 +45,13 @@ const router: IRouter = Router();
 async function seasonAwards(tenantId: number, season: number) {
   const awards = await db.select().from(awardsTable).where(eq(awardsTable.tenantId, tenantId));
   const ids = awards.map((a) => a.id);
-  if (ids.length === 0) return { awards, winners: [], nomineeAwardIds: new Set<number>() };
+  if (ids.length === 0) {
+    return {
+      awards,
+      winners: [] as (typeof awardWinnersTable.$inferSelect)[],
+      nomineeAwardIds: new Set<number>(),
+    };
+  }
   const [winners, nominees] = await Promise.all([
     db
       .select()
@@ -70,7 +78,7 @@ async function seasonAwards(tenantId: number, season: number) {
 }
 
 async function buildSlides(tenantId: number, season: number): Promise<AwardsNightSlide[]> {
-  const [{ awards, nomineeAwardIds }, brand, sponsors] = await Promise.all([
+  const [{ awards, winners, nomineeAwardIds }, brand, sponsors] = await Promise.all([
     seasonAwards(tenantId, season),
     getTenantBrand(tenantId),
     db
@@ -79,8 +87,14 @@ async function buildSlides(tenantId: number, season: number): Promise<AwardsNigh
       .where(eq(sponsorsTable.tenantId, tenantId))
       .limit(1),
   ]);
+  const winnerAwardIds = new Set(winners.map((w) => w.awardId));
+  // Only awards that belong on the night: published ones, and any with a
+  // winner or runner-up this season. Retired drafts stay out.
+  const onTheNight = awards.filter(
+    (a) => a.published || winnerAwardIds.has(a.id) || nomineeAwardIds.has(a.id),
+  );
   return buildAwardsNightSlides(
-    awards.map((a) => ({
+    onTheNight.map((a) => ({
       id: a.id,
       title: a.title,
       category: a.category,
@@ -148,28 +162,42 @@ async function tenantDeck(tenantId: number, id: number) {
   return row;
 }
 
-function isoDate(d: Date | string): string {
-  return typeof d === "string" ? d.slice(0, 10) : d.toISOString().slice(0, 10);
-}
-
 function bad(status: number, message: string): Error {
   return Object.assign(new Error(message), { status });
 }
 
-/** Slide ids are unique, and every award a slide names is this club's own. */
-async function checkSlides(tenantId: number, slides: readonly AwardsNightSlide[]) {
+/**
+ * Slide ids are unique, and no slide names another club's award. An award id
+ * that no longer exists (deleted since) is allowed: the deck still saves and
+ * the builder warns about that slide. Returns the slides with any award id
+ * dropped from slide types that don't show an award.
+ */
+async function checkSlides(
+  tenantId: number,
+  slides: readonly AwardsNightSlide[],
+): Promise<AwardsNightSlide[]> {
   const ids = slides.map((s) => s.id);
   if (new Set(ids).size !== ids.length) throw bad(400, "Each slide needs its own id.");
-  const awardIds = [...new Set(slides.flatMap((s) => (s.awardId == null ? [] : [s.awardId])))];
-  if (awardIds.length === 0) return;
-  const own = await db
+  const clean = slides.map((s) => (AWARD_SLIDE_TYPES.has(s.type) ? s : { ...s, awardId: null }));
+  const awardIds = [...new Set(clean.flatMap((s) => (s.awardId == null ? [] : [s.awardId])))];
+  if (awardIds.length === 0) return clean;
+  // Serial ids are never reused, so an id that exists for another club can
+  // only be that club's award.
+  const foreign = await db
     .select({ id: awardsTable.id })
     .from(awardsTable)
-    .where(and(eq(awardsTable.tenantId, tenantId), inArray(awardsTable.id, awardIds)));
-  if (own.length !== awardIds.length) {
+    .where(and(ne(awardsTable.tenantId, tenantId), inArray(awardsTable.id, awardIds)))
+    .limit(1);
+  if (foreign.length > 0) {
     throw bad(422, "A slide points at an award that isn't one of this club's awards.");
   }
+  return clean;
 }
+
+/** Statuses an admin can set here: only between draft and ready, and only from them. */
+const EDITABLE_STATUSES = new Set(["draft", "ready"]);
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 router.get("/awards-nights", requireAdmin, async (req, res): Promise<void> => {
   const rows = await db
@@ -248,19 +276,43 @@ router.patch(
     }
     const tenantId = getTenantId(req);
     const d = body.data;
-    if (d.slides) await checkSlides(tenantId, d.slides);
+    // The event date is a calendar date: take the YYYY-MM-DD the client sent,
+    // never a Date converted through UTC (Perth would lose a day).
+    const rawDate = (req.body as { eventDate?: unknown }).eventDate;
+    if (d.eventDate != null && !(typeof rawDate === "string" && DATE_ONLY.test(rawDate))) {
+      res.status(400).json({ error: "eventDate must be a date like 2027-03-20" });
+      return;
+    }
+    const existing = await tenantDeck(tenantId, params.data.id);
+    if (!existing) {
+      res.status(404).json({ error: "Awards night not found" });
+      return;
+    }
+    // Presenting and publishing are their own steps: a presented or published
+    // night can't be moved back to draft or ready here (that would revive an
+    // old presenter link in Phase 4).
+    if (d.status !== undefined && !EDITABLE_STATUSES.has(existing.status)) {
+      res
+        .status(409)
+        .json({ error: "This awards night has been presented; its status can't change here." });
+      return;
+    }
+    const slides = d.slides ? await checkSlides(tenantId, d.slides) : undefined;
     const [row] = await db
       .update(awardPresentationsTable)
       .set({
         ...(d.title === undefined ? {} : { title: d.title.trim() }),
-        // The validator parses the date; the column stores a plain YYYY-MM-DD.
+        // Stored exactly as sent (checked YYYY-MM-DD above).
         ...(d.eventDate === undefined
           ? {}
-          : { eventDate: d.eventDate ? isoDate(d.eventDate) : null }),
+          : { eventDate: d.eventDate == null ? null : (rawDate as string) }),
         ...(d.venue === undefined ? {} : { venue: d.venue?.trim() || null }),
         ...(d.status === undefined ? {} : { status: d.status }),
-        ...(d.packId === undefined ? {} : { packId: d.packId }),
-        ...(d.slides === undefined ? {} : { slides: d.slides }),
+        // Only a known Social Studio look (unknown ids fall back to the default).
+        ...(d.packId === undefined
+          ? {}
+          : { packId: d.packId ? resolveActivePackId(d.packId) : null }),
+        ...(slides === undefined ? {} : { slides }),
         updatedAt: new Date(),
       })
       .where(
@@ -304,6 +356,10 @@ router.post(
         ),
       )
       .returning();
+    if (!row) {
+      res.status(404).json({ error: "Awards night not found" });
+      return;
+    }
     res.json(await present(row));
   },
 );
