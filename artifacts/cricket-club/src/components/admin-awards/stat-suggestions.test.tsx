@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type * as ApiClient from "@workspace/api-client-react";
 import { StatSuggestions } from "./stat-suggestions";
 
 const leaders = vi.hoisted(() => ({
@@ -8,7 +9,7 @@ const leaders = vi.hoisted(() => ({
 }));
 
 vi.mock("@workspace/api-client-react", async (orig) => ({
-  ...(await orig<typeof import("@workspace/api-client-react")>()),
+  ...(await orig<typeof ApiClient>()),
   getGetSeniorSeasonTopPerformersQueryKey: () => ["top"],
   useGetSeniorSeasonTopPerformers: () => ({
     isLoading: false,

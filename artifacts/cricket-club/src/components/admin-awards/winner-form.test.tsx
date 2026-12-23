@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type * as ApiClient from "@workspace/api-client-react";
 import { WinnerForm } from "./winner-form";
 import { WinnerName } from "../awards-tab";
 
@@ -24,7 +25,7 @@ vi.mock("@/components/player-typeahead", () => ({
 
 // The slide-photo picker reads the first linked player's photos.
 vi.mock("@workspace/api-client-react", async (orig) => ({
-  ...(await orig<typeof import("@workspace/api-client-react")>()),
+  ...(await orig<typeof ApiClient>()),
   getListPlayerImagesQueryKey: (id: number) => ["player-images", id],
   useListPlayerImages: (id: number) => ({
     data:
