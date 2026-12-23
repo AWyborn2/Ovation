@@ -1,6 +1,6 @@
 {
   "name": "Gold Foil matchSummary",
-  "version": 6,
+  "version": 7,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -2231,7 +2231,10 @@
                 "h": 1.85
               }
             },
-            "sig": "text:0x6ssrh0c1cr6y"
+            "sig": "text:0x6ssrh0c1cr6y",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2268,7 +2271,10 @@
                 "h": 2.82
               }
             },
-            "sig": "text:1sjz3mb06pkj40"
+            "sig": "text:1sjz3mb06pkj40",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2299,7 +2305,10 @@
                 "h": 1.9
               }
             },
-            "sig": "text:081pdt21n1vrnx"
+            "sig": "text:081pdt21n1vrnx",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "shape",
@@ -3889,7 +3898,7 @@
                 {
                   "field": "grade",
                   "x": 9.41,
-                  "w": 54.0,
+                  "w": 54,
                   "y": 3.7,
                   "h": 24.61,
                   "style": {

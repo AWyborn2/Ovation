@@ -811,6 +811,13 @@ export interface LadderCardRow {
 }
 
 /**
+ * The grade's latest completed round that season (Ladder card, "AFTER ROUND n"); null when none is known.
+ */
+export interface LadderRound {
+  round: number | null;
+}
+
+/**
  * A single leader entry for the Club Leaderboard card (name + tally).
  */
 export interface CardLeader {
@@ -13914,6 +13921,17 @@ grade: string;
  * Season start year. Accepted for symmetry/forward-compat; the all-time ladder table does not filter on it today.
  */
 season?: number;
+};
+
+export type GetSocialLadderRoundParams = {
+/**
+ * App grade (e.g. "A Grade").
+ */
+grade: string;
+/**
+ * Season start year (e.g. 2026 for 2026/27).
+ */
+season: number;
 };
 
 export type GetSocialClubSeasonTotalsParams = {

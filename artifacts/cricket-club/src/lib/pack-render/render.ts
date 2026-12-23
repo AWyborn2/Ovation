@@ -17,7 +17,7 @@ import { isSetKind, planCardSet } from "../card-sets/plan";
 import { getPackManifest } from "../pack-templates/registry";
 import type { ShareCardInput, CardSize } from "../share-card";
 import { maxSponsorLogos } from "../share-card/sponsor-limit";
-import { sponsorShowsName } from "@workspace/scorecard/card-sponsors";
+import { hasSponsorNameLine, sponsorShowsName } from "@workspace/scorecard/card-sponsors";
 import type { CardThemeLike } from "./tokens";
 import type { BoundInput, PackCardData, PackColourMode, PackTokens } from "./types";
 import { fieldDefaults, hasLandscapeFormat, resolveTemplate, selectFormatHtml } from "./templates";
@@ -196,25 +196,14 @@ function layerImages(
  * sponsor logos too: the classic looks' "Proudly sponsored by" panel shows a
  * player's sponsor, and Text names that one sponsor once, in the Portrait and
  * Story footer. A design with no name line (the Sponsored Player look) keeps
- * them, and Square and Landscape keep their own footers as they were.
+ * them, and Square and Landscape keep their own footers as they were. A club
+ * kind (`SPONSOR_SHOW_PER_LOOK_KINDS`) is switched per look and at Portrait
+ * and Story only, where its name line is (`sponsorShowsName`).
  */
 function dropSponsorLogos(images: Record<string, string>, adj: unknown, size: CardSize): void {
   for (const slot of ["sponsor1", "sponsor2", "sponsor3"]) delete images[slot];
   if ((size === "portrait" || size === "story") && hasSponsorNameLine(adj))
     for (const slot of ["playerSponsorLogo", "playerSponsor2Logo"]) delete images[slot];
-}
-
-/** Whether a document has a layer drawn only with no `sponsor1` (the sponsor's name line). */
-function hasSponsorNameLine(adj: unknown): boolean {
-  const pages = (adj as { pages?: Record<string, { layers?: unknown[] } | undefined> } | null)
-    ?.pages;
-  if (!pages) return false;
-  const named = (layers: unknown[] | undefined): boolean =>
-    (layers ?? []).some((raw) => {
-      const layer = raw as { showWhen?: { noField?: unknown }; children?: unknown[] };
-      return layer?.showWhen?.noField === "sponsor1" || named(layer?.children);
-    });
-  return Object.values(pages).some((page) => named(page?.layers));
 }
 
 /** Apply a pack's club-mode markup swaps (e.g. Sunset's club sky). */
@@ -288,7 +277,7 @@ export function renderPackCard(
     if (data) applyPackData(withData, data, input.kind);
     // Sponsor as Text (the Fields panel's Logo / Text): the logo layers drop
     // out and the name line shows, as for a sponsor with no logo.
-    if (sponsorShowsName(input.kind, adj?.sponsorShow))
+    if (sponsorShowsName(input.kind, adj?.sponsorShow, adj, size))
       dropSponsorLogos(withData.images, adj, size);
     const layers = renderFreeLayers(
       withInningsWording(adj, input),
@@ -355,7 +344,8 @@ export function renderPackCard(
   // A card set to show its sponsor as Text (the Fields panel's Logo / Text):
   // no logo, so the footer's name line shows instead, as it does when the
   // sponsor has no logo. Nothing saved: the logo, as before.
-  if (sponsorShowsName(input.kind, adj?.sponsorShow)) dropSponsorLogos(bound.images, adj, size);
+  if (sponsorShowsName(input.kind, adj?.sponsorShow, adj, size))
+    dropSponsorLogos(bound.images, adj, size);
   // Editor field overrides win over the input and the tenant overlay.
   const values = applyFieldOverrides({ ...fieldDefaults(template), ...bound.values }, adj);
   // The monogram stand-in for a crest: the tenant's initials unless overridden.

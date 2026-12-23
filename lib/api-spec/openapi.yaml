@@ -13076,6 +13076,42 @@ paths:
                 items:
                   $ref: "#/components/schemas/LadderCardRow"
 
+  /social-prefill/ladder-round:
+    get:
+      operationId: getSocialLadderRound
+      tags: [socialCards]
+      summary: >-
+        Ladder card (A7) prefill: the grade's latest completed round that
+        season, for the card's "AFTER ROUND n" line. Admin + socialStudio
+        entitlement.
+      description: >-
+        The highest numbered regular-season round in which the tenant's club
+        has a finished (or abandoned) match in the grade that season, from the
+        central matches (`centralClubMatches`). Finals are not numbered rounds.
+        `round` is null when none is known; the card then leaves the line out.
+      parameters:
+        - name: grade
+          in: query
+          required: true
+          schema:
+            type: string
+          description: App grade (e.g. "A Grade").
+        - name: season
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Season start year (e.g. 2026 for 2026/27).
+      responses:
+        "200":
+          description: The latest completed round, or null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LadderRound"
+        "400":
+          description: grade or season missing.
+
   /social-prefill/club-season-totals:
     get:
       operationId: getSocialClubSeasonTotals
@@ -14286,6 +14322,17 @@ components:
           type: integer
         isClub:
           type: boolean
+
+    LadderRound:
+      type: object
+      description: >-
+        The grade's latest completed round that season (Ladder card, "AFTER
+        ROUND n"); null when none is known.
+      required: [round]
+      properties:
+        round:
+          type: integer
+          nullable: true
 
     CardLeader:
       type: object

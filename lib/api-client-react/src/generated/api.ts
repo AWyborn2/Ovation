@@ -212,6 +212,7 @@ import type {
   GetSocialCalendarParams,
   GetSocialClubSeasonTotalsParams,
   GetSocialLadderPrefillParams,
+  GetSocialLadderRoundParams,
   GetSocialRoundResultsPrefillParams,
   GetSocialWeekendWrapPrefillParams,
   GetTemplatePreviewInputParams,
@@ -301,6 +302,7 @@ import type {
   KioskTokenResponse,
   KnownCardCrestList,
   LadderCardRow,
+  LadderRound,
   LayerPhotoPreview,
   LayerPhotoPreviewRequest,
   LibraryElement,
@@ -40512,6 +40514,91 @@ export function useGetSocialLadderPrefill<TData = Awaited<ReturnType<typeof getS
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetSocialLadderPrefillQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetSocialLadderRoundUrl = (params: GetSocialLadderRoundParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/social-prefill/ladder-round?${stringifiedParams}` : `/api/social-prefill/ladder-round`
+}
+
+/**
+ * The highest numbered regular-season round in which the tenant's club has a finished (or abandoned) match in the grade that season, from the central matches (`centralClubMatches`). Finals are not numbered rounds. `round` is null when none is known; the card then leaves the line out.
+ * @summary Ladder card (A7) prefill: the grade's latest completed round that season, for the card's "AFTER ROUND n" line. Admin + socialStudio entitlement.
+ */
+export const getSocialLadderRound = async (params: GetSocialLadderRoundParams, options?: RequestInit): Promise<LadderRound> => {
+
+  return customFetch<LadderRound>(getGetSocialLadderRoundUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSocialLadderRoundQueryKey = (params?: GetSocialLadderRoundParams,) => {
+    return [
+    `/api/social-prefill/ladder-round`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSocialLadderRoundQueryOptions = <TData = Awaited<ReturnType<typeof getSocialLadderRound>>, TError = ErrorType<void>>(params: GetSocialLadderRoundParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSocialLadderRound>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSocialLadderRoundQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSocialLadderRound>>> = ({ signal }) => getSocialLadderRound(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSocialLadderRound>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSocialLadderRoundQueryResult = NonNullable<Awaited<ReturnType<typeof getSocialLadderRound>>>
+export type GetSocialLadderRoundQueryError = ErrorType<void>
+
+
+/**
+ * @summary Ladder card (A7) prefill: the grade's latest completed round that season, for the card's "AFTER ROUND n" line. Admin + socialStudio entitlement.
+ */
+
+export function useGetSocialLadderRound<TData = Awaited<ReturnType<typeof getSocialLadderRound>>, TError = ErrorType<void>>(
+ params: GetSocialLadderRoundParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSocialLadderRound>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSocialLadderRoundQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

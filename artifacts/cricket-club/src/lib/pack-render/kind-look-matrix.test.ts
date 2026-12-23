@@ -11,12 +11,14 @@
  *     draws none.
  *  3. Sponsor logo: the sponsor's logo is drawn (the footer tile or the
  *     strip), and a name line names it only when it has no logo.
- *  4. Logo / Text switch: offered (`SPONSOR_SHOW_KINDS`) exactly for the kinds
- *     whose every look has the name line, and Text then names the sponsor
- *     once with no logo.
+ *  4. Logo / Text switch: offered (`sponsorShowOffered`) for the kinds whose
+ *     every look has the name line, and per look for the club kinds where the
+ *     look's design has one; Text then names the sponsor once with no logo.
  *  5. Single sponsor on player cards: a player with their own sponsor shows
  *     exactly one logo, theirs; a player without one shows exactly one logo,
  *     the club's presenting sponsor's (Ash, 23 Dec 2026).
+ *  6. Sponsor shown once: at every size, a card draws its sponsor once, as
+ *     its logo or, with no logo, as its name line, never both.
  *
  * Where a check doesn't apply by design, or a gap is left for a decision, the
  * tables below say so; the doc lists the same.
@@ -37,8 +39,15 @@ import {
   PLAYER_SPONSOR_KINDS,
   SINGLE_SPONSOR_PLAYER_KINDS,
   SPONSOR_SHOW_KINDS,
+  SPONSOR_SHOW_PER_LOOK_KINDS,
+  sponsorShowOffered,
 } from "@workspace/scorecard/card-sponsors";
-import { isDocumentV2, normaliseDocument, primaryPage } from "@workspace/scorecard/kind-templates";
+import {
+  isDocumentV2,
+  normaliseDocument,
+  pageForInput,
+  primaryPage,
+} from "@workspace/scorecard/kind-templates";
 import {
   buildCardInput,
   initialCardState,
@@ -84,6 +93,7 @@ const doc = (look: string, kind: string): CardAdjustments =>
   ).document;
 
 const SIZES = ["portrait", "story"] as const;
+const ALL_SIZES = ["square", "portrait", "story", "landscape"] as const;
 const CLUB = "Seaview Park CC";
 const CREST = "https://cdn.example.org/crest.png";
 const PHOTO = "https://cdn.example.org/create-picked.jpg";
@@ -220,6 +230,9 @@ const ROUND = {
   ],
 } as never;
 
+/** The grade's latest completed round (`GET /social-prefill/ladder-round`). */
+const LADDER_ROUND = 10;
+
 /**
  * Each kind's Create prefill with realistic data, as its panel applies it
  * (`{ ...card.state, ...patch }`), or why it isn't driven here.
@@ -293,6 +306,7 @@ const PREFILL: Record<string, { patch: () => CardFormState } | { none: string }>
               isClub: i === 0,
             }) as never,
         ),
+        LADDER_ROUND,
       ),
   },
   clubLeaderboard: {
@@ -394,24 +408,18 @@ const HAND_FILLED: Record<string, readonly string[]> = {
   teamOfWeek: ["title"],
 };
 
-/**
- * Sample data a prefill still leaves on the card, by kind (`Not fixed here`:
- * the mappers are in `card-forms/prefill.ts`, being changed on another
- * branch). The test fails once one is fixed, so the matrix is kept true.
- */
-const PREFILL_GAPS: Record<string, readonly string[]> = {
-  // fixtureToMatchDayState sets no grade and keeps the sample's note.
-  matchDay: ["grade (sample card)", "note.body (sample card)", "note.title (sample card)"],
-  // ladderRowsToState has no round to say "AFTER ROUND n"; the sample's stays.
-  ladder: ["asOfLabel (sample card)"],
-};
+/** A kind's sample card with its Create prefill applied, as the panel applies it. */
+function prefilled(kind: string, patch: CardFormState): ShareCardInput {
+  const k = kind as CardKind;
+  return buildCardInput(k, { ...initialCardState(k, CLUB), ...patch }, false);
+}
 
 /** The live fields a drawn design shows from the template's sample or the kind's sample card. */
 function sampleLeaks(look: string, kind: string, size: CardSize): string[] {
   const spec = PREFILL[kind];
   if (!spec || "none" in spec) return [];
   const k = kind as CardKind;
-  const filled = buildCardInput(k, { ...initialCardState(k, CLUB), ...spec.patch() }, false);
+  const filled = prefilled(kind, spec.patch());
   const sample = buildCardInput(k, initialCardState(k, CLUB), false);
   const data = realData();
   const adj = doc(look, kind);
@@ -456,15 +464,11 @@ const SPONSOR_GAPS: Record<string, string> = {
 };
 
 /**
- * Match results in the strip looks name the presenting sponsor in the card's
- * own "presented by" line as well as drawing its logo in the strip (`Not fixed
- * here`: a design decision).
+ * Looks whose club kinds draw a lone logo with no name line to fall back to
+ * (Duotone's match day, match result and team list): the Logo / Text switch
+ * is per look for those kinds (`sponsorShowOffered`), so it isn't offered here.
  */
-const NAMED_WITH_LOGO = new Set(
-  ["bold-type", "broadcast-dark", "gold-foil", "neon-night", "sunset"].map(
-    (look) => `${look}/matchSummary`,
-  ),
-);
+const NO_NAME_LINE_LOOKS = new Set(["duotone"]);
 
 const covered = INDEX.flatMap(({ look, kind }) =>
   SIZES.filter((size) => coversSize(doc(look, kind), kind, size)).map((size) => ({
@@ -511,14 +515,64 @@ describe("1. Create prefill binds every drawn field", () => {
   for (const { look, kind, size } of covered) {
     const spec = PREFILL[kind];
     if (!spec || "none" in spec) continue;
-    it(`${look}/${kind} at ${size}: ${PREFILL_GAPS[kind] ? "only the recorded sample text left" : "no sample text left"}`, () => {
-      // The classic looks' matchDay note is drawn only where the look has one.
-      const leaks = sampleLeaks(look, kind, size);
-      expect(leaks.filter((l) => !PREFILL_GAPS[kind]?.includes(l))).toEqual([]);
-      if (PREFILL_GAPS[kind])
-        expect(leaks.length, "the recorded gap is still there").toBeGreaterThan(0);
+    it(`${look}/${kind} at ${size}: no sample text left`, () => {
+      expect(sampleLeaks(look, kind, size)).toEqual([]);
     });
   }
+
+  /** The text a drawn card shows (every layer's own text). */
+  const textOf = (html: string) =>
+    drawn(html)
+      .map(({ el }) => el.textContent ?? "")
+      .join(" | ");
+  const tokenDrawn = (look: string, kind: string, token: string) =>
+    JSON.stringify(doc(look, kind)).includes(`{{${token}}}`);
+
+  // Match Day (fixed in the audit follow-up): the fixture's grade, no sample note.
+  const matchDay = prefilled("matchDay", fixtureToMatchDayState(fixture({ grade: "B Grade" })));
+  it("a Create-prefilled Match Day card draws the fixture page (the other pages are a carousel's)", () => {
+    expect(pageForInput(matchDay)).toBe("fixture");
+  });
+  for (const { look, kind, size } of covered) {
+    if (kind !== "matchDay") continue;
+    it(`${look}/matchDay at ${size}: the fixture's grade, and no sample note`, () => {
+      const text = textOf(draw(matchDay, doc(look, kind), size, realData()));
+      if (tokenDrawn(look, kind, "grade")) expect(text.toUpperCase()).toContain("B GRADE");
+      expect(text).not.toContain("SELECTION NOTE");
+      expect(text).not.toContain("Squad announced");
+    });
+  }
+
+  // Ladder (fixed in the audit follow-up): the latest completed round, or no line.
+  const ladderRows = (PREFILL.ladder as { patch: () => CardFormState }).patch().rows;
+  for (const { look, kind, size } of covered) {
+    if (kind !== "ladder") continue;
+    it(`${look}/ladder at ${size}: AFTER ROUND ${LADDER_ROUND}, or no line with no round`, () => {
+      const withRound = prefilled("ladder", ladderRowsToState("B Grade", [], LADDER_ROUND));
+      const noRound = prefilled("ladder", ladderRowsToState("B Grade", [], null));
+      for (const input of [withRound, noRound]) Object.assign(input, { rows: ladderRows });
+      expect(textOf(draw(withRound, doc(look, kind), size, realData()))).toContain(
+        `AFTER ROUND ${LADDER_ROUND}`,
+      );
+      const html = draw(noRound, doc(look, kind), size, realData());
+      expect(textOf(html)).not.toContain("AFTER ROUND");
+      // A line of its own is hidden by its showWhen; a shared line drops the separator.
+      for (const { id, el } of drawn(html))
+        if (layersById(doc(look, kind)).get(id)?.content === "{{asOfLabel}}")
+          expect(el.textContent ?? "", id).toBe("");
+      expect(textOf(html)).not.toMatch(/·\s*(\||$)/);
+    });
+  }
+  it("every look's own round line is hidden with no round (showWhen field)", () => {
+    for (const { look, kind } of INDEX) {
+      if (kind !== "ladder") continue;
+      for (const layer of layersById(doc(look, kind)).values()) {
+        const l = layer as { content?: string; showWhen?: { field?: string } };
+        if (l.content?.trim() === "{{asOfLabel}}")
+          expect(l.showWhen?.field, `${look} ladder`).toBe("asOfLabel");
+      }
+    }
+  });
 });
 
 /** Whether the page a kind's card draws has a photo layer (`kind: "photo"`) at `size`. */
@@ -571,9 +625,8 @@ describe("3. Sponsor logo: drawn, with the name line only as the fallback", () =
         return;
       }
       expect(sponsorLogos(withLogo), "the sponsor's logo").toContain(PRESENTING_LOGO);
-      expect(namesSponsor(withLogo, PRESENTING), "named beside its logo").toBe(
-        NAMED_WITH_LOGO.has(`${look}/${kind}`) ? 1 : 0,
-      );
+      // One sponsor display (the strip looks' match result included): the logo, no name.
+      expect(namesSponsor(withLogo, PRESENTING), "named beside its logo").toBe(0);
       // With no logo, a design with a name line names it there instead.
       if (hasNameLine(doc(look, kind))) {
         const noLogo = draw(
@@ -583,7 +636,7 @@ describe("3. Sponsor logo: drawn, with the name line only as the fallback", () =
           realData({ sponsors: [{ name: PRESENTING, logoUrl: "" }] }),
         );
         expect(sponsorLogos(noLogo)).toEqual([]);
-        expect(namesSponsor(noLogo, PRESENTING)).toBeGreaterThanOrEqual(1);
+        expect(namesSponsor(noLogo, PRESENTING)).toBe(1);
       }
     });
   }
@@ -593,7 +646,7 @@ describe("3. Sponsor logo: drawn, with the name line only as the fallback", () =
 const hasNameLine = (adj: CardAdjustments) => JSON.stringify(adj).includes('"noField":"sponsor1"');
 
 describe("4. Logo / Text switch", () => {
-  it("is offered for exactly the kinds whose every look has the name line", () => {
+  it("is offered on every single-card kind with a club sponsor; sets have none", () => {
     const kinds = new Set(INDEX.map((t) => t.kind));
     for (const kind of kinds) {
       // A set (a carousel) has no switch: the Fields panel offers it on single cards.
@@ -604,13 +657,39 @@ describe("4. Logo / Text switch", () => {
       const looks = INDEX.filter(
         (t) => t.kind === kind && !NO_SPONSOR_LOOK(t.look) && !PLAYER_SPONSOR_LOOKS.has(t.look),
       );
-      const everyLook = looks.length > 0 && looks.every((t) => hasNameLine(doc(t.look, kind)));
-      expect(SPONSOR_SHOW_KINDS.has(kind), kind).toBe(everyLook);
+      if (looks.length === 0) continue;
+      expect(SPONSOR_SHOW_KINDS.has(kind), kind).toBe(true);
+      // Every look has the name line, but Duotone for the per-look kinds (recorded:
+      // this fails once one is added, so the matrix is kept true).
+      for (const t of looks) {
+        const named = hasNameLine(doc(t.look, kind));
+        const perLook = SPONSOR_SHOW_PER_LOOK_KINDS.has(kind);
+        expect(named, `${t.look}/${kind}`).toBe(!(perLook && NO_NAME_LINE_LOOKS.has(t.look)));
+        // Offered exactly where Text has a name line to show.
+        expect(sponsorShowOffered(kind, doc(t.look, kind)), `${t.look}/${kind}`).toBe(
+          perLook ? named : true,
+        );
+      }
     }
   });
 
+  it("the strip looks offer it on the club kinds (audit follow-up)", () => {
+    for (const look of [
+      "bold-type",
+      "broadcast-dark",
+      "club-kit",
+      "gold-foil",
+      "neon-night",
+      "sunset",
+    ])
+      for (const t of INDEX.filter(
+        (x) => x.look === look && SPONSOR_SHOW_PER_LOOK_KINDS.has(x.kind),
+      ))
+        expect(sponsorShowOffered(t.kind, doc(look, t.kind)), `${look}/${t.kind}`).toBe(true);
+  });
+
   for (const { look, kind, size } of covered) {
-    if (!SPONSOR_SHOW_KINDS.has(kind) || PLAYER_SPONSOR_LOOKS.has(look)) continue;
+    if (!sponsorShowOffered(kind, doc(look, kind)) || PLAYER_SPONSOR_LOOKS.has(look)) continue;
     it(`${look}/${kind} at ${size}: Text names the sponsor once, with no logo`, () => {
       const adj = { ...doc(look, kind), sponsorShow: "text" } as CardAdjustments;
       const html = draw(sampleInput(kind), adj, size, realData());
@@ -661,5 +740,67 @@ describe("5. Single sponsor on player cards", () => {
           expect(namesSponsor(html, name), name).toBe(1);
         }
       });
+  }
+});
+
+/**
+ * 6. Sponsor shown once (fixed in the audit follow-up): wherever a card draws its
+ * sponsor, at every size it ships, it draws it once: the logo when there is
+ * one, else the name line (with no logo, or set to Text), never both and
+ * never twice. The strip looks' match result used to name the sponsor in its
+ * "presented by" line beside the strip logo.
+ */
+describe("6. Sponsor shown once", () => {
+  const everySize = INDEX.flatMap(({ look, kind }) =>
+    ALL_SIZES.filter((size) => coversSize(doc(look, kind), kind, size)).map((size) => ({
+      look,
+      kind,
+      size,
+    })),
+  );
+
+  it("covers every look and kind at every size it ships", () => {
+    expect(everySize.length).toBeGreaterThan(covered.length);
+  });
+
+  for (const { look, kind, size } of everySize) {
+    // The Sponsored Player look's player cards draw the player's own sponsor (check 5).
+    if (PLAYER_SPONSOR_LOOKS.has(look) && SINGLE_SPONSOR_PLAYER_KINDS.has(kind)) continue;
+    if (SPONSOR_GAPS[`${look}/${kind}`] || NO_SPONSOR_LOOK(look)) continue;
+    it(`${look}/${kind} at ${size}: the logo, or the name, once`, () => {
+      const input = sampleInput(kind);
+      const adj = doc(look, kind);
+      const logo = draw(input, adj, size, realData());
+      const shown = sponsorLogos(logo).filter((src) => src === PRESENTING_LOGO).length;
+      const named = namesSponsor(logo, PRESENTING);
+      expect(shown + named, "drawn and named").toBeLessThanOrEqual(1);
+      if (shown === 1) expect(named, "named beside its logo").toBe(0);
+      const noLogo = draw(
+        input,
+        adj,
+        size,
+        realData({ sponsors: [{ name: PRESENTING, logoUrl: "" }] }),
+      );
+      expect(namesSponsor(noLogo, PRESENTING), "named with no logo").toBeLessThanOrEqual(1);
+      if (size === "portrait" || size === "story") {
+        // The Portrait and Story designs always show it: the logo, or the name line.
+        expect(shown, "the logo").toBe(1);
+        if (hasNameLine(adj)) expect(namesSponsor(noLogo, PRESENTING), "the name").toBe(1);
+        if (sponsorShowOffered(kind, adj)) {
+          const text = draw(
+            input,
+            { ...adj, sponsorShow: "text" } as CardAdjustments,
+            size,
+            realData(),
+          );
+          expect(sponsorLogos(text), "Text: no logo").toEqual([]);
+          expect(namesSponsor(text, PRESENTING), "Text: the name").toBe(1);
+        }
+      } else if (SPONSOR_SHOW_PER_LOOK_KINDS.has(kind)) {
+        // A club kind's name line is at Portrait and Story: Square and Landscape keep the logo.
+        const text = { ...adj, sponsorShow: "text" } as CardAdjustments;
+        expect(draw(input, text, size, realData()), "Text at Square / Landscape").toBe(logo);
+      }
+    });
   }
 });
