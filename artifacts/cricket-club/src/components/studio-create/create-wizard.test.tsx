@@ -541,4 +541,139 @@ describe("Create wizard", () => {
       subjectPlayerId: 88,
     });
   });
+  // The Match prefill names the card's player (Ash, 23 Dec 2026): a debut card
+  // is about the match's debutant, so its photo and sponsors follow them.
+  const MATCH = {
+    id: 301,
+    grade: "A Grade",
+    season: 2026,
+    round: 5,
+    opponent: "Mandurah",
+    result: "Won",
+    abandoned: false,
+    playerCount: 11,
+  };
+  const matchRoutes = (extra: Array<[string, unknown]> = []): Array<[string, unknown]> => [
+    ...extra,
+    ["/api/grades", [{ grade: "A Grade" }]],
+    ["/api/matches", [MATCH]],
+  ];
+  const pickMatch = async () => {
+    const option = await screen.findByRole("option", { name: /vs Mandurah/ });
+    fireEvent.change(option.closest("select")!, { target: { value: "301" } });
+  };
+
+  it("a debut Match prefill links the match's debutant, the match's fields kept", async () => {
+    const calls = stubApi(
+      {},
+      matchRoutes([
+        [
+          "/caps/debutants",
+          [
+            // Another round's debutant is never this match's.
+            {
+              playerId: 76,
+              name: "Sam Keeper",
+              grade: "A Grade",
+              category: "male",
+              capNumber: 411,
+              season: 2026,
+              round: 4,
+            },
+            {
+              playerId: 77,
+              name: "Cameron Hill",
+              grade: "A Grade",
+              category: "male",
+              capNumber: 412,
+              season: 2026,
+              round: 5,
+            },
+          ],
+        ],
+      ]),
+    );
+    const { url } = renderWithHistory(<CreateWizard />, "/admin/social/create?kind=debut&step=3");
+    await pickMatch();
+    // The debutant is linked by itself, and can be changed.
+    expect(await screen.findByText("Hill, Cameron")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Prefill" }));
+
+    await waitFor(() => expect(url()).toBe("/admin/social/create?kind=debut&step=4"));
+    await screen.findByRole("button", { name: "Use Club Kit Team List" });
+    expect(screen.queryByText(/Filled with sample text/)).toBeNull();
+    const look = screen.getByRole("figure", { name: "Look preview" });
+    expect(look).toHaveTextContent("Cameron Hill");
+    expect(look).toHaveTextContent("Mandurah");
+
+    fireEvent.click(screen.getByRole("button", { name: "Use Club Kit Team List" }));
+    await waitFor(() => expect(url()).toBe("/admin/social/editor/501?format=portrait"));
+    const post = calls.find((c) => c.method === "POST" && c.url.includes("/social-drafts"))!;
+    expect(post.body).toMatchObject({
+      cardInput: {
+        kind: "debut",
+        playerName: "Cameron Hill",
+        grade: "A Grade",
+        opponent: "Mandurah",
+        round: 5,
+        season: "2026/27",
+        capNumber: 412,
+      },
+      subjectPlayerId: 77,
+    });
+    expect(JSON.stringify(post.body)).not.toMatch(/Sam Keeper/);
+  });
+
+  it("a player card's Match prefill waits for the player it is about, then links them", async () => {
+    const calls = stubApi(
+      {},
+      matchRoutes([
+        [
+          "/api/players",
+          {
+            players: [{ id: 42, givenName: "Jarod", surname: "Little" }],
+            total: 1,
+            page: 1,
+            limit: 10,
+          },
+        ],
+      ]),
+    );
+    const { url } = renderWithHistory(<CreateWizard />, "/admin/social/create?kind=player&step=3");
+    await pickMatch();
+    // A match alone names no one: Prefill waits for the player.
+    const prefill = screen.getByRole("button", { name: "Prefill" });
+    expect(prefill).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText("Search players…"), {
+      target: { value: "Lit" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /Little, Jarod/ }));
+    expect(prefill).toBeEnabled();
+    fireEvent.click(prefill);
+
+    await waitFor(() => expect(url()).toBe("/admin/social/create?kind=player&step=4"));
+    await screen.findByRole("button", { name: "Use Club Kit Team List" });
+    expect(screen.queryByText(/Filled with sample text/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Use Club Kit Team List" }));
+    await waitFor(() => expect(url()).toBe("/admin/social/editor/501?format=portrait"));
+    const post = calls.find((c) => c.method === "POST" && c.url.includes("/social-drafts"))!;
+    expect(post.body).toMatchObject({
+      cardInput: { kind: "player", playerName: "Jarod Little", gradesPlayed: "A Grade" },
+      subjectPlayerId: 42,
+    });
+  });
+
+  it("Juniors have no debut card, and a junior milestone never reads the senior debut list", async () => {
+    const calls = stubApi();
+    const { url } = renderWithHistory(
+      <CreateWizard />,
+      "/admin/social/create?team=junior&kind=debut&step=3",
+    );
+    // Back to the kinds: a debut is never a junior card.
+    expect(await screen.findByRole("heading", { name: "What are you making?" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Debut/ })).toBeNull();
+    expect(url()).toContain("team=junior");
+    expect(screen.queryByText("Debutant")).toBeNull();
+    expect(calls.some((c) => c.url.includes("/caps/debutants"))).toBe(false);
+  });
 });

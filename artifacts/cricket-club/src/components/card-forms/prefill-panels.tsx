@@ -29,6 +29,9 @@ import {
   useGetMilestonesBoard,
   useListSocialPrefillMoments,
   useListPremierships,
+  useListRecentDebutants,
+  getListRecentDebutantsQueryKey,
+  type DebutEntry,
   type MatchSummary as MatchSummaryDto,
   type MilestoneItem,
   type SocialPrefillMoment,
@@ -42,6 +45,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, Sparkles } from "lucide-react";
+import { PlayerTypeahead, type SelectedPlayer } from "@/components/player-typeahead";
+import { PLAYER_SPONSOR_KINDS, gradeMatchKey } from "@/lib/share-card/sponsor-limit";
 import { seasonLabel } from "@/lib/match-summary";
 import type { CardKind, ClubLeaderboardCategory } from "@/lib/share-card";
 import { initialCardState, type CardFormState } from "./logic";
@@ -125,10 +130,11 @@ export function PrefillPanel({
     return (
       <>
         <MomentPrefillPanel kind={kind} onApply={onApply} onPlayer={onPlayer} />
-        <MatchPrefillPanel kind={kind} onApply={onApply} />
+        <MatchPrefillPanel kind={kind} onApply={onApply} onPlayer={onPlayer} />
       </>
     );
-  if (source === "match") return <MatchPrefillPanel kind={kind} onApply={onApply} />;
+  if (source === "match")
+    return <MatchPrefillPanel kind={kind} onApply={onApply} onPlayer={onPlayer} />;
   if (source === "fixture") return <FixturePrefillPanel kind={kind} onApply={onApply} />;
   if (source === "round") return <RoundPrefillPanel onApply={onApply} />;
   if (source === "teamlists") return <RoundTeamListsPrefillPanel onApply={onApply} />;
@@ -146,7 +152,32 @@ export function PrefillPanel({
 
 /* --------------------------------------------------------------- From match */
 
-function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }) {
+/**
+ * The cards a match prefill must name a player for (Ash, 23 Dec 2026): a debut
+ * card is about its debutant and a player card about its player, so their
+ * Apply waits for one. The other player cards a match fills (century,
+ * five-for, Big Moment) offer the same pick but can go without.
+ */
+const MATCH_PLAYER_REQUIRED: ReadonlySet<CardKind> = new Set(["debut", "player"]);
+
+/** The match's debutants on the cap register (same grade, season and round). */
+function matchDebutants(debuts: readonly DebutEntry[], match: MatchSummaryDto | null) {
+  if (!match || match.round == null) return [];
+  const grade = gradeMatchKey(match.grade);
+  return debuts.filter(
+    (d) => gradeMatchKey(d.grade) === grade && d.season === match.season && d.round === match.round,
+  );
+}
+
+function MatchPrefillPanel({
+  kind,
+  onApply,
+  onPlayer,
+}: {
+  kind: CardKind;
+  onApply: Apply;
+  onPlayer?: (player: { id: number; givenName: string; surname: string }) => void;
+}) {
   // The club's own grades (central-backed for a central-data club), never a
   // fixed list — a picker must not offer a grade the club doesn't play.
   const { grades } = useClubGrades();
@@ -174,6 +205,31 @@ function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }
   );
   const selected = filtered.find((m) => m.id === matchId) ?? null;
 
+  // Who the card is about: a player card of a kind that follows its player
+  // (sponsors, photo). `undefined` until the admin picks or unlinks, so a
+  // debut card links the match's one debutant by itself.
+  const picksPlayer = PLAYER_SPONSOR_KINDS.has(kind);
+  const needsPlayer = MATCH_PLAYER_REQUIRED.has(kind);
+  const [pickedPlayer, setPickedPlayer] = useState<SelectedPlayer | null | undefined>(undefined);
+  const debutsQ = useListRecentDebutants({
+    query: { enabled: kind === "debut", queryKey: getListRecentDebutantsQueryKey() },
+  });
+  const debutants = useMemo(
+    () => (kind === "debut" ? matchDebutants(debutsQ.data ?? [], selected) : []),
+    [kind, debutsQ.data, selected],
+  );
+  const onlyDebutant = debutants.length === 1 ? debutants[0]! : null;
+  const player: SelectedPlayer | null =
+    pickedPlayer !== undefined
+      ? pickedPlayer
+      : onlyDebutant
+        ? splitPlayerName(onlyDebutant.playerId, onlyDebutant.name)
+        : null;
+  const pickMatch = (id: number | null) => {
+    setMatchId(id);
+    setPickedPlayer(undefined);
+  };
+
   // The Match Result card comes from the server's content builder (ADR-010
   // P7): the card the results sweep would queue for this match.
   const detailQ = useGetSocialMatchSummaryPrefill(matchId ?? 0, {
@@ -194,11 +250,24 @@ function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }
       onApply(builderCard("matchSummary", detailQ.data.input));
       return;
     }
-    if (selected) onApply(matchContextPatch(kind, grade, selected));
+    if (!selected) return;
+    const patch = matchContextPatch(kind, grade, selected);
+    if (picksPlayer && player) {
+      patch.playerName = `${player.givenName} ${player.surname}`.trim();
+      // The debutant's cap number, when the cap register names them for this match.
+      const debut = debutants.find((d) => d.playerId === player.id);
+      if (debut) patch.capNumber = debut.capNumber;
+    }
+    // One click: the card's fields, then its player (Create builds on the fill).
+    onApply(patch);
+    if (picksPlayer && player) onPlayer?.(player);
   };
 
   const needsDetail = kind === "matchSummary";
-  const disabled = matchId == null || (needsDetail && (detailQ.isLoading || !detailQ.data));
+  const disabled =
+    matchId == null ||
+    (needsDetail && (detailQ.isLoading || !detailQ.data)) ||
+    (needsPlayer && player == null);
 
   return (
     <PrefillCard
@@ -206,7 +275,9 @@ function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }
       hint={
         needsDetail
           ? "Loads the full scorecard: the same card your results queue gets for this match."
-          : "Fills the match context (grade, opponent, round); enter the player and figures below."
+          : picksPlayer
+            ? "Fills the match context (grade, opponent, round) and the player the card is about."
+            : "Fills the match context (grade, opponent, round); enter the player and figures below."
       }
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -216,7 +287,7 @@ function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }
           onChange={(v) => {
             setGrade(v);
             setSeason(null);
-            setMatchId(null);
+            pickMatch(null);
           }}
         >
           {grades.map((g) => (
@@ -231,7 +302,7 @@ function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }
           disabled={seasons.length === 0}
           onChange={(v) => {
             setSeason(v ? Number(v) : null);
-            setMatchId(null);
+            pickMatch(null);
           }}
         >
           {seasons.length === 0 && <option value="">No matches</option>}
@@ -245,7 +316,7 @@ function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }
           label="Match"
           value={matchId == null ? "" : String(matchId)}
           disabled={filtered.length === 0}
-          onChange={(v) => setMatchId(v ? Number(v) : null)}
+          onChange={(v) => pickMatch(v ? Number(v) : null)}
         >
           <option value="">{filtered.length === 0 ? "No matches" : "Select a match…"}</option>
           {filtered.map((m) => (
@@ -255,6 +326,21 @@ function MatchPrefillPanel({ kind, onApply }: { kind: CardKind; onApply: Apply }
           ))}
         </SelectField>
       </div>
+      {picksPlayer && (
+        <div className="space-y-1">
+          <Label>{kind === "debut" ? "Debutant" : "Who is the card about?"}</Label>
+          <PlayerTypeahead
+            value={player}
+            onChange={setPickedPlayer}
+            placeholder={kind === "debut" ? "Search for the debutant…" : "Search players…"}
+          />
+          {kind === "debut" && pickedPlayer === undefined && debutants.length > 1 && (
+            <p className="text-xs text-muted-foreground">
+              {`Debuts in this match: ${debutants.map((d) => d.name).join(", ")}. Search for the one this card is about.`}
+            </p>
+          )}
+        </div>
+      )}
       <ApplyButton onClick={apply} disabled={disabled} loading={needsDetail && detailQ.isLoading} />
     </PrefillCard>
   );
