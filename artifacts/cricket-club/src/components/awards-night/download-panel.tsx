@@ -70,15 +70,20 @@ export function DownloadPanel({
         ...new Set(
           deck.slides
             .filter((s) => s.type === "nominees" && !s.skip && s.awardId != null)
-            .map((s) => s.awardId as number),
+            .map((s) => s.awardId as number)
+            // An award deleted since: its slide is left out, so no list to fetch.
+            .filter((id) => awards.some((a) => a.id === id)),
         ),
       ];
       const lists = await Promise.all(
         ids.map((id) =>
-          qc.fetchQuery<AwardNominee[]>({
-            queryKey: getListAwardNomineesQueryKey(id),
-            queryFn: () => listAwardNominees(id),
-          }),
+          qc
+            .fetchQuery<AwardNominee[]>({
+              queryKey: getListAwardNomineesQueryKey(id),
+              queryFn: () => listAwardNominees(id),
+            })
+            // No runners-up list is better than no download.
+            .catch(() => [] as AwardNominee[]),
         ),
       );
       const nominees = new Map(ids.map((id, i) => [id, lists[i]]));
@@ -99,8 +104,13 @@ export function DownloadPanel({
         onProgress: (done, total) => setBusy({ kind, done, total }),
       });
       if (ctrl.signal.aborted) return;
-      await saveFiles([file], { zipName: file.name, title: "Your awards night is ready" });
-      setSaved(`${KIND_LABEL[kind]} downloaded.`);
+      const outcome = await saveFiles([file], {
+        zipName: file.name,
+        title: "Your awards night is ready",
+      });
+      // "waiting": the phone's save sheet takes over and asks for one more tap.
+      if (outcome === "downloaded") setSaved(`${KIND_LABEL[kind]} downloaded.`);
+      else if (outcome === "shared") setSaved(`${KIND_LABEL[kind]} saved.`);
     } catch (e) {
       if (ctrl.signal.aborted) return;
       const status = (e as { status?: number } | null)?.status;
@@ -140,6 +150,12 @@ export function DownloadPanel({
           </Button>
         ))}
       </div>
+      {bundleQ.isError && (
+        <p className="text-xs text-destructive" role="alert">
+          The club&apos;s Social Studio settings didn&apos;t load, so downloads are off. Reload the
+          page to try again.
+        </p>
+      )}
       {busy && (
         <div className="flex items-center gap-3 text-sm" role="status">
           <span>

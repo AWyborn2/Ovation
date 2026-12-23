@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 import type { AwardsNightSlide } from "@workspace/api-client-react";
 import { exportDeck, exportFileName, exportSteps, type RenderStill } from "./export-deck";
-import { JPEG, PNG } from "./export-test-fixtures";
+import { JPEG as SMALL_JPEG, PNG as SMALL_PNG, sized } from "./export-test-fixtures";
+
+const JPEG = sized(SMALL_JPEG, 1920, 1080);
+const PNG = sized(SMALL_PNG, 1920, 1080);
 
 const slide = (id: string, type: AwardsNightSlide["type"], extra: Partial<AwardsNightSlide> = {}) =>
   ({
@@ -90,10 +93,11 @@ describe("awards night export", () => {
     const bodies: Parameters<RenderStill>[0][] = [];
     const file = await run("pptx", async (body) => {
       bodies.push(body);
-      return PNG;
+      return JPEG;
     });
     expect(bodies).toHaveLength(5);
-    expect(bodies[0].format).toBe("png");
+    // JPEG keeps a long night's PowerPoint a sensible size to email.
+    expect(bodies[0].format).toBe("jpg");
     expect(bodies[0].options).toMatchObject({
       size: "landscape",
       frame: { w: 1920, h: 1080 },
@@ -147,8 +151,15 @@ describe("awards night export", () => {
     const broken = vi.fn<RenderStill>(async () => {
       throw Object.assign(new Error("Card render failed"), { status: 500 });
     });
-    await expect(run("png", broken)).rejects.toThrow("Card render failed");
-    expect(broken).toHaveBeenCalledTimes(1);
+    await expect(run("png", broken)).rejects.toThrow("Slide 1: Card render failed");
+    // A server fault is tried once more, then the download stops.
+    expect(broken).toHaveBeenCalledTimes(2);
+
+    const refused = vi.fn<RenderStill>(async () => {
+      throw Object.assign(new Error("Bad request"), { status: 400 });
+    });
+    await expect(run("png", refused)).rejects.toThrow("Slide 1: Bad request");
+    expect(refused).toHaveBeenCalledTimes(1);
   });
 
   it("stops when cancelled", async () => {
@@ -161,5 +172,56 @@ describe("awards night export", () => {
     };
     await expect(run("pdf", render, ctrl.signal)).rejects.toThrow();
     expect(calls).toBe(1);
+  });
+
+  it("draws downloads as the room sees them, and leaves out slides whose award is gone", async () => {
+    const bodies: Parameters<RenderStill>[0][] = [];
+    const none = [{ ...awards[0], winners: [] }];
+    await exportDeck({
+      kind: "pptx",
+      title: "Night",
+      slides: [...slides, slide("gone", "reveal", { awardId: 999 })],
+      awards: none,
+      season: 2026,
+      titleSubline: "",
+      nomineesFor: () => [],
+      bundle: undefined,
+      render: async (body) => {
+        bodies.push(body);
+        return JPEG;
+      },
+      signal: new AbortController().signal,
+    });
+    // 4 visible slides plus the reveal's build-up; the gone award's two steps left out.
+    expect(bodies).toHaveLength(5);
+    const subs = bodies.map((b) => (b.input as { subline?: string }).subline);
+    expect(subs).not.toContain("No winner recorded yet");
+    expect(subs).toContain("And the winner is…");
+  });
+
+  it("refuses a picture that isn't 1920×1080, naming the slide", async () => {
+    await expect(run("pdf", async () => SMALL_JPEG)).rejects.toThrow(
+      /Slide 1: the slide came back 64×36, not 1920×1080/,
+    );
+  });
+
+  it("retries one network fault, then names the slide that failed", async () => {
+    let calls = 0;
+    const flaky: RenderStill = async () => {
+      calls++;
+      if (calls === 2) throw new TypeError("Failed to fetch");
+      return PNG;
+    };
+    await expect(run("png", flaky)).resolves.toBeInstanceOf(File);
+    expect(calls).toBe(5);
+
+    let n = 0;
+    const down: RenderStill = async () => {
+      n++;
+      if (n >= 2) throw Object.assign(new Error("HTTP 502: Bad gateway"), { status: 502 });
+      return PNG;
+    };
+    await expect(run("png", down)).rejects.toThrow("Slide 2: Bad gateway");
+    expect(n).toBe(3);
   });
 });

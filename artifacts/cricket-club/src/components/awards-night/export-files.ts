@@ -41,6 +41,20 @@ export function jpegInfo(bytes: Uint8Array): { width: number; height: number; co
   throw new Error("JPEG has no frame header");
 }
 
+/** Width and height of a PNG, from its header. */
+export function pngInfo(bytes: Uint8Array): { width: number; height: number } {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 24 || sig.some((b, i) => bytes[i] !== b)) throw new Error("Not a PNG");
+  const u32 = (at: number) =>
+    ((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]) >>> 0;
+  return { width: u32(16), height: u32(20) };
+}
+
+/** Width and height of a slide picture (PNG or JPEG). */
+export function pictureSize(bytes: Uint8Array): { width: number; height: number } {
+  return bytes[0] === 0xff && bytes[1] === 0xd8 ? jpegInfo(bytes) : pngInfo(bytes);
+}
+
 /** A PDF text string, safe for any characters (UTF-16BE in hex). */
 function pdfText(s: string): string {
   let hex = "FEFF";
@@ -49,7 +63,7 @@ function pdfText(s: string): string {
 }
 
 /**
- * A PDF with one JPEG per page, each page the picture's shape at 96 dpi
+ * A PDF with one JPEG per page, each page the picture's shape at 144 dpi
  * (1920×1080 pixels gives 13.33 × 7.5 inches, PowerPoint's 16:9 page).
  */
 export function buildImagePdf(pages: readonly Uint8Array[], title = ""): Uint8Array {
@@ -81,8 +95,8 @@ export function buildImagePdf(pages: readonly Uint8Array[], title = ""): Uint8Ar
   object(3, `<< /Title ${pdfText(title)} /Producer ${pdfText("Ovation")} >>`);
   pages.forEach((jpeg, i) => {
     const { width, height, components } = jpegInfo(jpeg);
-    const w = +((width * 72) / 96).toFixed(2);
-    const h = +((height * 72) / 96).toFixed(2);
+    const w = +((width * 72) / 144).toFixed(2);
+    const h = +((height * 72) / 144).toFixed(2);
     const n = pageObj(i);
     object(
       n,
@@ -92,9 +106,11 @@ export function buildImagePdf(pages: readonly Uint8Array[], title = ""): Uint8Ar
     object(n + 1, () => {
       const space =
         components === 1 ? "/DeviceGray" : components === 4 ? "/DeviceCMYK" : "/DeviceRGB";
+      // Adobe CMYK JPEGs store their channels inverted.
+      const decode = components === 4 ? " /Decode [1 0 1 0 1 0 1 0]" : "";
       push(
         `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} ` +
-          `/ColorSpace ${space} /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
+          `/ColorSpace ${space}${decode} /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
       );
       push(jpeg);
       push("\nendstream");
@@ -191,8 +207,8 @@ const clrMap =
   'accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
 
 export interface PptxSlide {
-  /** The slide picture (PNG), drawn full-bleed. */
-  png: Uint8Array;
+  /** The slide picture (PNG or JPEG), drawn full-bleed. */
+  picture: Uint8Array;
   /** Speaker notes. */
   notes: string;
   /** Alt text for the picture. */
@@ -208,13 +224,18 @@ export interface PptxSlide {
 export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promise<Uint8Array> {
   const zip = new JSZip();
   const n = slides.length;
+  // No folder entries in the zip: only the parts themselves.
+  const put = (name: string, data: string | Uint8Array, opts: JSZip.JSZipFileOptions = {}) =>
+    zip.file(name, data, { createFolders: false, ...opts });
+  const ext = (b: Uint8Array) => (b[0] === 0xff && b[1] === 0xd8 ? "jpg" : "png");
 
-  zip.file(
+  put(
     "[Content_Types].xml",
     `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
       '<Default Extension="png" ContentType="image/png"/>' +
+      '<Default Extension="jpg" ContentType="image/jpeg"/>' +
       '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>' +
       '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>' +
       '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>' +
@@ -236,7 +257,7 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
       "</Types>",
   );
 
-  zip.file(
+  put(
     "_rels/.rels",
     rels([
       ["rId1", "officeDocument", "ppt/presentation.xml"],
@@ -248,20 +269,20 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
       ["rId3", "extended-properties", "docProps/app.xml"],
     ]),
   );
-  zip.file(
+  put(
     "docProps/core.xml",
     `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ` +
       'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
       'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
       `<dc:title>${xml(title)}</dc:title><dc:creator>Ovation</dc:creator></cp:coreProperties>`,
   );
-  zip.file(
+  put(
     "docProps/app.xml",
     `${HEAD}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">` +
       `<Application>Ovation</Application><Slides>${n}</Slides><Notes>${n}</Notes></Properties>`,
   );
 
-  zip.file(
+  put(
     "ppt/presentation.xml",
     `${HEAD}<p:presentation ${NS} saveSubsetFonts="1">` +
       '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>' +
@@ -270,7 +291,7 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
       `<p:sldSz cx="${SLIDE_W}" cy="${SLIDE_H}"/><p:notesSz cx="6858000" cy="9144000"/>` +
       "<p:defaultTextStyle/></p:presentation>",
   );
-  zip.file(
+  put(
     "ppt/_rels/presentation.xml.rels",
     rels([
       ["rId1", "slideMaster", "slideMasters/slideMaster1.xml"],
@@ -284,43 +305,43 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
       ),
     ]),
   );
-  zip.file("ppt/presProps.xml", `${HEAD}<p:presentationPr ${NS}/>`);
-  zip.file(
+  put("ppt/presProps.xml", `${HEAD}<p:presentationPr ${NS}/>`);
+  put(
     "ppt/viewProps.xml",
     `${HEAD}<p:viewPr ${NS}><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="80000"/></p:normalViewPr></p:viewPr>`,
   );
-  zip.file(
+  put(
     "ppt/tableStyles.xml",
     `${HEAD}<a:tblStyleLst xmlns:a="${NS_A}" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>`,
   );
-  zip.file("ppt/theme/theme1.xml", theme("Ovation"));
-  zip.file("ppt/theme/theme2.xml", theme("Ovation notes"));
+  put("ppt/theme/theme1.xml", theme("Ovation"));
+  put("ppt/theme/theme2.xml", theme("Ovation notes"));
 
-  zip.file(
+  put(
     "ppt/slideMasters/slideMaster1.xml",
     `${HEAD}<p:sldMaster ${NS}>${emptyTree}</p:spTree></p:cSld>${clrMap}` +
       '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>' +
       "<p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>",
   );
-  zip.file(
+  put(
     "ppt/slideMasters/_rels/slideMaster1.xml.rels",
     rels([
       ["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"],
       ["rId2", "theme", "../theme/theme1.xml"],
     ]),
   );
-  zip.file(
+  put(
     "ppt/slideLayouts/slideLayout1.xml",
     `${HEAD}<p:sldLayout ${NS} type="blank" preserve="1">${emptyTree.replace("<p:cSld>", '<p:cSld name="Blank">')}</p:spTree></p:cSld>` +
       "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>",
   );
-  zip.file(
+  put(
     "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
     rels([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]),
   );
 
   // Notes master: a slide picture placeholder above a notes body placeholder.
-  zip.file(
+  put(
     "ppt/notesMasters/notesMaster1.xml",
     `${HEAD}<p:notesMaster ${NS}>${emptyTree}` +
       '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg" idx="2"/></p:nvPr></p:nvSpPr>' +
@@ -330,15 +351,16 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
       '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-AU"/></a:p></p:txBody></p:sp>' +
       `</p:spTree></p:cSld>${clrMap}<p:notesStyle/></p:notesMaster>`,
   );
-  zip.file(
+  put(
     "ppt/notesMasters/_rels/notesMaster1.xml.rels",
     rels([["rId1", "theme", "../theme/theme2.xml"]]),
   );
 
   slides.forEach((slide, i) => {
     const k = i + 1;
-    zip.file(`ppt/media/image${k}.png`, slide.png);
-    zip.file(
+    // Pictures are already compressed: stored as they are.
+    put(`ppt/media/image${k}.${ext(slide.picture)}`, slide.picture, { compression: "STORE" });
+    put(
       `ppt/slides/slide${k}.xml`,
       `${HEAD}<p:sld ${NS}>${emptyTree}` +
         `<p:pic><p:nvPicPr><p:cNvPr id="2" name="Slide ${k}" descr="${xml(slide.alt)}"/>` +
@@ -348,11 +370,11 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>' +
         "</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>",
     );
-    zip.file(
+    put(
       `ppt/slides/_rels/slide${k}.xml.rels`,
       rels([
         ["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"],
-        ["rId2", "image", `../media/image${k}.png`],
+        ["rId2", "image", `../media/image${k}.${ext(slide.picture)}`],
         ["rId3", "notesSlide", `../notesSlides/notesSlide${k}.xml`],
       ]),
     );
@@ -363,7 +385,7 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
           : '<a:p><a:endParaRPr lang="en-AU"/></a:p>',
       )
       .join("");
-    zip.file(
+    put(
       `ppt/notesSlides/notesSlide${k}.xml`,
       `${HEAD}<p:notes ${NS}>${emptyTree}` +
         '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>' +
@@ -371,7 +393,7 @@ export async function buildPptx(slides: readonly PptxSlide[], title = ""): Promi
         `<p:txBody><a:bodyPr/><a:lstStyle/>${paras}</p:txBody></p:sp>` +
         "</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>",
     );
-    zip.file(
+    put(
       `ppt/notesSlides/_rels/notesSlide${k}.xml.rels`,
       rels([
         ["rId1", "notesMaster", "../notesMasters/notesMaster1.xml"],

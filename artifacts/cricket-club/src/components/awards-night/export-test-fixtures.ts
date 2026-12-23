@@ -11,3 +11,35 @@ export const PNG = Uint8Array.from(
     "base64",
   ),
 );
+
+/**
+ * A copy of a fixture whose header says it is `width`×`height` (the pixel data
+ * stays tiny): enough for code that only reads the size, like the export's
+ * 1920×1080 check.
+ */
+export function sized(bytes: Uint8Array, width: number, height: number): Uint8Array {
+  const out = bytes.slice();
+  if (out[0] === 0x89) {
+    const put = (at: number, v: number) => {
+      out[at] = (v >>> 24) & 255;
+      out[at + 1] = (v >>> 16) & 255;
+      out[at + 2] = (v >>> 8) & 255;
+      out[at + 3] = v & 255;
+    };
+    put(16, width);
+    put(20, height);
+    return out;
+  }
+  for (let i = 2; i + 9 < out.length;) {
+    const marker = out[i + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      out[i + 5] = height >> 8;
+      out[i + 6] = height & 255;
+      out[i + 7] = width >> 8;
+      out[i + 8] = width & 255;
+      return out;
+    }
+    i += 2 + ((out[i + 2] << 8) | out[i + 3]);
+  }
+  throw new Error("No frame header");
+}

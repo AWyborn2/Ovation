@@ -25,8 +25,8 @@ describe("awards night downloads", () => {
     expect(body.startsWith("%PDF-1.4")).toBe(true);
     expect(body.trimEnd().endsWith("%%EOF")).toBe(true);
     expect(body).toContain("/Count 3");
-    // 64×36 px at 96 dpi is 48×27 pt.
-    expect(body).toContain("/MediaBox [0 0 48 27]");
+    // 64×36 px at 144 dpi is 32×18 pt (1920×1080 gives PowerPoint's 960×540).
+    expect(body).toContain("/MediaBox [0 0 32 18]");
     // Every index entry points at its object.
     const xrefAt = Number(/startxref\n(\d+)/.exec(body)![1]);
     const entries = body
@@ -45,8 +45,12 @@ describe("awards night downloads", () => {
   it("writes a PowerPoint with full-bleed slides and speaker notes", async () => {
     const bytes = await buildPptx(
       [
-        { png: PNG, notes: "Welcome everyone.\nThank the committee & <volunteers>.", alt: "Title" },
-        { png: PNG, notes: "", alt: "Club Champion" },
+        {
+          picture: PNG,
+          notes: "Welcome everyone.\nThank the committee & <volunteers>.",
+          alt: "Title",
+        },
+        { picture: JPEG, notes: "", alt: "Club Champion" },
       ],
       "Seaview CC Awards Night",
     );
@@ -58,7 +62,8 @@ describe("awards night downloads", () => {
       "ppt/slides/slide1.xml",
       "ppt/slides/slide2.xml",
       "ppt/notesSlides/notesSlide1.xml",
-      "ppt/media/image2.png",
+      "ppt/media/image1.png",
+      "ppt/media/image2.jpg",
       "ppt/notesMasters/notesMaster1.xml",
     ]) {
       expect(zip.file(part), part).not.toBeNull();

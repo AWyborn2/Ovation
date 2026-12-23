@@ -295,6 +295,28 @@ Built (where it differs from the plan above):
 - **U5c. PNG zip:** reuse the set editor's zip export.
 - **U5d. (Later) MP4 loop** for a pre-function slideshow, using the existing ffmpeg pipeline.
 
+**Status: BUILT (24/12/2026).** No database change and no new dependency.
+
+Built (where it differs from the plan above):
+
+- **Where files are made:** in the admin's browser, not the server. Each slide picture still comes
+  from the server's still renderer (`POST /card-renders/still`, the same renderer as the screen),
+  which gained an optional pixel `frame` (`lib/pack-render/still-frame.ts`), so award slides draw at
+  1920×1080 from the landscape layout. One shared `awardSlideRender` feeds the preview, the show and
+  the downloads, so a download is exactly what the room sees.
+- **U5b. PowerPoint:** written by hand with JSZip (`components/awards-night/export-files.ts`), not
+  `pptxgenjs`: adding it rewrote about 800 unrelated lockfile lines. One full-bleed JPEG per
+  slide, a reveal kept as two slides, the notes as speaker notes, alt text. Opens in python-pptx
+  and LibreOffice; a reviewer checked the parts, ids and theme against what PowerPoint needs.
+- **U5a. PDF:** written by hand, one JPEG per page at PowerPoint's 13.33 × 7.5 inch page; passes
+  pypdf's strict mode. `renderHtmlToPdf` is unchanged.
+- **U5c. Pictures:** a zip of numbered PNGs.
+- **Safety:** skipped slides and slides whose award is gone are left out; never "No winner
+  recorded yet"; every picture must come back 1920×1080 or the download stops naming the slide; a
+  busy renderer is waited out and one network or server fault retried; Cancel works; downloading
+  with unsaved slide changes asks first.
+- **Deferred:** U5d (MP4 loop). Editable text in the PowerPoint stays out of scope.
+
 ### Phase 6: after the night
 
 - **U6a. Publish results:** one button sets the season's winners to published, sets the deck

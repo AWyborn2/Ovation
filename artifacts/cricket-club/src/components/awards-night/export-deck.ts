@@ -2,7 +2,7 @@ import JSZip from "jszip";
 import type { AwardsNightSlide, SocialSettingsBundle } from "@workspace/api-client-react";
 import { WIDESCREEN_FRAME } from "@/lib/pack-render/tokens";
 import { SLIDE_TYPE_LABEL } from "./labels";
-import { buildImagePdf, buildPptx, PPTX_MIME } from "./export-files";
+import { buildImagePdf, buildPptx, pictureSize, PPTX_MIME } from "./export-files";
 import type { SlideAward, SlideNominee } from "./slide-input";
 import { AWARDS_NIGHT_PACK_ID, awardSlideRender } from "./slide-render";
 
@@ -63,14 +63,34 @@ export type RenderStill = (
 ) => Promise<Uint8Array>;
 
 const statusOf = (err: unknown) => (err as { status?: number } | null)?.status;
+const cancelled = () => new DOMException("Cancelled", "AbortError");
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    const t = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
+    if (signal.aborted) return reject(cancelled());
+    const onAbort = () => {
       clearTimeout(t);
-      reject(new DOMException("Cancelled", "AbortError"));
-    });
+      reject(cancelled());
+    };
+    const t = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
   });
+
+/** The renderer drew a picture the wrong size (an older build without the 16:9 frame). */
+class WrongSizeError extends Error {}
+
+/** A download stopped at one slide: says which, so the admin can look at it. */
+export class ExportSlideError extends Error {
+  constructor(
+    readonly slideNumber: number,
+    override readonly cause: unknown,
+  ) {
+    const why = cause instanceof Error && cause.message ? cause.message : "it couldn't be drawn";
+    super(`Slide ${slideNumber}: ${why.replace(/^HTTP \d+[^:]*:\s*/, "")}`);
+  }
+}
 
 /**
  * Draw every picture of a download through the server's still renderer (the
@@ -93,9 +113,17 @@ export async function exportDeck(args: {
   /** Wait before retrying a busy renderer, times the attempt number. */
   retryDelayMs?: number;
 }): Promise<File> {
-  const steps = exportSteps(args.slides, args.kind);
+  // A nominees or reveal slide whose award is gone has nothing to show, as on the night.
+  const known = new Set(args.awards.map((a) => a.id));
+  const steps = exportSteps(args.slides, args.kind).filter(
+    (s) =>
+      (s.slide.type !== "nominees" && s.slide.type !== "reveal") ||
+      known.has(s.slide.awardId ?? -1),
+  );
   if (steps.length === 0) throw new Error("There are no slides to download.");
-  const format = args.kind === "pdf" ? "jpg" : "png";
+  // The pictures zip keeps lossless PNGs; the PDF and PowerPoint use JPEGs so a
+  // long night stays a sensible size to email.
+  const format = args.kind === "png" ? "png" : "jpg";
   const pictures: Uint8Array[] = [];
   args.onProgress?.(0, steps.length);
 
@@ -105,6 +133,8 @@ export async function exportDeck(args: {
       awards: args.awards,
       season: args.season,
       revealed: step.revealed,
+      // Exactly what the room sees: never "No winner recorded yet" on a screen.
+      forAudience: true,
       titleSubline: args.titleSubline,
       nominees: step.slide.awardId != null ? args.nomineesFor(step.slide.awardId) : [],
       bundle: args.bundle,
@@ -124,11 +154,26 @@ export async function exportDeck(args: {
     } as const;
     for (let attempt = 1; ; attempt++) {
       try {
-        pictures.push(await args.render(body, args.signal));
+        const picture = await args.render(body, args.signal);
+        // A renderer from another build may not know the 16:9 frame: never
+        // stretch a wrong-sized picture into the file.
+        const { width, height } = pictureSize(picture);
+        if (width !== WIDESCREEN_FRAME.w || height !== WIDESCREEN_FRAME.h) {
+          throw new WrongSizeError(
+            `the slide came back ${width}×${height}, not ${WIDESCREEN_FRAME.w}×${WIDESCREEN_FRAME.h}. Reload the page and try again.`,
+          );
+        }
+        pictures.push(picture);
         break;
       } catch (err) {
         if (args.signal.aborted) throw err;
-        if (statusOf(err) !== 503 || attempt >= 5) throw err;
+        const status = statusOf(err);
+        // A busy queue is waited out; one network or server fault is retried once.
+        const busy = status === 503 && attempt < 5;
+        const transient = (status === undefined || status >= 500) && attempt < 2;
+        if (err instanceof WrongSizeError || !(busy || transient)) {
+          throw new ExportSlideError(i + 1, err);
+        }
         await wait((args.retryDelayMs ?? 1500) * attempt, args.signal);
       }
     }
@@ -142,7 +187,7 @@ export async function exportDeck(args: {
   if (args.kind === "pptx") {
     const bytes = await buildPptx(
       steps.map((step, i) => ({
-        png: pictures[i],
+        picture: pictures[i],
         notes: step.slide.notes ?? "",
         alt: stepAlt(step, args.awards),
       })),
@@ -159,7 +204,10 @@ export async function exportDeck(args: {
     )
       .replace(/^-+|-+$/g, "")
       .slice(0, 60);
-    zip.file(`${String(i + 1).padStart(2, "0")}-${what}.png`, pictures[i]);
+    zip.file(`${String(i + 1).padStart(2, "0")}-${what}.png`, pictures[i], {
+      createFolders: false,
+      compression: "STORE",
+    });
   });
   const bytes = await zip.generateAsync({ type: "uint8array" });
   return new File([part(bytes)], name, { type: "application/zip" });
