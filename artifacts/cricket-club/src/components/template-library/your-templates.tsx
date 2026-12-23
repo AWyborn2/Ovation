@@ -2,8 +2,9 @@
  * Studio → Templates → Your templates (ADR-011 T5.5): the club's own copies
  * per card kind, its default first. Duplicate, delete (never the default) and
  * set as default (not while its layout check is running). A copy taken from
- * the library credits it: "Based on X by Y". An unedited copy whose library
- * template has a newer version offers it side by side (ADR-011 T6.3). "New
+ * the library credits it: "Based on X by Y". A copy whose library template
+ * has a newer version offers it side by side (ADR-011 T6.3); one with the
+ * club's own changes ("Your design") merges it, keeping those changes. "New
  * design" starts a blank template for a card and opens it in the editor
  * (release 2, ADR-012 TB.1); Generate (ADR-012 R2-D) sits beside it when
  * Ovation offers it. Import from Figma makes a private template from the
@@ -85,7 +86,11 @@ function UpdateDialog({
     setError(null);
     try {
       await takeClubTemplateUpdate(template.id, { baseVersion: template.version });
-      onTaken(`"${template.name}" now uses version ${template.updateAvailable?.version}.`);
+      onTaken(
+        template.edited
+          ? `"${template.name}" now includes version ${template.updateAvailable?.version}, with your changes kept.`
+          : `"${template.name}" now uses version ${template.updateAvailable?.version}.`,
+      );
       onOpenChange(false);
     } catch (e) {
       setError(handleAdminMutationError(e) ?? "Couldn't take the update. Try again.");
@@ -99,8 +104,19 @@ function UpdateDialog({
         <DialogHeader>
           <DialogTitle>Update for {template.name}</DialogTitle>
           <DialogDescription>
-            {template.basedOn?.name} has a newer version. Taking it replaces this template&apos;s
-            design; cards already made keep theirs.
+            {template.edited ? (
+              <>
+                {template.basedOn?.name} has a newer version. Taking it keeps your changes: the
+                parts you changed stay as they are, the parts you haven&apos;t changed take the new
+                version, and new elements are added. Elements you deleted stay deleted. Cards
+                already made keep theirs.
+              </>
+            ) : (
+              <>
+                {template.basedOn?.name} has a newer version. Taking it replaces this
+                template&apos;s design; cards already made keep theirs.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-4">

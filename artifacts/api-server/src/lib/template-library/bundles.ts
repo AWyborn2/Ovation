@@ -52,6 +52,8 @@ export type BundleSyncSummary = {
   retired: number;
   /** Unedited club copies (and their queued cards) moved to a passed newer version. */
   copiesUpdated: number;
+  /** Club copies with their own changes that took a version's new layers (additive merge). */
+  copiesMerged: number;
   skipped: Array<{ slug: string; reason: string }>;
 };
 
@@ -133,6 +135,7 @@ export async function syncBundles(
     versionsAdded: 0,
     retired: 0,
     copiesUpdated: 0,
+    copiesMerged: 0,
     skipped: [],
   };
   const seen: string[] = [];
@@ -276,7 +279,9 @@ export async function syncBundles(
   // Unedited club copies follow a version that has passed: one that passed at
   // insert (no fit runner), or earlier while the copies stayed behind. A
   // version still pending follows when its check passes (writeFitResult).
-  summary.copiesUpdated = (await followLibraryUpdates(synced)).copies;
+  const followed = await followLibraryUpdates(synced);
+  summary.copiesUpdated = followed.copies;
+  summary.copiesMerged = followed.merged;
   return summary;
 }
 
@@ -294,6 +299,7 @@ export async function syncBundlesAtBoot(): Promise<void> {
         versionsAdded: summary.versionsAdded,
         retired: summary.retired,
         copiesUpdated: summary.copiesUpdated,
+        copiesMerged: summary.copiesMerged,
       },
       "template bundles synced",
     );

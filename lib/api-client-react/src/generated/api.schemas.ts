@@ -9960,7 +9960,7 @@ export interface ClubTemplateOrigin {
 }
 
 /**
- * A newer version of the library template it came from, for a copy the club hasn't edited; null otherwise.
+ * A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes).
  */
 export type ClubTemplateSummaryUpdateAvailable = {
   version: number;
@@ -9977,7 +9977,7 @@ export interface ClubTemplateSummary {
   basedOn: ClubTemplateOrigin | null;
   /** The club saved changes to it, so it is its own (no update prompts). */
   edited: boolean;
-  /** A newer version of the library template it came from, for a copy the club hasn't edited; null otherwise. */
+  /** A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). */
   updateAvailable: ClubTemplateSummaryUpdateAvailable;
   fitStatus: TemplateFitStatus;
   fitReport: TemplateFitReport | null;

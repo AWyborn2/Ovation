@@ -8,7 +8,7 @@
  * `edited_at`, after which the copy is standalone. Using a template, setting
  * a default or adopting a look never counts as an edit.
  */
-import { and, asc, eq, inArray, isNull, notLike, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, notLike, sql } from "drizzle-orm";
 import {
   db,
   cardTemplatesTable,
@@ -40,6 +40,7 @@ import {
 import { documentCoverage } from "./coverage";
 import { copyNotFound, TemplateLibraryError } from "./errors";
 import { initialFit, requestFit } from "./fit";
+import { sameValue, threeWayMerge } from "./merge";
 import { loadLibraryVersion, lookRef, lookTemplates, OVATION_AUTHOR } from "./store";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -66,11 +67,13 @@ export type ClubTemplateView = {
   isDefault: boolean;
   /** The library template it came from, while that template exists. */
   basedOn: ClubTemplateOrigin | null;
-  /** Saved changes made it the club's own: no update prompts. */
+  /** Saved changes made it the club's own ("Your design"). */
   edited: boolean;
   /**
-   * A newer version of the library template it came from (listed or not), for
-   * an unedited copy (ADR-011 §3 "Update available", T6.1); null otherwise.
+   * A newer version of the library template it came from (listed or not)
+   * (ADR-011 §3 "Update available", T6.1); null otherwise. An unedited copy
+   * takes it as it is; one with the club's own changes merges it ("Take
+   * update" keeps the club's changes, `takeUpdate`).
    */
   updateAvailable: { version: number } | null;
   fitStatus: TemplateFitStatus;
@@ -150,7 +153,7 @@ function present(
       : null,
     edited: row.editedAt !== null,
     updateAvailable:
-      origin && row.editedAt === null && origin.currentVersion > (row.originVersion ?? 0)
+      origin && row.originVersion !== null && origin.currentVersion > row.originVersion
         ? { version: origin.currentVersion }
         : null,
     fitStatus: row.fitStatus,
@@ -415,8 +418,9 @@ function validateCopyDocument(document: unknown, kind: string, previous?: unknow
 
 /**
  * Save one of the club's templates, unless someone saved since `baseVersion`
- * (409). A new document is the club's edit: the first one sets `edited_at`,
- * and every one asks for a fit check. A rename alone is neither.
+ * (409). A changed document is the club's edit: the first one sets
+ * `edited_at`, and every one asks for a fit check. A rename alone, or a
+ * document sent back unchanged, is neither.
  */
 export async function saveCopy(
   tenantId: number,
@@ -437,14 +441,15 @@ export async function saveCopy(
       ? undefined
       : validateCopyDocument(body.document, kind, row.adjustments);
   if (row.version !== body.baseVersion) throw await conflict(row);
-  const fit = document === undefined ? null : initialFit();
+  // A save that sends the document back unchanged (by value) is not an edit:
+  // the copy keeps following the library and keeps its fit result.
+  const changed = document !== undefined && !sameValue(document, row.adjustments);
+  const fit = changed ? initialFit() : null;
   const [saved] = await db
     .update(cardTemplatesTable)
     .set({
       ...(name ? { name } : {}),
-      ...(document === undefined
-        ? {}
-        : { adjustments: document, editedAt: row.editedAt ?? new Date(), ...fit }),
+      ...(changed ? { adjustments: document, editedAt: row.editedAt ?? new Date(), ...fit } : {}),
       version: row.version + 1,
       updatedAt: new Date(),
       updatedByAdminId: adminId,
@@ -458,7 +463,7 @@ export async function saveCopy(
     )
     .returning();
   if (!saved) throw await conflict(await loadCopy(tenantId, id));
-  if (document !== undefined) {
+  if (changed) {
     requestFit(
       { kind: "copy", tenantId, copyId: saved.id, version: saved.version },
       document,
@@ -600,10 +605,14 @@ export async function applyCopy(
 }
 
 /**
- * Take the library's newer version into an unedited copy (ADR-011 §3, T6.1):
- * the document is replaced, `origin_version` moves to the new version and the
- * copy's own `version` goes up. The copy stays unedited, so it keeps being
- * offered updates. An edited copy is the club's own and is refused.
+ * Take the library's newer version (ADR-011 §3, T6.1). An unedited copy takes
+ * the document as it is. A copy with the club's own changes ("Your design")
+ * merges it (`threeWayMerge`): every layer the club changed keeps the club's
+ * version, layers the club left as the library made them take the new
+ * version, new library layers are added and layers the club deleted stay
+ * deleted. Either way `origin_version` moves to the new version and the copy's
+ * own `version` goes up; an edited copy stays the club's own. A merged
+ * document is new, so it gets its own fit check.
  */
 export async function takeUpdate(
   tenantId: number,
@@ -612,11 +621,6 @@ export async function takeUpdate(
   adminId: number | null,
 ): Promise<CardTemplateRow> {
   const row = await loadCopy(tenantId, id);
-  if (row.editedAt !== null) {
-    throw new TemplateLibraryError(409, {
-      error: "This template has your own changes, so it doesn't take updates.",
-    });
-  }
   if (row.originTemplateId === null) {
     throw new TemplateLibraryError(409, { error: "This template didn't come from the library." });
   }
@@ -640,14 +644,42 @@ export async function takeUpdate(
     throw new TemplateLibraryError(409, { error: "There is no newer version to take." });
   }
   if (row.version !== baseVersion) throw await conflict(row);
+  let document: unknown = structuredClone(origin.document);
+  let fit: { fitStatus: TemplateFitStatus; fitReport: TemplateFitReportColumn | null } = {
+    fitStatus: origin.fitStatus,
+    fitReport: origin.fitReport,
+  };
+  const merging = row.editedAt !== null;
+  if (merging) {
+    const [base] =
+      row.originVersion === null
+        ? []
+        : await db
+            .select({ document: libraryTemplateVersionsTable.document })
+            .from(libraryTemplateVersionsTable)
+            .where(
+              and(
+                eq(libraryTemplateVersionsTable.templateId, row.originTemplateId),
+                eq(libraryTemplateVersionsTable.version, row.originVersion),
+              ),
+            );
+    const merged = base ? threeWayMerge(row.adjustments, base.document, origin.document) : null;
+    if (!merged) {
+      throw new TemplateLibraryError(409, {
+        error:
+          "This template has your own changes and they can't be matched to the library's version, so the update can't be merged. To use the new design, choose Use as default on it in the Library.",
+      });
+    }
+    document = merged.document;
+    fit = initialFit();
+  }
   const [saved] = await db
     .update(cardTemplatesTable)
     .set({
-      adjustments: structuredClone(origin.document),
+      adjustments: document,
       originVersion: origin.currentVersion,
       version: row.version + 1,
-      fitStatus: origin.fitStatus,
-      fitReport: origin.fitReport,
+      ...fit,
       updatedAt: new Date(),
       updatedByAdminId: adminId,
     })
@@ -656,10 +688,17 @@ export async function takeUpdate(
         kindRows(tenantId),
         eq(cardTemplatesTable.id, id),
         eq(cardTemplatesTable.version, row.version),
-        isNull(cardTemplatesTable.editedAt),
+        merging ? isNotNull(cardTemplatesTable.editedAt) : isNull(cardTemplatesTable.editedAt),
       ),
     )
     .returning();
   if (!saved) throw await conflict(await loadCopy(tenantId, id));
+  if (merging) {
+    requestFit(
+      { kind: "copy", tenantId, copyId: saved.id, version: saved.version },
+      document,
+      saved.baseKind ?? "",
+    );
+  }
   return saved;
 }

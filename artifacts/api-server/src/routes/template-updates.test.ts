@@ -2,8 +2,10 @@
  * "Update available" and the edit rule (ADR-011 §3, T6.1, T6.2): an unedited
  * copy is offered its library template's newer versions (listed or not) and
  * can take them; using a template, taking an update or setting a default never
- * makes a copy the club's own; the first saved document change does, and an
- * edited copy is never offered updates. Real-DB integration test.
+ * makes a copy the club's own; the first saved document change does (a
+ * document sent back unchanged doesn't). An edited copy is still offered the
+ * update, which merges (copy-merge.test.ts); a version 1 document can't be
+ * merged, so taking it is refused. Real-DB integration test.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
@@ -178,22 +180,30 @@ describe("update available", () => {
     expect((await summary(copyId)).updateAvailable).toEqual({ version: 3 });
   });
 
-  it("a rename isn't an edit; the first document save is, and then no update is offered", async () => {
+  it("a rename isn't an edit, nor is an unchanged document; the first changed document is", async () => {
     let s = await summary(copyId);
     const renamed = await as(0).put(`/club-templates/${copyId}`, {
       baseVersion: s.version,
       name: "Ours",
     });
     expect(renamed.body).toMatchObject({ edited: false, updateAvailable: { version: 3 } });
-    const saved = await as(0).put(`/club-templates/${copyId}`, {
+    const resent = await as(0).put(`/club-templates/${copyId}`, {
       baseVersion: renamed.body.version,
+      document: renamed.body.document,
+    });
+    expect(resent.status).toBe(200);
+    expect(resent.body).toMatchObject({ edited: false, updateAvailable: { version: 3 } });
+    const saved = await as(0).put(`/club-templates/${copyId}`, {
+      baseVersion: resent.body.version,
       document: docV(99),
     });
     expect(saved.status).toBe(200);
-    expect(saved.body).toMatchObject({ edited: true, updateAvailable: null });
+    // Edited, and still offered the update (taking it would merge).
+    expect(saved.body).toMatchObject({ edited: true, updateAvailable: { version: 3 } });
     // Still credited to its origin.
     expect(saved.body.basedOn).toMatchObject({ templateId: libId });
     s = await summary(copyId);
+    // A version 1 document can't be merged: refused, and the club's design stays.
     const refused = await as(0).post(`/club-templates/${copyId}/update`, {
       baseVersion: s.version,
     });
@@ -203,5 +213,6 @@ describe("update available", () => {
       .from(cardTemplatesTable)
       .where(eq(cardTemplatesTable.id, copyId));
     expect(row!.adjustments).toEqual(docV(99));
+    expect(row!.editedAt).not.toBeNull();
   });
 });

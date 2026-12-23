@@ -32,8 +32,9 @@ export function layoutPromptWarning(
   return {
     warning:
       `All new ${kindLabel} cards for ${clubName} will start from this layout, at every size ` +
-      `you've edited. Cards already made won't change. Your ${kindLabel} design will stop ` +
-      `following library updates automatically (you'll see 'Update available' instead).`,
+      `you've edited. Cards already made won't change. Your ${kindLabel} design keeps this ` +
+      `layout: library updates will only add new elements to it by themselves, and any other ` +
+      `change shows as 'Update available', which keeps your layout when you take it.`,
     undo: `To go back to the library design: Studio → Templates → Library → ${design} → Use as default.`,
   };
 }

@@ -157,7 +157,7 @@ describe("Save, then the template prompt", () => {
       "To go back to the library design: Studio → Templates → Library → Club Kit Player → Use as default.",
     );
     expect(dialog.textContent).toContain("Cards already made won't change.");
-    expect(dialog.textContent).toContain("you'll see 'Update available' instead");
+    expect(dialog.textContent).toContain("any other change shows as 'Update available'");
     expect(dialog.textContent).toContain(text.undo);
     expect(document.activeElement).toBe(
       within(dialog).getByRole("button", { name: "Just this card" }),
@@ -262,7 +262,7 @@ describe("the prompt's wording", () => {
       "To go back to the library design: Studio → Templates → Library → the Milestone design you want → Use as default.",
     );
     expect(layoutPromptWarning("Milestone", "Test CC", null).warning).toBe(
-      "All new Milestone cards for Test CC will start from this layout, at every size you've edited. Cards already made won't change. Your Milestone design will stop following library updates automatically (you'll see 'Update available' instead).",
+      "All new Milestone cards for Test CC will start from this layout, at every size you've edited. Cards already made won't change. Your Milestone design keeps this layout: library updates will only add new elements to it by themselves, and any other change shows as 'Update available', which keeps your layout when you take it.",
     );
   });
 

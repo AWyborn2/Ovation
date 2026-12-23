@@ -1,0 +1,342 @@
+/**
+ * Library layers reach club copies (Dec 2026), on the real Clubhouse milestone
+ * design: the career stats line (#720) and the sponsor logo plate (#718).
+ *
+ * - An unedited copy from before them follows the library and gains them.
+ * - A copy with the club's own changes gets them by the additive merge when
+ *   that is all the library changed: its edits stay, a layer it deleted stays
+ *   deleted, and its queued card is redrawn with a revision (a posted card is
+ *   untouched).
+ * - When the library also restructured existing layers, nothing merges by
+ *   itself: "Update available" shows, and "Take update" merges, keeping the
+ *   club's edits.
+ * - A kind default with no recorded origin whose document is exactly a library
+ *   version is recognised and follows.
+ *
+ * Real-DB test (needs DATABASE_URL).
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { eq, inArray } from "drizzle-orm";
+import app from "../../app";
+import {
+  db,
+  adminsTable,
+  cardTemplatesTable,
+  libraryTemplatesTable,
+  libraryTemplateVersionsTable,
+  socialDraftRevisionsTable,
+  socialDraftsTable,
+  templateLooksTable,
+  tenantsTable,
+} from "@workspace/db";
+import { TEMPLATE_BUNDLES } from "@workspace/template-bundles";
+import { encodeSession, SESSION_COOKIE } from "../auth";
+import { documentCoverage } from "./coverage";
+import { followLibraryUpdates } from "./follow";
+
+const STAMP = Date.now();
+const KIND = "milestone";
+
+type Layer = Record<string, unknown> & { id: string };
+type Doc = { pages: Record<string, { layers: Layer[] }> } & Record<string, unknown>;
+const layerIds = (doc: unknown) =>
+  Object.values((doc as Doc).pages).flatMap((p) => p.layers.map((l) => l.id));
+const layer = (doc: unknown, id: string) =>
+  Object.values((doc as Doc).pages)
+    .flatMap((p) => p.layers)
+    .find((l) => l.id === id);
+
+/** The library's Clubhouse milestone today: career line and sponsor logo plate in. */
+const CURRENT = TEMPLATE_BUNDLES.find((b) => b.slug === "clubhouse")!.templates.find(
+  (t) => t.kind === KIND,
+)!.file.document as Doc;
+const NEW_LAYERS = [
+  "card-career-line",
+  "card-career-best",
+  "card-sponsor-label",
+  "card-sponsor-plate",
+  "card-sponsor-logo",
+];
+const without = (doc: Doc, drop: readonly string[]): Doc => {
+  const d = structuredClone(doc);
+  for (const page of Object.values(d.pages))
+    page.layers = page.layers.filter((l) => !drop.includes(l.id));
+  return d;
+};
+/** Version 2: the same design before the new layers (a purely additive step to version 3). */
+const BEFORE = without(CURRENT, NEW_LAYERS);
+/** Version 1: before that, the sponsor text line still drew at Portrait (version 3 restructured it). */
+const OLDER = (() => {
+  const d = structuredClone(BEFORE);
+  const sponsor = layer(d, "sponsor-1")!;
+  sponsor.sizes = ["square", "portrait", "story"];
+  sponsor.geometry = {
+    ...(sponsor.geometry as object),
+    portrait: { x: 13.41, y: 93.28, w: 43.63, h: 3.52 },
+  };
+  return d;
+})();
+
+/** The club's edits: the headline moved, the hashtag deleted. */
+const clubEdits = (doc: Doc): Doc => {
+  const d = without(doc, ["hashtag-1"]);
+  const headline = layer(d, "headline-1")!;
+  headline.geometry = { ...(headline.geometry as object), portrait: { x: 7, y: 80, w: 48, h: 5 } };
+  return d;
+};
+
+const tenants: number[] = [];
+const admins: number[] = [];
+const cookies = new Map<number, string>();
+let lookId = 0;
+let templateId = 0;
+
+async function tenant(n: number): Promise<number> {
+  const [t] = await db
+    .insert(tenantsTable)
+    .values({
+      slug: `merge-${n}-${STAMP}`,
+      centralClubId: 3_000_000 + (STAMP % 100_000) * 10 + n,
+      name: `Merge Club ${n}`,
+      plan: "pro",
+    })
+    .returning();
+  tenants.push(t!.id);
+  const [a] = await db
+    .insert(adminsTable)
+    .values({
+      tenantId: t!.id,
+      username: `merge${n}_${STAMP}`,
+      displayName: `Merge ${n}`,
+      passwordHash: "x",
+    })
+    .returning();
+  admins.push(a!.id);
+  cookies.set(
+    t!.id,
+    `${SESSION_COOKIE}=${encodeSession({ adminId: a!.id, issuedAt: Date.now() })}`,
+  );
+  return t!.id;
+}
+
+async function copy(
+  tenantId: number,
+  adjustments: Doc,
+  opts: { edited: boolean; originVersion: number | null; isDefault?: boolean; origin?: boolean },
+) {
+  const [row] = await db
+    .insert(cardTemplatesTable)
+    .values({
+      tenantId,
+      name: "Milestone",
+      source: "kind",
+      baseKind: KIND,
+      cardKinds: [KIND],
+      adjustments,
+      version: 4,
+      isKindDefault: opts.isDefault ?? false,
+      originTemplateId: opts.origin === false ? null : templateId,
+      originVersion: opts.originVersion,
+      editedAt: opts.edited ? new Date() : null,
+    })
+    .returning();
+  return row!;
+}
+
+async function draft(
+  tenantId: number,
+  copyId: number,
+  adjustments: Doc,
+  extra: Partial<typeof socialDraftsTable.$inferInsert> = {},
+) {
+  const [row] = await db
+    .insert(socialDraftsTable)
+    .values({
+      tenantId,
+      engine: KIND,
+      cardInput: { kind: KIND, playerName: "Cameron Hill", threshold: 200 },
+      adjustments,
+      templateVersion: 4,
+      templateRef: { copyId, version: 4 },
+      ...extra,
+    })
+    .returning();
+  return row!;
+}
+
+const readCopy = async (id: number) =>
+  (await db.select().from(cardTemplatesTable).where(eq(cardTemplatesTable.id, id)))[0]!;
+const readDraft = async (id: number) =>
+  (await db.select().from(socialDraftsTable).where(eq(socialDraftsTable.id, id)))[0]!;
+const as = (tenantId: number) => ({
+  get: (p: string) =>
+    request(app)
+      .get(`/api${p}`)
+      .set("Cookie", cookies.get(tenantId)!)
+      .set("x-tenant-id", String(tenantId)),
+  post: (p: string, body: object = {}) =>
+    request(app)
+      .post(`/api${p}`)
+      .set("Cookie", cookies.get(tenantId)!)
+      .set("x-tenant-id", String(tenantId))
+      .send(body),
+});
+
+beforeAll(async () => {
+  process.env.SESSION_SECRET = process.env.SESSION_SECRET ?? "test-secret-copy-merge";
+  const [look] = await db
+    .insert(templateLooksTable)
+    .values({ slug: `merge-${STAMP}`, name: "Merge look", origin: "bundle" })
+    .returning();
+  lookId = look!.id;
+  const [t] = await db
+    .insert(libraryTemplatesTable)
+    .values({
+      slug: `merge-${STAMP}/${KIND}`,
+      lookId,
+      kind: KIND,
+      name: "Merge milestone",
+      origin: "bundle",
+      currentVersion: 3,
+      listed: true,
+    })
+    .returning();
+  templateId = t!.id;
+  await db.insert(libraryTemplateVersionsTable).values(
+    [OLDER, BEFORE, CURRENT].map((document, i) => ({
+      templateId,
+      version: i + 1,
+      document,
+      coverage: documentCoverage(document, KIND),
+      fitStatus: "pass" as const,
+    })),
+  );
+});
+
+afterAll(async () => {
+  await db
+    .delete(socialDraftRevisionsTable)
+    .where(inArray(socialDraftRevisionsTable.tenantId, tenants));
+  await db.delete(socialDraftsTable).where(inArray(socialDraftsTable.tenantId, tenants));
+  await db.delete(cardTemplatesTable).where(inArray(cardTemplatesTable.tenantId, tenants));
+  await db
+    .delete(libraryTemplateVersionsTable)
+    .where(eq(libraryTemplateVersionsTable.templateId, templateId));
+  await db.delete(libraryTemplatesTable).where(eq(libraryTemplatesTable.id, templateId));
+  await db.delete(templateLooksTable).where(eq(templateLooksTable.id, lookId));
+  await db.delete(adminsTable).where(inArray(adminsTable.id, admins));
+  await db.delete(tenantsTable).where(inArray(tenantsTable.id, tenants));
+});
+
+describe("library layers reach club copies", () => {
+  it("an unedited copy from before the new layers follows and gains them", async () => {
+    const club = await tenant(1);
+    const unedited = await copy(club, OLDER, { edited: false, originVersion: 1, isDefault: true });
+    const queued = await draft(club, unedited.id, OLDER);
+    const summary = await followLibraryUpdates([templateId]);
+    expect(summary.copies).toBeGreaterThanOrEqual(1);
+    const after = await readCopy(unedited.id);
+    expect(after.adjustments).toEqual(CURRENT);
+    expect(after).toMatchObject({ originVersion: 3, version: 5, editedAt: null });
+    for (const id of NEW_LAYERS)
+      expect(layerIds((await readDraft(queued.id)).adjustments)).toContain(id);
+  });
+
+  it("an edited copy gets the new layers merged, keeps its edits and its deletions", async () => {
+    const club = await tenant(2);
+    const mine = clubEdits(BEFORE);
+    const edited = await copy(club, mine, { edited: true, originVersion: 2, isDefault: true });
+    const queued = await draft(club, edited.id, mine);
+    const posted = await draft(club, edited.id, mine, { status: "posted" });
+    const handEdited = await draft(club, edited.id, mine, { designEditedAt: new Date() });
+
+    const summary = await followLibraryUpdates([templateId]);
+    expect(summary.merged).toBeGreaterThanOrEqual(1);
+
+    const after = await readCopy(edited.id);
+    for (const id of NEW_LAYERS) expect(layerIds(after.adjustments)).toContain(id);
+    // The club's edit stays; its deleted layer stays deleted; nothing else moved.
+    expect(layer(after.adjustments, "headline-1")!.geometry).toEqual(
+      layer(mine, "headline-1")!.geometry,
+    );
+    expect(layerIds(after.adjustments)).not.toContain("hashtag-1");
+    expect(without(after.adjustments as Doc, NEW_LAYERS)).toEqual(mine);
+    // The career line sits where the library put it: after the headline.
+    const ids = layerIds(after.adjustments);
+    expect(ids.indexOf("card-career-line")).toBe(ids.indexOf("headline-1") + 1);
+    expect(after.editedAt).not.toBeNull();
+    expect(after).toMatchObject({ originVersion: 3, version: 5 });
+
+    // Its queued card is redrawn, with a revision; posted and hand-edited cards keep theirs.
+    const card = await readDraft(queued.id);
+    expect(card.adjustments).toEqual(after.adjustments);
+    expect(card.templateRef).toEqual({ copyId: edited.id, version: 5 });
+    const revisions = await db
+      .select()
+      .from(socialDraftRevisionsTable)
+      .where(eq(socialDraftRevisionsTable.draftId, queued.id));
+    expect(revisions.map((r) => r.reason)).toEqual(["template"]);
+    expect((await readDraft(posted.id)).adjustments).toEqual(mine);
+    expect((await readDraft(handEdited.id)).adjustments).toEqual(mine);
+
+    // Running again changes nothing.
+    await followLibraryUpdates([templateId]);
+    expect((await readCopy(edited.id)).version).toBe(5);
+  });
+
+  it("a restructured update doesn't merge by itself; Take update merges and keeps the edits", async () => {
+    const club = await tenant(3);
+    const mine = clubEdits(OLDER);
+    const edited = await copy(club, mine, { edited: true, originVersion: 1 });
+    await followLibraryUpdates([templateId]);
+    expect((await readCopy(edited.id)).adjustments).toEqual(mine);
+
+    const list = await as(club).get("/club-templates");
+    const summary = (list.body.templates as Array<Record<string, unknown>>).find(
+      (t) => t.id === edited.id,
+    );
+    expect(summary).toMatchObject({ edited: true, updateAvailable: { version: 3 } });
+
+    const taken = await as(club).post(`/club-templates/${edited.id}/update`, { baseVersion: 4 });
+    expect(taken.status).toBe(200);
+    expect(taken.body).toMatchObject({
+      edited: true,
+      updateAvailable: null,
+      version: 5,
+      basedOn: { templateId, version: 3 },
+    });
+    const doc = taken.body.document as Doc;
+    for (const id of NEW_LAYERS) expect(layerIds(doc)).toContain(id);
+    // The club's edits stay; the sponsor line it never touched takes the library's version.
+    expect(layer(doc, "headline-1")!.geometry).toEqual(layer(mine, "headline-1")!.geometry);
+    expect(layerIds(doc)).not.toContain("hashtag-1");
+    expect(layer(doc, "sponsor-1")).toEqual(layer(CURRENT, "sponsor-1"));
+  });
+
+  it("an origin-less default that is exactly a library version is recognised and follows", async () => {
+    const club = await tenant(4);
+    const orphan = await copy(club, BEFORE, {
+      edited: false,
+      originVersion: null,
+      isDefault: true,
+      origin: false,
+    });
+    // Another club's origin-less default with its own design is left alone.
+    const other = await tenant(5);
+    const own = await copy(other, clubEdits(BEFORE), {
+      edited: false,
+      originVersion: null,
+      isDefault: true,
+      origin: false,
+    });
+    const summary = await followLibraryUpdates([templateId]);
+    expect(summary.adopted).toBeGreaterThanOrEqual(1);
+    const after = await readCopy(orphan.id);
+    expect(after).toMatchObject({ originTemplateId: templateId, originVersion: 3, editedAt: null });
+    expect(after.adjustments).toEqual(CURRENT);
+    const kept = await readCopy(own.id);
+    expect(kept).toMatchObject({ originTemplateId: null, originVersion: null, version: 4 });
+    expect(kept.adjustments).toEqual(clubEdits(BEFORE));
+  });
+});

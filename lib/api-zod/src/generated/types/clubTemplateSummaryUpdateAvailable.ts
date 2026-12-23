@@ -7,7 +7,7 @@
  */
 
 /**
- * A newer version of the library template it came from, for a copy the club hasn't edited; null otherwise.
+ * A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes).
  */
 export type ClubTemplateSummaryUpdateAvailable = {
   version: number;

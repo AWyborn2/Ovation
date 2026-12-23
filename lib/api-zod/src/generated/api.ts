@@ -12402,7 +12402,7 @@ export const ListClubTemplatesResponse = zod.object({
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
   "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes).'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12699,7 +12699,7 @@ export const GetClubTemplateResponse = zod.object({
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
   "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes).'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12753,7 +12753,7 @@ export const SaveClubTemplateResponse = zod.object({
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
   "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes).'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12812,7 +12812,7 @@ export const SetClubTemplateDefaultResponse = zod.object({
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
   "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes).'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12828,8 +12828,8 @@ export const SetClubTemplateDefaultResponse = zod.object({
 
 
 /**
- * Replaces the template's document with the library template's current version. The template stays unedited. Refused for a template the club has changed (it is the club's own) and when there is no newer version.
- * @summary Take the library's newer version into an unedited club template
+ * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
+ * @summary Take the library's newer version into a club template
  */
 export const TakeClubTemplateUpdateParams = zod.object({
   "id": zod.coerce.number()
@@ -12860,7 +12860,7 @@ export const TakeClubTemplateUpdateResponse = zod.object({
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
   "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes).'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
