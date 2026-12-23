@@ -1,6 +1,6 @@
 {
   "name": "Broadcast Dark fiveFor",
-  "version": 6,
+  "version": 7,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1795,6 +1795,42 @@
             },
             "sig": "text:16tbjwl1tdihq0",
             "link": "card-l47"
+          },
+          {
+            "kind": "text",
+            "content": "PRESENTED BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#F2F5F8A3",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 46.58,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 46.58,
+                "h": 1.09
+              }
+            },
+            "sig": "text:0vff0681gu5mmj"
           },
           {
             "kind": "text",

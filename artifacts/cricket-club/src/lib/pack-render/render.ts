@@ -189,6 +189,15 @@ function layerImages(
 }
 
 /** Apply a pack's club-mode markup swaps (e.g. Sunset's club sky). */
+/**
+ * The sponsor strip's logos (`sponsor1..3`), dropped for a card set to name
+ * its sponsor (`sponsorShowsName`), so no tile is left beside the name line.
+ * A one-sponsor card (a premiership) only ever has `sponsor1`.
+ */
+function dropSponsorLogos(images: Record<string, string>): void {
+  for (const slot of ["sponsor1", "sponsor2", "sponsor3"]) delete images[slot];
+}
+
 function applyClubSwaps(html: string, packId: string | null | undefined): string {
   const swaps = getPackManifest(packId).clubSwaps;
   if (!swaps) return html;
@@ -257,9 +266,9 @@ export function renderPackCard(
     // The tenant's logos and sponsors too, for v2 image tokens and conditions.
     const withData: BoundInput = { values: {}, images: { ...bound.images }, rows: {} };
     if (data) applyPackData(withData, data, input.kind);
-    // Season sponsor as Text (the Fields panel's Logo / Text): the logo layers
-    // drop out and the name line shows, as for a sponsor with no logo.
-    if (sponsorShowsName(input.kind, adj?.sponsorShow)) delete withData.images["sponsor1"];
+    // Sponsor as Text (the Fields panel's Logo / Text): the logo layers drop
+    // out and the name line shows, as for a sponsor with no logo.
+    if (sponsorShowsName(input.kind, adj?.sponsorShow)) dropSponsorLogos(withData.images);
     const layers = renderFreeLayers(
       withInningsWording(adj, input),
       size,
@@ -322,10 +331,10 @@ export function renderPackCard(
   if (data) applyPackData(bound, data, input.kind);
   // Editor image overrides (e.g. a club-library photo) win over the input and tenant data.
   if (adj?.images) Object.assign(bound.images, adj.images);
-  // A premiership card set to show its season sponsor as Text (the Fields
-  // panel's Logo / Text): no logo, so the footer's name line shows instead,
-  // as it does when the sponsor has no logo. Nothing saved: the logo, as before.
-  if (sponsorShowsName(input.kind, adj?.sponsorShow)) delete bound.images["sponsor1"];
+  // A card set to show its sponsor as Text (the Fields panel's Logo / Text):
+  // no logo, so the footer's name line shows instead, as it does when the
+  // sponsor has no logo. Nothing saved: the logo, as before.
+  if (sponsorShowsName(input.kind, adj?.sponsorShow)) dropSponsorLogos(bound.images);
   // Editor field overrides win over the input and the tenant overlay.
   const values = applyFieldOverrides({ ...fieldDefaults(template), ...bound.values }, adj);
   // The monogram stand-in for a crest: the tenant's initials unless overridden.

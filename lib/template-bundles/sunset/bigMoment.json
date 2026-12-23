@@ -1,6 +1,6 @@
 {
   "name": "Sunset bigMoment",
-  "version": 4,
+  "version": 5,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -2037,6 +2037,42 @@
               }
             },
             "sig": "text:1xlsfn917c4dly"
+          },
+          {
+            "kind": "text",
+            "content": "LIVE SCORING BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#FFF4EAC7",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 46.58,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 46.58,
+                "h": 1.09
+              }
+            },
+            "sig": "text:1erus3q10q0fxr"
           },
           {
             "kind": "text",

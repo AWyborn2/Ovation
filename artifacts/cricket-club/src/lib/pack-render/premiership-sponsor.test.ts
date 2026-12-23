@@ -235,7 +235,8 @@ describe("the Season sponsor switch (Logo / Text), every look", () => {
   it("leaves other kinds' sponsor logos alone", () => {
     const html = (sponsorShow?: "text") =>
       renderPackCard(
-        { kind: "milestone", playerName: "Sam Keeper", milestone: "100" } as never,
+        // A kind without a footer name line (the switch isn't offered there).
+        { kind: "record", title: "Highest score" } as never,
         "portrait",
         true,
         tokens,

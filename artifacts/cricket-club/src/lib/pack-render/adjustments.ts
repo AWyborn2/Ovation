@@ -206,8 +206,8 @@ export type CardAdjustments = {
   /** Keep the sponsor strip on the card: its slots can't be hidden while on. */
   sponsorLock?: boolean;
   /**
-   * How a premiership card shows its season sponsor (`SponsorShow`): `text`
-   * shows the sponsor's name line instead of its logo; absent → the logo.
+   * How a premiership or player card shows its sponsor (`SponsorShow`):
+   * `text` shows the sponsor's name line instead of its logo; absent → the logo.
    */
   sponsorShow?: "logo" | "text";
   /** The editor's page on show: the colour behind its layers (`TemplatePage.background`). */

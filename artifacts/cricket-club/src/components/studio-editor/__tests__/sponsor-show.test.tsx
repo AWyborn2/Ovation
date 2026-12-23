@@ -13,6 +13,7 @@ import { TemplateEditorV2, type EditorTemplate } from "@/pages/admin-template-ed
 import { previewSample } from "@/lib/kind-templates/samples";
 import { buildPackData } from "@/lib/pack-card-data";
 import { renderAt } from "@/test/render";
+import type { ShareCardInput } from "@/lib/share-card";
 import { FieldsPanel, NO_SPONSOR_LOGO_NOTE, NO_SPONSOR_SET_NOTE } from "../fields-panel";
 
 afterEach(() => {
@@ -111,7 +112,7 @@ describe("the Season sponsor switch", () => {
 });
 
 function openDraft(
-  kind: "premiership" | "player",
+  kind: string,
   document: Record<string, unknown>,
   logoUrl: string,
   save: (doc: Record<string, unknown>) => void,
@@ -156,7 +157,10 @@ function openDraft(
         status: () => null,
       }}
       draftMode={{
-        input: previewSample(kind, "Test CC") as unknown as Record<string, unknown>,
+        input: previewSample(kind as ShareCardInput["kind"], "Test CC") as unknown as Record<
+          string,
+          unknown
+        >,
         data: {
           ...buildPackData(),
           sponsors: sponsors ?? [{ name: NAME, logoUrl }],
@@ -213,13 +217,74 @@ describe("the Season sponsor switch in a premiership draft", () => {
   });
 
   it("isn't offered on another kind's draft", async () => {
-    openDraft(
-      "player",
-      { formatVersion: 2, pages: { card: { layers: [] } } },
-      LOGO,
-      () => undefined,
-    );
-    await screen.findByRole("button", { name: "Save" });
-    expect(screen.queryByRole("region", { name: "Season sponsor" })).toBeNull();
+    for (const kind of ["teamList", "ladder"]) {
+      openDraft(kind, { formatVersion: 2, pages: { card: { layers: [] } } }, LOGO, () => undefined);
+      await screen.findByRole("button", { name: "Save" });
+      expect(screen.queryByRole("region", { name: "Season sponsor" }), kind).toBeNull();
+      expect(screen.queryByRole("region", { name: "Sponsor" }), kind).toBeNull();
+      cleanup();
+    }
+  });
+});
+
+/**
+ * The player cards' footers have a name line too since Dec 2026, so their
+ * drafts offer the switch, headed "Sponsor" (a player's card isn't the
+ * season's), with the same notes.
+ */
+const playerRadio = (name: string) =>
+  within(screen.getByRole("radiogroup", { name: "Show the sponsor as" })).getByRole("radio", {
+    name,
+  });
+const PLAYER_KINDS = [
+  "milestone",
+  "century",
+  "fiveFor",
+  "debut",
+  "player",
+  "newSigning",
+  "bigMoment",
+] as const;
+const playerDoc = (kind: string) =>
+  (
+    JSON.parse(
+      readFileSync(
+        path.resolve(__dirname, `../../../../../../lib/template-bundles/clubhouse/${kind}.json`),
+        "utf8",
+      ),
+    ) as { document: Record<string, unknown> }
+  ).document;
+
+describe("the sponsor switch in a player card draft", () => {
+  it("is offered on every player card kind", async () => {
+    for (const kind of PLAYER_KINDS) {
+      openDraft(kind, playerDoc(kind), LOGO, () => undefined);
+      await screen.findByRole("region", { name: "Sponsor" });
+      expect(playerRadio("Logo").getAttribute("aria-checked"), kind).toBe("true");
+      expect(screen.queryByRole("region", { name: "Season sponsor" }), kind).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("Text drops the logo for the name on a Milestone and saves on the draft", async () => {
+    const saved: Array<Record<string, unknown>> = [];
+    openDraft("milestone", playerDoc("milestone"), LOGO, (d) => saved.push(d));
+    await screen.findByRole("region", { name: "Sponsor" });
+    await waitFor(() => expect(logoOnCanvas()).toBe(true));
+    fireEvent.click(playerRadio("Text"));
+    await waitFor(() => expect(logoOnCanvas()).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.sponsorShow).toBe("text");
+  });
+
+  it("says the name shows with no logo uploaded, and when no sponsor is set", async () => {
+    openDraft("milestone", playerDoc("milestone"), "", () => undefined);
+    await screen.findByRole("region", { name: "Sponsor" });
+    expect(screen.getByText(NO_SPONSOR_LOGO_NOTE)).toBeTruthy();
+    cleanup();
+    openDraft("century", playerDoc("century"), "", () => undefined, []);
+    await screen.findByRole("region", { name: "Sponsor" });
+    expect(screen.getByText(NO_SPONSOR_SET_NOTE)).toBeTruthy();
   });
 });
