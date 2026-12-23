@@ -42,6 +42,12 @@ export interface SlideContext {
   titleSubline?: string;
   /** The club's sponsor logos for the sponsors slide, presenting sponsor first. */
   sponsorLogos?: readonly string[];
+  /**
+   * Drawn for the room (the live show): never print "No winner recorded yet"
+   * on the screen. The build-up always reads "And the winner is…"; the
+   * presenter view and the builder warn about a missing winner instead.
+   */
+  forAudience?: boolean;
 }
 
 /**
@@ -92,12 +98,18 @@ export function slideToCardInput(
         .filter((w) => w.season === ctx.season)
         .sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
       if (!revealed || winners.length === 0) {
+        const subline =
+          winners.length > 0 || (ctx.forAudience && !revealed)
+            ? "And the winner is…"
+            : ctx.forAudience
+              ? ""
+              : "No winner recorded yet";
         return {
           kind: "awardSlide",
           design: "award-section",
           eyebrow,
           headline: award.title,
-          subline: winners.length === 0 ? "No winner recorded yet" : "And the winner is…",
+          subline,
         };
       }
       const first = winners[0];

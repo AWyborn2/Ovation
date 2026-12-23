@@ -219,6 +219,9 @@ describe("Awards night builder", () => {
     const sent = await openDeck();
     fireEvent.click(screen.getByRole("button", { name: "Make presenter link" }));
     const link = (await screen.findByLabelText("Presenter link")) as HTMLInputElement;
+    // Hidden until asked for, in case the builder is on a shared screen.
+    expect(link.value).not.toContain("secretcode");
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
     expect(link.value).toMatch(/\/present\/secretcode0123456789abcdefghij$/);
     expect(screen.getByText("Mark the night Ready for this link to work.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open presenter view" })).toBeDisabled();

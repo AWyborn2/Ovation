@@ -19,12 +19,17 @@ const appBase = () => import.meta.env.BASE_URL.replace(/\/$/, "");
 export function PresentPanel({
   deck,
   onChanged,
+  dirty = false,
 }: {
   deck: AwardsNight;
   onChanged: (deck: AwardsNight) => void;
+  /** Slide edits not saved yet: rehearsal shows the saved slides, so say so. */
+  dirty?: boolean;
 }) {
   const confirm = useConfirm();
   const [copied, setCopied] = useState(false);
+  // Hidden until asked for, in case the builder is on a shared screen.
+  const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const token = deck.presenterToken;
   const link = useMemo(
@@ -48,6 +53,18 @@ export function PresentPanel({
 
   const open = (path: string) => window.open(`${appBase()}${path}`, "_blank", "noopener");
   const rehearse = `/admin/awards-night/${deck.id}/rehearse`;
+  const openRehearsal = async (path: string) => {
+    if (dirty) {
+      const ok = await confirm({
+        title: "Rehearse without your latest changes?",
+        description:
+          "Rehearsal shows the last saved slides. Save your slide changes first to see them.",
+        confirmText: "Rehearse anyway",
+      });
+      if (!ok) return;
+    }
+    open(path);
+  };
 
   const copy = async () => {
     if (!link) return;
@@ -70,11 +87,15 @@ export function PresentPanel({
       </h3>
 
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={() => open(rehearse)}>
+        <Button size="sm" variant="secondary" onClick={() => void openRehearsal(rehearse)}>
           <MonitorPlay className="mr-1 h-4 w-4" aria-hidden />
           Rehearse
         </Button>
-        <Button size="sm" variant="secondary" onClick={() => open(`${rehearse}?view=presenter`)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void openRehearsal(`${rehearse}?view=presenter`)}
+        >
           Rehearse with presenter view
         </Button>
       </div>
@@ -93,10 +114,13 @@ export function PresentPanel({
             <div className="flex gap-2">
               <Input
                 readOnly
-                value={link}
+                value={shown ? link : link.replace(/\/present\/.*$/, "/present/••••••••••••")}
                 aria-label="Presenter link"
-                onFocus={(e) => e.target.select()}
+                onFocus={(e) => shown && e.target.select()}
               />
+              <Button size="sm" variant="outline" onClick={() => setShown((v) => !v)}>
+                {shown ? "Hide" : "Show"}
+              </Button>
               <Button size="sm" variant="secondary" onClick={copy} aria-label="Copy presenter link">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>

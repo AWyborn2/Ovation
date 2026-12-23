@@ -30,6 +30,7 @@ export function AwardSlideCard({
   width,
   className,
   nominees: givenNominees,
+  forAudience = false,
 }: {
   slide: AwardsNightSlide;
   awards: readonly SlideAward[];
@@ -43,6 +44,8 @@ export function AwardSlideCard({
    * show). Otherwise the admin's nominee list is fetched.
    */
   nominees?: readonly SlideNominee[];
+  /** Drawn for the room on the night: see SlideContext.forAudience. */
+  forAudience?: boolean;
 }) {
   const settingsQ = useGetSocialSettings({ query: { queryKey: getGetSocialSettingsQueryKey() } });
   const bundle = settingsQ.data as SocialSettingsBundle | undefined;
@@ -77,10 +80,21 @@ export function AwardSlideCard({
           titleSubline,
           nomineesByAward: awardId > 0 ? new Map([[awardId, nomineeRows ?? []]]) : undefined,
           sponsorLogos: clubSponsors.map((s) => s.logoUrl).filter(Boolean),
+          forAudience,
         },
         revealed,
       ),
-    [slide, awards, season, titleSubline, awardId, nomineeRows, revealed, clubSponsors],
+    [
+      slide,
+      awards,
+      season,
+      titleSubline,
+      awardId,
+      nomineeRows,
+      revealed,
+      clubSponsors,
+      forAudience,
+    ],
   );
 
   const data = useMemo(() => {

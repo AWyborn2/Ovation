@@ -174,4 +174,20 @@ describe("slideToCardInput", () => {
     expect(input).toMatchObject({ design: "award-sponsors", headline: "Thank you" });
     expect(input.logos).toEqual(logos.slice(0, 8));
   });
+
+  it("never says 'No winner recorded yet' to the room", () => {
+    const none = { ...award, winners: [] } as unknown as Award;
+    const ctxNone = { awards: [none], season: 2026 };
+    expect(slideToCardInput(slide("reveal", { awardId: 11 }), ctxNone, false)).toMatchObject({
+      subline: "No winner recorded yet",
+    });
+    const room = { ...ctxNone, forAudience: true };
+    expect(slideToCardInput(slide("reveal", { awardId: 11 }), room, false)).toMatchObject({
+      subline: "And the winner is…",
+    });
+    expect(slideToCardInput(slide("reveal", { awardId: 11 }), room, true)).toMatchObject({
+      design: "award-section",
+      subline: "",
+    });
+  });
 });

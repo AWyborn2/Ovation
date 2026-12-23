@@ -314,7 +314,7 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
 
       <DeckDetails deck={deck} pending={update.isPending} onSave={save} />
 
-      <PresentPanel deck={deck} onChanged={(next) => onSaved(next, false)} />
+      <PresentPanel deck={deck} dirty={dirty} onChanged={(next) => onSaved(next, false)} />
 
       {deck.warnings.length > 0 && (
         <div

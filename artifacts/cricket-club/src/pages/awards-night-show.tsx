@@ -19,7 +19,11 @@ import {
   type ShowAction,
   type ShowStep,
 } from "@/components/awards-night/show-steps";
-import { useShowSync, type ShowPosition } from "@/components/awards-night/use-show-sync";
+import {
+  showFingerprint,
+  useShowSync,
+  type ShowPosition,
+} from "@/components/awards-night/use-show-sync";
 
 /**
  * The awards night show (plan 2026-12-23-001, Phase 4), full screen.
@@ -30,10 +34,12 @@ import { useShowSync, type ShowPosition } from "@/components/awards-night/use-sh
  *   at any status.
  * - `?view=presenter` on either is the presenter view for the laptop: this
  *   slide, the next one, the notes, the winner's name before the reveal and a
- *   clock. It keeps any audience screen open in the same browser in step.
+ *   clock. It leads any audience screen open in the same browser.
  *
  * Clickers and keyboards both work: Page Down / Right / Space next, Page Up /
- * Left back, B or . blanks the screen, F full screen.
+ * Left back, B or . blanks the screen, F full screen. The audience screen
+ * moves only by key or from the presenter view, never by a click, so clicking
+ * the TV window to bring it forward can't reveal a winner.
  */
 export default function AwardsNightShowPage() {
   const [isLive, liveParams] = useRoute("/present/:token");
@@ -43,9 +49,12 @@ export default function AwardsNightShowPage() {
   const presenter = new URLSearchParams(useSearch()).get("view") === "presenter";
   useNoReferrer();
 
-  // Load once: a refetch mid-show must never jump the screen.
+  // Load once: a refetch mid-show must never jump the screen. Clubroom wifi
+  // drops out, so a network error is retried; a 404 (wrong link, or the night
+  // isn't Ready) is not.
   const steady = {
-    retry: false,
+    retry: (count: number, err: unknown) => count < 3 && statusOf(err) !== 404,
+    retryDelay: (n: number) => Math.min(500 * 2 ** n, 4000),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -65,20 +74,21 @@ export default function AwardsNightShowPage() {
     },
   });
   const q = token ? live : rehearsal;
-
-  useEffect(() => {
-    if (q.data) document.title = q.data.title;
-  }, [q.data]);
+  useShowTitle(q.data?.title);
 
   if (q.isLoading) return <Message text="Loading the show…" />;
   if (q.isError || !q.data) {
+    const notFound = statusOf(q.error) === 404;
     return (
       <Message
         text={
-          token
-            ? "This presenter link isn't working. Check the night is marked Ready, or ask the club's admin for a new link."
-            : "This awards night couldn't be loaded."
+          notFound
+            ? token
+              ? "This presenter link isn't working. Check the night is marked Ready, or ask the club's admin for a new link."
+              : "This awards night couldn't be found."
+            : "The show couldn't be loaded. Check the internet connection and try again."
         }
+        action={notFound ? undefined : { label: "Try again", onClick: () => void q.refetch() }}
       />
     );
   }
@@ -97,6 +107,11 @@ export default function AwardsNightShowPage() {
   );
 }
 
+function statusOf(err: unknown): number | undefined {
+  const s = (err as { status?: unknown } | null)?.status;
+  return typeof s === "number" ? s : undefined;
+}
+
 /** The secret code is in this page's address: never send it on as a referrer. */
 function useNoReferrer() {
   useEffect(() => {
@@ -108,10 +123,37 @@ function useNoReferrer() {
   }, []);
 }
 
-function Message({ text }: { text: string }) {
+/** The deck's title in the browser tab, put back when the show closes. */
+function useShowTitle(title: string | undefined) {
+  useEffect(() => {
+    if (!title) return;
+    const before = document.title;
+    document.title = title;
+    return () => {
+      document.title = before;
+    };
+  }, [title]);
+}
+
+function Message({
+  text,
+  action,
+}: {
+  text: string;
+  action?: { label: string; onClick: () => void };
+}) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-black p-8 text-center text-lg text-white/80">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-8 text-center text-lg text-white/80">
       <p role="status">{text}</p>
+      {action && (
+        <button
+          type="button"
+          className="rounded bg-white px-4 py-2 text-base font-semibold text-black"
+          onClick={action.onClick}
+        >
+          {action.label}
+        </button>
+      )}
     </div>
   );
 }
@@ -137,18 +179,22 @@ function useWakeLock() {
       wakeLock?: { request: (t: "screen") => Promise<Sentinel> };
     };
     let lock: Sentinel | null = null;
+    let done = false;
     const take = () => {
-      if (document.visibilityState !== "visible" || !nav.wakeLock) return;
+      if (done || document.visibilityState !== "visible" || !nav.wakeLock) return;
       nav.wakeLock
         .request("screen")
         .then((l) => {
-          lock = l;
+          // Granted after the show closed: let it go straight away.
+          if (done) void l.release().catch(() => undefined);
+          else lock = l;
         })
         .catch(() => undefined);
     };
     take();
     document.addEventListener("visibilitychange", take);
     return () => {
+      done = true;
       document.removeEventListener("visibilitychange", take);
       void lock?.release().catch(() => undefined);
     };
@@ -158,6 +204,19 @@ function useWakeLock() {
 function toggleFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+}
+
+/** The step a position points at (by slide id), or the first step. */
+function stepOf(show: AwardsNightShow, steps: readonly ShowStep[], p: ShowPosition): number {
+  const slide = show.slides.findIndex((s) => s.id === p.slideId);
+  if (slide < 0) return 0;
+  const exact = steps.findIndex((s) => s.slide === slide && s.revealed === p.revealed);
+  return exact >= 0
+    ? exact
+    : Math.max(
+        0,
+        steps.findIndex((s) => s.slide === slide),
+      );
 }
 
 interface ShowProps {
@@ -170,17 +229,42 @@ interface ShowProps {
 
 function Show({ show, rehearsal, presenter, channelName, audiencePath }: ShowProps) {
   const steps = useMemo(() => showSteps(show.slides), [show.slides]);
-  const [position, move] = useShowSync(channelName);
-  const step = clampStep(position.step, steps.length);
+  // What the screen would print: windows holding different versions never mix.
+  const fingerprint = useMemo(
+    () =>
+      showFingerprint({
+        slides: show.slides.map((s) => [s.id, s.type, s.awardId ?? null]),
+        awards: show.awards.map((a) => [a.id, a.winners.map((w) => [w.name, w.season])]),
+      }),
+    [show],
+  );
+  const positionAt = useCallback(
+    (step: number, blank: boolean): ShowPosition => {
+      const at = steps[clampStep(step, steps.length)];
+      return {
+        slideId: at ? show.slides[at.slide].id : null,
+        revealed: at?.revealed ?? true,
+        blank,
+      };
+    },
+    [show.slides, steps],
+  );
+  const { position, move, mismatch, waiting } = useShowSync({
+    channelName,
+    role: presenter ? "presenter" : "audience",
+    fingerprint,
+    initial: positionAt(0, false),
+  });
+  const step = stepOf(show, steps, position);
   useWakeLock();
 
   const act = useCallback(
     (action: ShowAction) => {
-      const go = (n: number) => move({ step: clampStep(n, steps.length), blank: false });
+      const go = (n: number) => move(positionAt(n, false));
       switch (action) {
         case "next":
           // From a blank screen, the first press brings the slide back.
-          if (position.blank) move({ step, blank: false });
+          if (position.blank) move({ ...position, blank: false });
           else go(step + 1);
           break;
         case "prev":
@@ -189,25 +273,32 @@ function Show({ show, rehearsal, presenter, channelName, audiencePath }: ShowPro
         case "first":
           go(0);
           break;
-        case "last":
-          go(steps.length - 1);
+        case "last": {
+          // The last slide's first step: never straight onto a revealed winner.
+          const lastSlide = steps[steps.length - 1]?.slide;
+          go(steps.findIndex((s) => s.slide === lastSlide));
           break;
+        }
         case "blank":
-          move({ step, blank: !position.blank });
+          move({ ...positionAt(step, false), blank: !position.blank });
           break;
         case "fullscreen":
           toggleFullscreen();
           break;
       }
     },
-    [move, position.blank, step, steps.length],
+    [move, position, positionAt, step, steps],
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      // A held clicker button or key must not race through a reveal.
+      if (e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      // Space or Enter on a focused button presses that button, nothing more.
+      if (t && /^(BUTTON|A)$/.test(t.tagName) && (e.key === " " || e.key === "Enter")) return;
       const action = keyAction(e.key);
       if (!action) return;
       e.preventDefault();
@@ -219,17 +310,16 @@ function Show({ show, rehearsal, presenter, channelName, audiencePath }: ShowPro
 
   if (steps.length === 0) return <Message text="This awards night has no slides to show." />;
 
-  const ctx = {
-    show,
-    titleSubline: titleSublineFor(show.venue, show.eventDate),
-  };
+  const ctx = { show, titleSubline: titleSublineFor(show.venue, show.eventDate) };
   return presenter ? (
     <PresenterView
       {...ctx}
       steps={steps}
-      position={{ step, blank: position.blank }}
+      step={step}
+      position={position}
       act={act}
-      move={move}
+      goTo={(n) => move(positionAt(n, false))}
+      mismatch={mismatch}
       rehearsal={rehearsal}
       audiencePath={audiencePath}
     />
@@ -237,14 +327,14 @@ function Show({ show, rehearsal, presenter, channelName, audiencePath }: ShowPro
     <AudienceView
       {...ctx}
       steps={steps}
-      position={{ step, blank: position.blank }}
-      act={act}
+      step={step}
+      blank={position.blank || waiting || mismatch}
       rehearsal={rehearsal}
     />
   );
 }
 
-/** One step of the show drawn as its real slide. */
+/** One step of the show drawn as its real slide, as the room sees it. */
 function ShowSlide({
   show,
   titleSubline,
@@ -267,8 +357,20 @@ function ShowSlide({
       revealed={at.revealed}
       titleSubline={titleSubline}
       width={width}
+      forAudience
     />
   );
+}
+
+/** Photos the next step shows, fetched ahead so they're ready on the click. */
+function usePreloadPhotos(show: AwardsNightShow, next: ShowStep | undefined) {
+  useEffect(() => {
+    if (!next) return;
+    const award = show.awards.find((a) => a.id === show.slides[next.slide]?.awardId);
+    for (const w of award?.winners ?? []) {
+      if (w.season === show.season && w.photoUrl) new Image().src = w.photoUrl;
+    }
+  }, [show, next]);
 }
 
 /** The TV: the slide, as big as the screen allows, and nothing else. */
@@ -276,15 +378,15 @@ function AudienceView({
   show,
   titleSubline,
   steps,
-  position,
-  act,
+  step,
+  blank,
   rehearsal,
 }: {
   show: AwardsNightShow;
   titleSubline: string;
   steps: ShowStep[];
-  position: ShowPosition;
-  act: (a: ShowAction) => void;
+  step: number;
+  blank: boolean;
   rehearsal: boolean;
 }) {
   const viewport = useViewport();
@@ -305,28 +407,19 @@ function AudienceView({
     };
   }, []);
 
-  const current = steps[position.step];
-  const next = steps[position.step + 1];
+  const current = steps[step];
+  // Only the next step's photo is fetched ahead: never its words, so the
+  // coming winner's name is nowhere in this page before the reveal.
+  usePreloadPhotos(show, steps[step + 1]);
   return (
     <div
       className="relative flex h-screen w-screen select-none items-center justify-center overflow-hidden bg-black"
       style={{ cursor: idle ? "none" : "default" }}
-      onClick={() => act("next")}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        act("prev");
-      }}
       data-testid="audience-screen"
     >
-      {!position.blank && current && (
-        <div style={{ width: box.width, height: box.height }} aria-live="polite">
+      {!blank && current && (
+        <div style={{ width: box.width, height: box.height }}>
           <ShowSlide show={show} titleSubline={titleSubline} at={current} width={box.width} />
-        </div>
-      )}
-      {/* The next step drawn out of sight, so its photo is loaded before the click. */}
-      {next && (
-        <div aria-hidden className="pointer-events-none absolute -left-[200vw] top-0 opacity-0">
-          <ShowSlide show={show} titleSubline={titleSubline} at={next} width={box.width} />
         </div>
       )}
       {rehearsal && (
@@ -335,10 +428,7 @@ function AudienceView({
         </span>
       )}
       {!idle && (
-        <div
-          className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 backdrop-blur"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 backdrop-blur">
           <span className="tabular-nums">
             Slide {(current?.slide ?? 0) + 1} of {show.slides.length}
           </span>
@@ -356,18 +446,22 @@ function PresenterView({
   show,
   titleSubline,
   steps,
+  step,
   position,
   act,
-  move,
+  goTo,
+  mismatch,
   rehearsal,
   audiencePath,
 }: {
   show: AwardsNightShow;
   titleSubline: string;
   steps: ShowStep[];
+  step: number;
   position: ShowPosition;
   act: (a: ShowAction) => void;
-  move: (p: ShowPosition) => void;
+  goTo: (step: number) => void;
+  mismatch: boolean;
   rehearsal: boolean;
   audiencePath: string;
 }) {
@@ -380,9 +474,10 @@ function PresenterView({
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, []);
+  const audienceRef = useRef<Window | null>(null);
 
-  const current = steps[position.step];
-  const next = steps[position.step + 1];
+  const current = steps[step];
+  const next = steps[step + 1];
   const slide = show.slides[current.slide];
   const award = show.awards.find((a) => a.id === slide.awardId);
   const winners = (award?.winners ?? [])
@@ -390,10 +485,20 @@ function PresenterView({
     .sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id)
     .map((w) => w.name)
     .join(" & ");
+  const skipTo = slideStep(steps, step, 1);
 
   const openAudience = () => {
+    // Already open: bring it forward rather than reload it.
+    if (audienceRef.current && !audienceRef.current.closed) {
+      audienceRef.current.focus();
+      return;
+    }
     const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-    window.open(`${base}${audiencePath}`, "ovation-awards-night-audience", "popup");
+    audienceRef.current = window.open(
+      `${base}${audiencePath}`,
+      "ovation-awards-night-audience",
+      "popup",
+    );
   };
 
   return (
@@ -434,12 +539,43 @@ function PresenterView({
         </button>
       </header>
 
+      {mismatch && (
+        <p role="alert" className="bg-amber-500 px-4 py-2 text-sm font-semibold text-black">
+          The slides changed since one of the show windows opened, so the audience screen is blank.
+          Reload this window and the audience screen to carry on.
+        </p>
+      )}
+
       <main className="flex flex-1 flex-wrap gap-4 p-4">
         <section aria-label="On screen now" className="space-y-2">
-          <p className="text-xs uppercase tracking-wide text-white/60">
-            On screen now · slide {current.slide + 1} of {show.slides.length}
-            {position.blank ? " · screen blanked" : ""}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-xs uppercase tracking-wide text-white/60">
+              On screen now · slide {current.slide + 1} of {show.slides.length}
+              {position.blank ? " · screen blanked" : ""}
+            </p>
+            <label className="ml-auto flex items-center gap-2 text-xs text-white/60">
+              Jump to
+              <select
+                className="rounded border border-white/20 bg-neutral-900 px-1 py-0.5 text-xs text-white"
+                value={current.slide}
+                onChange={(e) => {
+                  const target = Number(e.target.value);
+                  goTo(steps.findIndex((s) => s.slide === target));
+                }}
+              >
+                {show.slides.map((s, i) => (
+                  <option key={s.id} value={i}>
+                    {i + 1}. {SLIDE_TYPE_LABEL[s.type]}
+                    {s.awardId
+                      ? `: ${show.awards.find((a) => a.id === s.awardId)?.title ?? ""}`
+                      : s.heading
+                        ? `: ${s.heading}`
+                        : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className={position.blank ? "opacity-30" : ""}>
             <ShowSlide show={show} titleSubline={titleSubline} at={current} width={currentWidth} />
           </div>
@@ -467,7 +603,7 @@ function PresenterView({
               <p className="text-sm text-amber-300" role="status">
                 {winners
                   ? `Next click reveals: ${winners}`
-                  : "No winner recorded: the next click shows that."}
+                  : "No winner recorded. The next click shows only the award's name."}
               </p>
             )}
           </div>
@@ -486,7 +622,7 @@ function PresenterView({
           type="button"
           className="rounded border border-white/20 px-5 py-3 text-base hover:bg-white/10 disabled:opacity-40"
           onClick={() => act("prev")}
-          disabled={position.step === 0}
+          disabled={step === 0}
         >
           ← Back
         </button>
@@ -500,9 +636,9 @@ function PresenterView({
         </button>
         <button
           type="button"
-          className="rounded border border-white/20 px-4 py-3 text-sm hover:bg-white/10"
-          onClick={() => move({ step: slideStep(steps, position.step, 1), blank: false })}
-          disabled={!next}
+          className="rounded border border-white/20 px-4 py-3 text-sm hover:bg-white/10 disabled:opacity-40"
+          onClick={() => goTo(skipTo)}
+          disabled={skipTo === step}
         >
           Skip slide
         </button>
