@@ -1,5 +1,6 @@
 import { toPng, toCanvas } from "html-to-image";
 import { pickVideoMime, canExportVideo } from "@/lib/share-card-animation";
+import { shouldUseShareSheet } from "@/lib/share-device";
 
 export { canExportVideo };
 export const videoFormatLabel = (): string => pickVideoMime().ext.toUpperCase();
@@ -67,21 +68,17 @@ export async function exportCardPng(node: HTMLElement, fileName: string): Promis
 }
 
 /**
- * Save or share a still PNG of a fully-rendered node. On devices that support
- * the Web Share API with files (most mobiles), this opens the native share
- * sheet so the image can go straight to socials/messages; otherwise it falls
- * back to a plain download. A cancelled share is treated as a no-op.
+ * Save or share a still PNG of a fully-rendered node. On a phone or tablet
+ * that can share files, this opens the native share sheet so the image can go
+ * straight to Photos, socials or messages; on a desktop or laptop (touchscreen
+ * Windows included) it always downloads. A cancelled share is a no-op.
  */
 export async function saveOrSharePng(node: HTMLElement, fileName: string): Promise<void> {
   const blob = await nodeToPngBlob(node);
   const file = new File([blob], fileName, { type: "image/png" });
-  const nav = navigator as Navigator & {
-    canShare?: (data?: ShareData) => boolean;
-    share?: (data?: ShareData) => Promise<void>;
-  };
-  if (nav.canShare?.({ files: [file] }) && nav.share) {
+  if (shouldUseShareSheet([file])) {
     try {
-      await nav.share({ files: [file] });
+      await navigator.share({ files: [file] });
       return;
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return; // user dismissed the sheet
