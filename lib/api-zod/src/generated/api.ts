@@ -6608,7 +6608,7 @@ export const GetAwardsNightResponse = zod.object({
   "awardId": zod.number().nullable(),
   "message": zod.string()
 })).describe('Things to fix before the night (computed, not stored).'),
-  "presenterToken": zod.string().nullish().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -6688,7 +6688,7 @@ export const UpdateAwardsNightResponse = zod.object({
   "awardId": zod.number().nullable(),
   "message": zod.string()
 })).describe('Things to fix before the night (computed, not stored).'),
-  "presenterToken": zod.string().nullish().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -6741,7 +6741,7 @@ export const RebuildAwardsNightResponse = zod.object({
   "awardId": zod.number().nullable(),
   "message": zod.string()
 })).describe('Things to fix before the night (computed, not stored).'),
-  "presenterToken": zod.string().nullish().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -6787,7 +6787,7 @@ export const CreateAwardsNightPresenterLinkResponse = zod.object({
   "awardId": zod.number().nullable(),
   "message": zod.string()
 })).describe('Things to fix before the night (computed, not stored).'),
-  "presenterToken": zod.string().nullish().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -6832,7 +6832,7 @@ export const RevokeAwardsNightPresenterLinkResponse = zod.object({
   "awardId": zod.number().nullable(),
   "message": zod.string()
 })).describe('Things to fix before the night (computed, not stored).'),
-  "presenterToken": zod.string().nullish().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })

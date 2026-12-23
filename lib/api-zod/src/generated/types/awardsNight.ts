@@ -30,7 +30,7 @@ export interface AwardsNight {
      * The secret presenter link's code, or null when there is no link (admin only).
      * @nullable
      */
-  presenterToken?: string | null;
+  presenterToken: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

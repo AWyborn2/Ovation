@@ -33,6 +33,7 @@ import {
 import { requireAdmin } from "../middlewares/require-admin";
 import { requireEntitlement } from "../middlewares/require-entitlement";
 import { getTenantId } from "../middlewares/tenant-context";
+import { awardsNightShowRateLimiter } from "../middlewares/rate-limit";
 import { getTenantBrand } from "../lib/tenant-brand";
 import { winnerPlayerIds } from "../lib/award-recipients";
 import { seasonLabel } from "../lib/grades-helpers";
@@ -45,6 +46,13 @@ import { resolveActivePackId } from "@workspace/scorecard/queued-carousel";
  * is public; the presenter link (Phase 4) is the only way a deck is shown.
  */
 const router: IRouter = Router();
+
+// Admin replies carry the presenter link's code and unannounced winners:
+// never cached by a browser or a proxy.
+router.use("/awards-nights", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 /** The club's awards plus what the builder and warnings need for one season. */
 async function seasonAwards(tenantId: number, season: number) {
@@ -207,13 +215,16 @@ async function showFor(row: AwardPresentationRow) {
               ),
             ),
         ]);
+  // A nominees or reveal slide whose award is gone (deleted, or never this
+  // club's) has nothing to show: leave it out rather than draw a blank.
+  const found = new Set(awards.map((a) => a.id));
   return {
     title: row.title,
     season: row.season,
     eventDate: row.eventDate,
     venue: row.venue,
     status: row.status as "draft" | "ready" | "presented" | "published",
-    slides,
+    slides: slides.filter((s) => !AWARD_SLIDE_TYPES.has(s.type) || found.has(s.awardId ?? -1)),
     awards: awards.map((a) => ({
       id: a.id,
       title: a.title,
@@ -522,28 +533,34 @@ router.get("/awards-nights/:id/show", requireAdmin, async (req, res): Promise<vo
 
 // The night itself: no sign-in, the secret code is the key. Only this club's
 // decks, only while ready or presented; everything else is the same 404.
-router.get("/awards-night-show/:token", async (req, res): Promise<void> => {
-  noStore(res);
-  const params = GetAwardsNightShowByTokenParams.safeParse(req.params);
-  if (!params.success || params.data.token.length < 20) {
-    res.status(404).json({ error: "Awards night not found" });
-    return;
-  }
-  const [row] = await db
-    .select()
-    .from(awardPresentationsTable)
-    .where(
-      and(
-        eq(awardPresentationsTable.tenantId, getTenantId(req)),
-        eq(awardPresentationsTable.presenterToken, params.data.token),
-      ),
-    );
-  if (!row || !SHOWABLE.has(row.status)) {
-    res.status(404).json({ error: "Awards night not found" });
-    return;
-  }
-  res.json(await showFor(row));
-});
+router.get(
+  "/awards-night-show/:token",
+  awardsNightShowRateLimiter,
+  async (req, res): Promise<void> => {
+    noStore(res);
+    const params = GetAwardsNightShowByTokenParams.safeParse(req.params);
+    if (!params.success || params.data.token.length < 20) {
+      res.status(404).json({ error: "Awards night not found" });
+      return;
+    }
+    // Matched in SQL on the unique index: a timing attack on a 192-bit random
+    // code through a btree lookup is not practical.
+    const [row] = await db
+      .select()
+      .from(awardPresentationsTable)
+      .where(
+        and(
+          eq(awardPresentationsTable.tenantId, getTenantId(req)),
+          eq(awardPresentationsTable.presenterToken, params.data.token),
+        ),
+      );
+    if (!row || !SHOWABLE.has(row.status)) {
+      res.status(404).json({ error: "Awards night not found" });
+      return;
+    }
+    res.json(await showFor(row));
+  },
+);
 
 router.delete(
   "/awards-nights/:id",

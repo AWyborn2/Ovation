@@ -20075,7 +20075,20 @@ components:
     AwardsNight:
       type: object
       required:
-        [id, season, title, eventDate, venue, status, packId, slides, warnings, createdAt, updatedAt]
+        [
+          id,
+          season,
+          title,
+          eventDate,
+          venue,
+          status,
+          packId,
+          slides,
+          warnings,
+          presenterToken,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id:
           type: integer

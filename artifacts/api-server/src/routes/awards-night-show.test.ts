@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { eq, inArray } from "drizzle-orm";
-import app from "../app";
+import app, { logUrl } from "../app";
 import { encodeSession, SESSION_COOKIE } from "../lib/auth";
 import {
   db,
@@ -34,6 +34,7 @@ describe("awards night show", () => {
   let otherAdminId: number;
   let otherCookie: string;
   let deckId: number;
+  let offDeckAwardId: number;
   const created: number[] = [];
 
   const setStatus = (status: string) =>
@@ -57,6 +58,14 @@ describe("awards night show", () => {
       name: "Secret Winner",
       published: false,
       citation: "Carried the side all season.",
+    });
+    // Another season's winner of the same award: never on this night.
+    await db.insert(awardWinnersTable).values({
+      awardId: scenario.awardId,
+      season: SEASON - 1,
+      playerId: scenario.playerIds[1],
+      name: "Last Year Winner",
+      published: true,
     });
     await db.insert(awardNomineesTable).values({
       awardId: scenario.awardId,
@@ -97,6 +106,18 @@ describe("awards night show", () => {
     expect(res.status).toBe(201);
     deckId = res.body.id;
     created.push(deckId);
+    // An award that is made after the deck was built, so on no slide: never in the show.
+    const [offDeck] = await db
+      .insert(awardsTable)
+      .values({ key: `off-deck-${STAMP}`, title: "Off Deck Award", published: false })
+      .returning();
+    offDeckAwardId = offDeck.id;
+    await db.insert(awardWinnersTable).values({
+      awardId: offDeckAwardId,
+      season: SEASON,
+      name: "Off Deck Winner",
+      published: false,
+    });
   });
 
   afterAll(async () => {
@@ -104,6 +125,8 @@ describe("awards night show", () => {
       await db.delete(awardPresentationsTable).where(inArray(awardPresentationsTable.id, created));
     }
     await db.delete(awardNomineesTable).where(eq(awardNomineesTable.awardId, scenario.awardId));
+    await db.delete(awardWinnersTable).where(eq(awardWinnersTable.awardId, offDeckAwardId));
+    await db.delete(awardsTable).where(eq(awardsTable.id, offDeckAwardId));
     await scenario.cleanup();
     await db.delete(adminsTable).where(eq(adminsTable.id, otherAdminId));
     await db.delete(adminsTable).where(eq(adminsTable.id, adminId));
@@ -143,8 +166,11 @@ describe("awards night show", () => {
       winners: [expect.objectContaining({ name: "Secret Winner", citation: expect.any(String) })],
       nominees: [{ season: SEASON, placing: 2, name: "Close Second" }],
     });
-    // Nothing the slides don't print: no player ids anywhere, no deck id.
+    // Nothing the slides don't print: no other season, no award that is on no
+    // slide, no player ids anywhere, no deck id.
     const text = JSON.stringify(res.body);
+    expect(text).not.toContain("Last Year Winner");
+    expect(text).not.toContain("Off Deck");
     expect(text).not.toContain("playerId");
     expect(text).not.toContain("presenterToken");
     expect(res.body.id).toBeUndefined();
@@ -227,5 +253,35 @@ describe("awards night show", () => {
       .from(awardPresentationsTable)
       .where(eq(awardPresentationsTable.id, deckId));
     expect(row.presenterToken).toBeNull();
+  });
+
+  it("leaves out an award slide whose award is gone or another club's", async () => {
+    const deck = await request(app).get(`/api/awards-nights/${deckId}`).set("Cookie", cookie);
+    // Written straight to the table, as an older deck might hold them.
+    const slides = [
+      ...(deck.body.slides as Slide[]),
+      { id: "gone", type: "reveal", awardId: 987654321, notes: "", skip: false },
+    ];
+    await db
+      .update(awardPresentationsTable)
+      .set({ slides })
+      .where(eq(awardPresentationsTable.id, deckId));
+    const res = await request(app).get(`/api/awards-nights/${deckId}/show`).set("Cookie", cookie);
+    expect(res.status).toBe(200);
+    expect((res.body.slides as Slide[]).some((s) => s.id === "gone")).toBe(false);
+    expect((res.body.slides as Slide[]).some((s) => s.awardId === scenario.awardId)).toBe(true);
+  });
+
+  it("never writes the presenter code to the request log", () => {
+    expect(logUrl("/api/awards-night-show/abcDEF123_-xyz?x=1")).toBe(
+      "/api/awards-night-show/[token]",
+    );
+    expect(logUrl("/present/abcDEF123_-xyz")).toBe("/present/[token]");
+    expect(logUrl("/api/awards-nights/12/show")).toBe("/api/awards-nights/12/show");
+  });
+
+  it("keeps admin replies out of caches", async () => {
+    const res = await request(app).get(`/api/awards-nights/${deckId}`).set("Cookie", cookie);
+    expect(res.headers["cache-control"]).toBe("no-store");
   });
 });

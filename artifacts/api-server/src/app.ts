@@ -37,13 +37,16 @@ const allowedOrigins = buildAllowedOrigins({
 });
 
 /**
- * The request path as logged: the query string dropped, and the personal-link
- * token after `/availability/respond/` replaced with `[token]` — the token is
- * the player page's only credential, so it never reaches a log line.
- * Case-insensitive, like Express routing.
+ * The request path as logged: the query string dropped, and the secret in a
+ * no-sign-in link replaced with `[token]`: the player availability link
+ * (`/availability/respond/`) and the awards night presenter link
+ * (`/awards-night-show/`, `/present/`). Each is its page's only credential,
+ * so it never reaches a log line. Case-insensitive, like Express routing.
  */
 export function logUrl(url: string | undefined): string | undefined {
-  return url?.split("?")[0].replace(/(\/availability\/respond\/)[^/]+/gi, "$1[token]");
+  return url
+    ?.split("?")[0]
+    .replace(/(\/(?:availability\/respond|awards-night-show|present)\/)[^/]+/gi, "$1[token]");
 }
 
 app.use(
