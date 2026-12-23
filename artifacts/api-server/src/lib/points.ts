@@ -9,7 +9,12 @@ import {
 import { playerName } from "./voting";
 import { FILL_IN_THRESHOLD } from "@workspace/scorecard";
 import { getTenantCentralClubId, tenantReadsFromCentral } from "./tenant";
-import { loadClubOverlay, resolveClubCorrections } from "./club-overlay";
+import {
+  beforeBoundary,
+  FILL_IN_ID_FLOOR,
+  loadClubOverlay,
+  resolveClubCorrections,
+} from "./club-overlay";
 
 /** The nine scorable stat categories of a points award. */
 export type PointsCategoryKey =
@@ -117,7 +122,12 @@ export async function computeLeaderboard(
   return rankAggregates(aggs, configCategories(config));
 }
 
-type NamedAgg = { agg: Agg; name: string; playerId: number | null };
+/**
+ * One tallied player. `playerId` is their id in the tenant space (null when
+ * unlinked) and is what finalise records; `hidden` marks a private player,
+ * who keeps their place on the board but is never linked publicly.
+ */
+type NamedAgg = { agg: Agg; name: string; playerId: number | null; hidden?: boolean };
 
 /** Rank tallied players and pick the tied leaders. Pure. */
 export function rankAggregates(aggs: NamedAgg[], cats: PointsCategories): ComputedLeaderboard {
@@ -132,8 +142,9 @@ export function rankAggregates(aggs: NamedAgg[], cats: PointsCategories): Comput
     );
   const entries: PointsLeaderboardEntry[] = ranked.map((r) => ({
     ...r.agg,
-    // The API contract needs an integer; 0 marks a player with no club link yet.
-    playerId: r.playerId ?? 0,
+    // The API contract needs an integer; 0 marks a player the board can't link
+    // (no club link yet, or private).
+    playerId: r.hidden ? 0 : (r.playerId ?? 0),
     name: r.name,
     points: r.points,
   }));
@@ -280,20 +291,26 @@ async function centralAggregates(
   tenantId: number,
 ): Promise<NamedAgg[]> {
   const clubId = await getTenantCentralClubId(tenantId);
-  const central = await import("@workspace/db/central-queries");
   const overlay = await loadClubOverlay(tenantId);
+  // Before the club's boundary its own history rows replace central for this
+  // grade (applyClubOverlay). Those are season totals, not match lines, so a
+  // points award can't be tallied from them: nothing rather than central
+  // figures the club has declared it doesn't use.
+  if (beforeBoundary(overlay.data.boundaries, grade, config.season)) return [];
+
+  const central = await import("@workspace/db/central-queries");
   const { identity } = overlay;
   const season = await central.centralPointsSeasonLines(clubId, grade, config.season);
 
   // The club's corrections replace central's figures for the lines they name
   // (the same resolved lines the scorecard and match log show).
-  let lines = season.lines;
+  let lines: readonly PointsCentralLine[] = season.lines;
   if (overlay.data.corrections.length > 0) {
     const resolved = await resolveClubCorrections(overlay, tenantId, clubId);
     const key = (l: { participantId: string; matchId: number }) =>
       `${l.participantId}\u0000${l.matchId}`;
     const after = new Map(resolved.lines.map((c) => [key(c.after), c.after]));
-    lines = lines.map((l) => after.get(key(l)) ?? l);
+    lines = season.lines.map((l) => after.get(key(l)) ?? l);
   }
 
   const byKeeper = tallyCentralLines({
@@ -303,7 +320,11 @@ async function centralAggregates(
     includeFinals: config.includeFinals,
     canonicalOf: identity.canonicalOf,
   });
-  const keepers = [...byKeeper.keys()];
+  // Fill-ins (crosswalk ids >= FILL_IN_ID_FLOOR) never accrue award points
+  // (replit.md Gotcha), exactly like every other overlay read.
+  const keepers = [...byKeeper.keys()].filter(
+    (guid) => (identity.intByGuid.get(guid) ?? 0) < FILL_IN_ID_FLOOR,
+  );
   const names = await central.centralPlayerNames(keepers, identity.merges);
   return keepers.map((guid) => {
     const p = names.get(guid);
@@ -312,7 +333,7 @@ async function centralAggregates(
       ? "Private Player"
       : (identity.nameFor(guid, p?.displayName ?? null) ?? "Unknown player");
     const agg = byKeeper.get(guid)!;
-    return { agg: { ...agg, playerId: playerId ?? 0 }, name, playerId };
+    return { agg: { ...agg, playerId: playerId ?? 0 }, name, playerId, hidden: !!p?.isPrivate };
   });
 }
 

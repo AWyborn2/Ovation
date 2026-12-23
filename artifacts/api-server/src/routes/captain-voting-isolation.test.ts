@@ -84,4 +84,18 @@ describe("GET /captain/voting tenant isolation", () => {
     const configIds = (res.body as Array<{ configId: number }>).map((v) => v.configId);
     expect(configIds).not.toContain(scenario.configId);
   });
+
+  it("still shows the award to the club's own captain", async () => {
+    const ownCookie = `${CAPTAIN_SESSION_COOKIE}=${encodeCaptainSession({
+      captainId: scenario.captainId,
+      issuedAt: Date.now(),
+    })}`;
+    const res = await request(app)
+      .get("/api/captain/voting")
+      .set("x-tenant-id", "1")
+      .set("Cookie", ownCookie);
+    expect(res.status).toBe(200);
+    const configIds = (res.body as Array<{ configId: number }>).map((v) => v.configId);
+    expect(configIds).toContain(scenario.configId);
+  });
 });

@@ -8,28 +8,43 @@ import {
 } from "../central";
 import { cacheKey, withCentralCache } from "./cache";
 import { centralClubMatches } from "./club-matches";
-import { centralParticipantMatchLines, type CentralParticipantMatchLine } from "./partials";
+import { classifyFieldingKind, classifyInnings } from "./scoring";
 import { inList } from "./where";
 
 /**
- * Central-read input for points and 3-2-1 voted awards (awards-night plan U0a, U0d).
+ * Central-read input for points and 3-2-1 voted awards (awards-night plan
+ * U0a, U0d).
  *
- * A points award tallies one grade's matches for one season. The native tally
- * (api-server/src/lib/points.ts) reads `match_player_lines`, which only Halls
- * Head has, so every central-read club got an empty leaderboard. This read
- * gives the same raw material from central: every club line in the grade and
- * season, per participant per match, plus which matches were finals and every
- * (participant, match) pair on a team sheet (a game counts even when the
- * player has no batting, bowling or fielding line).
+ * A points award tallies one grade's matches for one season; a voted award's
+ * rounds and eligible players come from the same matches. The native code
+ * (api-server/src/lib/points.ts, voting.ts) reads `match_player_lines`, which
+ * only Halls Head has. This read gives the same raw material from central:
+ * the season's matches, every (participant, match) pair on a team sheet or
+ * scorecard (a game counts even with no batting, bowling or fielding line),
+ * and each participant's per-match figures.
  *
  * - Senior only: `centralClubMatches` maps central grades to app grades and
- *   drops junior / pathway grades, so a junior match can never score points.
- * - Abandoned matches are left out, like the native tally.
- * - Lines carry each participant's OWN GUID (not folded), so the route can
- *   apply the club's corrections first and fold merges after.
- * - Central has no fill-ins (the `player_id >= 90000` floor is tenant-only).
+ *   drops junior / pathway grades, so a junior match never counts.
+ * - Abandoned matches are left out, like the native code.
+ * - Every figure query is bounded to the season's match ids (a few dozen),
+ *   never a player's whole career.
+ * - Lines carry each participant's OWN GUID (not folded), so the API can apply
+ *   the club's corrections first and fold merges after. Fill-ins are a tenant
+ *   crosswalk concept (ids >= 90000) and are dropped by the API, not here.
+ * - The cache key holds no tenant data: identity, corrections and privacy are
+ *   applied by the caller, after the cache.
  * - Nothing here writes to central.
  */
+export interface CentralSeasonLine {
+  participantId: string;
+  matchId: number;
+  batting: Array<{ runs: number; kind: "out" | "notout" | "dnb" }>;
+  bowling: Array<{ wickets: number }>;
+  catches: number;
+  stumpings: number;
+  runOuts: number;
+}
+
 export interface CentralPointsSeasonLines {
   /** The season's non-abandoned club matches in the grade (finals included). */
   matches: Array<{
@@ -39,7 +54,7 @@ export interface CentralPointsSeasonLines {
     opponent: string | null;
     matchDate: string | null;
   }>;
-  lines: CentralParticipantMatchLine[];
+  lines: CentralSeasonLine[];
   /** Central match ids that are finals (`stage` set), for `includeFinals`. */
   finalsMatchIds: number[];
   /** Every (participant GUID, match id) seen on a team sheet or scorecard line. */
@@ -69,37 +84,103 @@ async function centralPointsSeasonLinesImpl(
   if (matchIds.length === 0) return { matches: [], lines: [], finalsMatchIds: [], appearances: [] };
   const finalsMatchIds = matches.filter((m) => m.stage != null).map((m) => m.id);
 
-  // Everyone the club fielded in these matches, from every source a player
-  // can appear in (a rostered player with no line still played the game).
-  const pairs = (
+  const ofClub = (
     t:
       | typeof centralMatchBattingTable
       | typeof centralMatchBowlingTable
       | typeof centralFieldingTable
       | typeof centralMatchRostersTable,
-  ) => sql`
-    select ${t.participantId} as participant_id, ${t.matchId} as match_id
-    from ${t}
-    where ${t.clubId} = ${clubId}
+  ) =>
+    sql`${t.clubId} = ${clubId}
       and ${inList(t.matchId, matchIds)}
       and ${t.participantId} is not null
       and ${t.participantId} <> ''`;
-  const result = await centralDb.execute(sql`
-    select distinct participant_id as "participantId", match_id as "matchId" from (
-      ${pairs(centralMatchBattingTable)}
-      union ${pairs(centralMatchBowlingTable)}
-      union ${pairs(centralFieldingTable)}
-      union ${pairs(centralMatchRostersTable)}
-    ) apps`);
-  const appearances = (result.rows as Array<{ participantId: string; matchId: number }>).map(
-    (r) => ({ participantId: r.participantId, matchId: Number(r.matchId) }),
-  );
-  const participantIds = [...new Set(appearances.map((a) => a.participantId))];
 
-  const inSeason = new Set(matchIds);
-  const lines = (await centralParticipantMatchLines(clubId, participantIds)).filter((l) =>
-    inSeason.has(l.matchId),
-  );
+  const [batting, bowling, fielding, rosters] = await Promise.all([
+    centralDb
+      .select({
+        participantId: centralMatchBattingTable.participantId,
+        matchId: centralMatchBattingTable.matchId,
+        runs: centralMatchBattingTable.runs,
+        dismissal: centralMatchBattingTable.dismissal,
+        dismissalType: centralMatchBattingTable.dismissalType,
+      })
+      .from(centralMatchBattingTable)
+      .where(ofClub(centralMatchBattingTable))
+      .orderBy(centralMatchBattingTable.id),
+    centralDb
+      .select({
+        participantId: centralMatchBowlingTable.participantId,
+        matchId: centralMatchBowlingTable.matchId,
+        wickets: centralMatchBowlingTable.wickets,
+      })
+      .from(centralMatchBowlingTable)
+      .where(ofClub(centralMatchBowlingTable))
+      .orderBy(centralMatchBowlingTable.id),
+    centralDb
+      .select({
+        participantId: centralFieldingTable.participantId,
+        matchId: centralFieldingTable.matchId,
+        kind: centralFieldingTable.kind,
+      })
+      .from(centralFieldingTable)
+      .where(ofClub(centralFieldingTable)),
+    centralDb
+      .selectDistinct({
+        participantId: centralMatchRostersTable.participantId,
+        matchId: centralMatchRostersTable.matchId,
+      })
+      .from(centralMatchRostersTable)
+      .where(ofClub(centralMatchRostersTable)),
+  ]);
+
+  const lines = new Map<string, CentralSeasonLine>();
+  const appearances = new Map<string, { participantId: string; matchId: number }>();
+  const keyOf = (pid: string, matchId: number) => `${pid}\u0000${matchId}`;
+  const appear = (pid: string | null, matchId: number | null) => {
+    if (!pid || matchId == null) return;
+    appearances.set(keyOf(pid, matchId), { participantId: pid, matchId });
+  };
+  const lineFor = (pid: string | null, matchId: number | null) => {
+    if (!pid || matchId == null) return null;
+    appear(pid, matchId);
+    const k = keyOf(pid, matchId);
+    let l = lines.get(k);
+    if (!l) {
+      l = {
+        participantId: pid,
+        matchId,
+        batting: [],
+        bowling: [],
+        catches: 0,
+        stumpings: 0,
+        runOuts: 0,
+      };
+      lines.set(k, l);
+    }
+    return l;
+  };
+
+  for (const b of batting) {
+    lineFor(b.participantId, b.matchId)?.batting.push({
+      runs: b.runs ?? 0,
+      kind: classifyInnings(b.dismissalType, b.dismissal),
+    });
+  }
+  for (const b of bowling) {
+    lineFor(b.participantId, b.matchId)?.bowling.push({ wickets: b.wickets ?? 0 });
+  }
+  for (const f of fielding) {
+    const cls = classifyFieldingKind(f.kind);
+    if (!cls) continue;
+    const l = lineFor(f.participantId, f.matchId);
+    if (!l) continue;
+    if (cls === "catch") l.catches += 1;
+    else if (cls === "stumping") l.stumpings += 1;
+    else l.runOuts += 1;
+  }
+  for (const r of rosters) appear(r.participantId, r.matchId);
+
   return {
     matches: matches.map((m) => ({
       id: m.id,
@@ -108,8 +189,8 @@ async function centralPointsSeasonLinesImpl(
       opponent: m.opponent,
       matchDate: m.matchDate,
     })),
-    lines,
+    lines: [...lines.values()],
     finalsMatchIds,
-    appearances,
+    appearances: [...appearances.values()],
   };
 }

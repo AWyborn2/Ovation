@@ -9,7 +9,7 @@ import {
 } from "@workspace/db";
 import { tenantPlayerNames } from "./award-recipients";
 import { getTenantCentralClubId, tenantReadsFromCentral } from "./tenant";
-import { loadClubOverlay } from "./club-overlay";
+import { FILL_IN_ID_FLOOR, loadClubIdentity } from "./club-overlay";
 
 export type TallyEntry = {
   playerId: number;
@@ -54,10 +54,14 @@ export async function countRoundsPlayed(
 ): Promise<number> {
   if (grades.length === 0) return 0;
   if (await tenantReadsFromCentral(tenantId)) {
-    // Like native: distinct round numbers across the tracked grades.
+    // Like native: distinct round numbers across the tracked grades. Matches
+    // only (a cached central read): no identity or name lookups needed.
+    const clubId = await getTenantCentralClubId(tenantId);
+    const central = await import("@workspace/db/central-queries");
     const rounds = new Set<number>();
     for (const grade of grades) {
-      for (const rd of await centralRoundsForGrade(tenantId, grade, season)) rounds.add(rd.round);
+      const { matches } = await central.centralPointsSeasonLines(clubId, grade, season);
+      for (const m of votableRounds(matches)) rounds.add(m.round);
     }
     return rounds.size;
   }
@@ -156,6 +160,13 @@ export async function loadRoundsForGrade(
   return nativeRoundsForGrade(grade, season);
 }
 
+/** Regular-season rounds with a number: finals (stage set) are never votable. */
+function votableRounds<T extends { round: number | null; stage: string | null }>(
+  matches: readonly T[],
+): Array<T & { round: number }> {
+  return matches.filter((m): m is T & { round: number } => m.round != null && m.stage == null);
+}
+
 /**
  * Central rounds: each regular-season match's team sheet and scorecard lines,
  * merges folded, mapped to the club's crosswalk ids. A player the crosswalk
@@ -168,9 +179,11 @@ async function centralRoundsForGrade(
 ): Promise<MatchRound[]> {
   const clubId = await getTenantCentralClubId(tenantId);
   const central = await import("@workspace/db/central-queries");
-  const { identity } = await loadClubOverlay(tenantId);
+  // Identity only (crosswalk + merges + curated names): voting needs no
+  // corrections or history, so skip the full overlay load.
+  const identity = await loadClubIdentity(tenantId);
   const data = await central.centralPointsSeasonLines(clubId, grade, season);
-  const rounds = data.matches.filter((m) => m.round != null && m.stage == null);
+  const rounds = votableRounds(data.matches);
   if (rounds.length === 0) return [];
 
   const keepers = [...new Set(data.appearances.map((a) => identity.canonicalOf(a.participantId)))];
@@ -179,7 +192,8 @@ async function centralRoundsForGrade(
   for (const a of data.appearances) {
     const keeper = identity.canonicalOf(a.participantId);
     const playerId = identity.intByGuid.get(keeper);
-    if (playerId == null) continue;
+    // Unlinked players have no id to vote for; fill-ins never poll votes.
+    if (playerId == null || playerId >= FILL_IN_ID_FLOOR) continue;
     const p = names.get(keeper);
     const name = p?.isPrivate
       ? "Private Player"
@@ -189,7 +203,7 @@ async function centralRoundsForGrade(
   }
   return rounds
     .map((m) => ({
-      round: m.round as number,
+      round: m.round,
       matchId: m.id,
       opponent: m.opponent,
       matchDate: m.matchDate,
