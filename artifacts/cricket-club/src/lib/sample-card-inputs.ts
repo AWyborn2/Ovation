@@ -329,6 +329,15 @@ const SAMPLES: { [K in ShareCardInput["kind"]]: Extract<ShareCardInput, { kind: 
       { name: "Noah Kelly", note: "Run out from the deep", figure: "RO" },
     ],
   },
+  awardSlide: {
+    kind: "awardSlide",
+    design: "award-reveal",
+    eyebrow: "GRADE AWARDS · 2026/27",
+    headline: "Sam Taylor",
+    subline: "Club Champion",
+    body: "Led from the front all season, with bat and ball.",
+    photoUrl: null,
+  },
   announcement: {
     kind: "announcement",
     eyebrow: "CLUB NEWS",

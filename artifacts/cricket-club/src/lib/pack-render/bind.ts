@@ -610,6 +610,17 @@ export function bindInput(
       }));
       break;
     }
+    case "awardSlide": {
+      // Every field is bound, empty when unused, so an optional line drops
+      // out rather than showing the design's sample text.
+      set(values, "eyebrow", input.eyebrow ?? "");
+      set(values, "headline", input.headline);
+      set(values, "subline", input.subline ?? "");
+      set(values, "body", input.body ?? "");
+      rows["names"] = (input.names ?? []).map((name) => ({ values: { name } }));
+      if (input.photoUrl) images["photo"] = input.photoUrl;
+      break;
+    }
     case "announcement": {
       set(values, "eyebrow", input.eyebrow);
       set(values, "headline", input.headline);

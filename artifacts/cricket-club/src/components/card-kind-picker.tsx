@@ -1,4 +1,4 @@
-import type { CardKind } from "@/lib/share-card";
+import type { SocialCardKind as CardKind } from "@/lib/share-card";
 
 /**
  * The card catalogue — every kind a tenant can create, and the source of

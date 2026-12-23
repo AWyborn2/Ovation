@@ -203,15 +203,39 @@ created_at, updated_at`); several decks per season allowed. `theme_id` left out 
 
 ### Phase 3: widescreen size and award designs
 
-- **U3a. Add `widescreen` 1920×1080** to `TEMPLATE_SIZES` (`kind-templates/document.ts`), `SIZES`
-  (`share-card/types.ts`), `NATIVE` and `SHARED_K` (`pack-render/tokens.ts`), and the fit checks.
-  Offered only to the awards night builder at first, so social size pickers do not change.
-- **U3b. New `award` ShareCardInput kind** (award title, season label, winner names, photo,
-  stat line, citation, placing, award sponsor) plus a `bindInput` branch, kind fields in
-  `kind-templates/fields.ts` and a label.
-- **U3c. Templates** for the slide types in two packs first (club-kit and gold-foil suit a
-  formal night), widescreen variants plus portrait and story for the social follow-up (U6a).
-  Reveal slides use layer motion (rise / pop) for the winner name.
+**Status (23/12/2026): BUILT (Club Kit).** No migration. Screenshots:
+`docs/pr-screenshots/awards-night-slide-*.png`.
+
+Changed from the first draft, deliberately:
+
+- **No new `widescreen` CardSize.** `CardSize` is used by 79 files and 27 size tables, almost all
+  Social Studio. Instead `renderPackCard` / `rootStyle` / `PackCard` take an optional pixel
+  `frame`, and awards night draws the **landscape layout in a 1920×1080 frame**
+  (`WIDESCREEN_FRAME`). Layouts scale from the frame (`cqmin`), so it reflows cleanly. Social
+  Studio is untouched.
+- **New card kind `awardSlide`, hidden from Social Studio:** it is not in `CARD_KINDS`, and the
+  sponsor card-type picker uses a new `SocialCardKind` (every kind but this one). A slide names its
+  layout with `design`: `award-title`, `award-section`, `award-text`, `award-nominees`,
+  `award-reveal`. Every field is always bound (empty when unused) so an optional line drops out
+  instead of showing the design's sample text.
+- **Club Kit layouts only, in the club's own colours,** whatever pack the club uses for social
+  (Club Kit is the club-colours look; Gold Foil was retired). Broadcast Dark and Duotone versions
+  can follow.
+
+Built:
+
+- **U3a.** The frame override above.
+- **U3b.** `awardSlide` kind: binding in `pack-render/bind.ts`; entries in the kind maps; worst-case
+  content in `kind-templates/worst-case.ts`; Club Kit coverage and the pack-lint pack-only list.
+- **U3c.** Five Club Kit designs in `pack-templates/club-kit/designs.ts`, all four formats (so the
+  same designs can feed portrait and story social posts in Phase 6).
+- **U3d.** `components/awards-night/slide-input.ts` maps a slide to an `awardSlide` card (pure,
+  unit-tested; reused by the presenter in Phase 4). `award-slide-card.tsx` draws it with the real
+  renderer: the club's brand and crest, the award's presenting sponsor (else the club's sponsors)
+  and the club hashtag. The builder preview now shows the real slide, including the reveal's "And
+  the winner is…" step.
+- **Deferred:** "Season in numbers" draws the admin's heading and text only. Club stats on that
+  slide need a stats read and come later. A `premiership` slide type waits too.
 
 ### Phase 4: present it live
 

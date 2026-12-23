@@ -245,7 +245,12 @@ export function renderPackCard(
    * `page`: the template page to draw (format v2, ADR-011); absent → the
    * kind's primary page, where a v1 document's layers are.
    */
-  opts: { animate?: boolean; page?: PageKey } = {},
+  opts: {
+    animate?: boolean;
+    page?: PageKey;
+    /** Draw in this pixel frame instead of the size's own (see `rootStyle`). */
+    frame?: { w: number; h: number };
+  } = {},
 ): string {
   const adj = isEmptyAdjustments(adjustments) ? null : adjustments;
   input = firstSlideOf(input);
@@ -303,7 +308,7 @@ export function renderPackCard(
       },
     );
     const background = pageBackgroundStyle(adj, input.kind, page);
-    return `<div class="pack-card-root" style="${rootStyle(tokens, junior, size, getPackManifest().inkTint, mode)}${background}">${layers}</div>`;
+    return `<div class="pack-card-root" style="${rootStyle(tokens, junior, size, getPackManifest().inkTint, mode, opts.frame)}${background}">${layers}</div>`;
   }
   const template = resolveTemplate(input, packId);
   if (!template) return "";
@@ -417,7 +422,7 @@ export function renderPackCard(
     match: cardMatchColours(input, tokens, data?.brand),
   });
   const extra = manifest.rootVars?.(packCtx);
-  return `<div class="pack-card-root" style="${rootStyle(tokens, junior, size, manifest.inkTint, mode)}${extra ? `;${extra}` : ""}">${html}${layers}</div>`;
+  return `<div class="pack-card-root" style="${rootStyle(tokens, junior, size, manifest.inkTint, mode, opts.frame)}${extra ? `;${extra}` : ""}">${html}${layers}</div>`;
 }
 
 /** The editable text fields a design exposes, in template order (editor Content panel). */

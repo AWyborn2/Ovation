@@ -205,6 +205,11 @@ export const CARD_FIELD_CATALOG: Record<CardKind, TemplateFieldDef[]> = {
     { key: "roundLabel", label: "Round", type: "text" },
     { key: "date", label: "Date", type: "text" },
   ],
+  awardSlide: [
+    { key: "eyebrow", label: "Small line above", type: "text" },
+    { key: "headline", label: "Headline", type: "text" },
+    { key: "subline", label: "Supporting line", type: "text" },
+  ],
   announcement: [
     { key: "eyebrow", label: "Small line above", type: "text" },
     { key: "headline", label: "Headline", type: "text" },
@@ -674,6 +679,7 @@ export const resolveTextField = (
       const map: Record<string, string> = { roundLabel: input.roundLabel, date: input.date };
       return map[key] ?? "";
     }
+    case "awardSlide":
     case "announcement": {
       const map: Record<string, string> = {
         eyebrow: input.eyebrow ?? "",

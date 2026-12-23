@@ -25,7 +25,7 @@ import { StatusPill } from "@/components/admin-ui";
 import { useConfirm } from "@/components/confirm-dialog";
 import { handleAdminMutationError } from "@/lib/admin-auth";
 import { currentSeasonStart, formatSeason } from "@/components/admin-awards/helpers";
-import { SlidePreview } from "@/components/awards-night/slide-preview";
+import { AwardSlideCard } from "@/components/awards-night/award-slide-card";
 import {
   ADDABLE_SLIDE_TYPES,
   AWARD_SLIDE_TYPES,
@@ -38,6 +38,18 @@ function errorText(e: unknown, fallback: string): string {
   const serverMessage = (e as { data?: { error?: unknown } } | null)?.data?.error;
   if (typeof serverMessage === "string" && serverMessage) return serverMessage;
   return handleAdminMutationError(e) ?? fallback;
+}
+
+/** "2027-03-20" → "20 March 2027", read as a calendar date (no time zone shift). */
+function formatEventDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-AU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 /** Status labels for the deck list. */
@@ -408,6 +420,9 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
             index={current.findIndex((s) => s.id === selected.id)}
             awards={sortedAwards}
             season={deck.season}
+            titleSubline={[deck.venue, deck.eventDate ? formatEventDate(deck.eventDate) : null]
+              .filter(Boolean)
+              .join(" · ")}
             onChange={(patch) => change(selected.id, patch)}
             onDuplicate={() => {
               const copy = duplicateSlide(selected, current);
@@ -512,6 +527,7 @@ function SlideEditor({
   index,
   awards,
   season,
+  titleSubline,
   onChange,
   onDuplicate,
   onRemove,
@@ -520,6 +536,7 @@ function SlideEditor({
   index: number;
   awards: readonly Award[];
   season: number;
+  titleSubline: string;
   onChange: (patch: Partial<AwardsNightSlide>) => void;
   onDuplicate: () => void;
   onRemove: () => void;
@@ -527,10 +544,24 @@ function SlideEditor({
   const [revealed, setRevealed] = useState(true);
   return (
     <div className="space-y-4">
-      <SlidePreview slide={slide} awards={awards} season={season} revealed={revealed} />
-      <p className="text-xs text-muted-foreground">
-        Draft preview in your club colours. The finished awards night designs are coming next.
-      </p>
+      <figure className="relative" aria-label="Slide preview">
+        <AwardSlideCard
+          slide={slide}
+          awards={awards}
+          season={season}
+          revealed={revealed}
+          titleSubline={titleSubline}
+          className="overflow-hidden rounded-lg shadow"
+        />
+        {slide.skip && (
+          <div className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-xs text-white">
+            Skipped
+          </div>
+        )}
+        <figcaption className="mt-2 text-xs text-muted-foreground">
+          How this slide looks on the night, in your club's colours (16:9).
+        </figcaption>
+      </figure>
       <div className="space-y-3 rounded-md border border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-sm font-bold">

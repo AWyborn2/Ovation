@@ -501,6 +501,16 @@ export const DESCRIPTORS: Record<CardKind, KindDescriptor> = {
     },
   },
 
+  // Awards night slides are built by the awards night builder, never this form.
+  awardSlide: {
+    prefill: "none",
+    fields: [
+      { key: "eyebrow", label: "Small line above", type: "text" },
+      { key: "headline", label: "Headline", type: "textarea", full: true },
+      { key: "subline", label: "Supporting line", type: "text", full: true },
+    ],
+  },
+
   announcement: {
     prefill: "none",
     fields: [

@@ -359,8 +359,14 @@ export function rootStyle(
   size: CardSize,
   inkTint?: PackInkTint,
   mode: PackColourMode = "pack",
+  /**
+   * Draw the size's layout in a frame of these pixels instead of the size's
+   * own (awards night: the landscape layout on a 1920×1080 TV frame). Layouts
+   * scale from the frame (`cqmin`), so a near-enough aspect reflows cleanly.
+   */
+  frame?: { w: number; h: number },
 ): string {
-  const native = NATIVE[size] ?? NATIVE.story;
+  const native = frame ?? NATIVE[size] ?? NATIVE.story;
   // `junior` is accepted for call-site symmetry; the card wears the club's
   // panel either way (R18).
   void junior;
@@ -387,6 +393,9 @@ export function rootStyle(
   if (onAccent) decls.push(`--accent-ink:${onAccent}`);
   return decls.join(";");
 }
+
+/** The awards night frame: 16:9 at 1080p, drawn from the landscape layout. */
+export const WIDESCREEN_FRAME = { w: 1920, h: 1080 } as const;
 
 /** Native pixel dimensions for a size (exposed for scaled mounting). */
 export function packNativeSize(size: CardSize): { w: number; h: number } {

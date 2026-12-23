@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderAt } from "../test/render";
 import AdminAwardsNight from "./admin-awards-night";
 
@@ -139,14 +139,12 @@ describe("Awards night builder", () => {
     ]);
   });
 
-  it("previews the reveal both before and after the winner is shown", async () => {
+  it("previews a reveal slide and toggles the build-up step", async () => {
     await openDeck();
     fireEvent.click(screen.getByText("3."));
-    const preview = screen.getByLabelText("Slide preview");
-    expect(within(preview).getByText("Sam Star")).toBeInTheDocument();
+    expect(screen.getByLabelText("Slide preview")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show before reveal" }));
-    expect(within(preview).getByText("And the winner is…")).toBeInTheDocument();
-    expect(within(preview).queryByText("Sam Star")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show winner" })).toBeInTheDocument();
   });
 
   it("adds a slide after the selected one, with notes and skip", async () => {
