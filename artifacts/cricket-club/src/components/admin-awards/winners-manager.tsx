@@ -9,6 +9,12 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-dialog";
 import { WinnerForm } from "./winner-form";
 import { formatSeason } from "./helpers";
+import { StatSuggestions } from "./stat-suggestions";
+
+/** The season a new winner most likely belongs to: cricket seasons start mid-year. */
+function currentSeasonStart(now = new Date()): number {
+  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+}
 
 export function WinnersManager({
   award,
@@ -26,6 +32,9 @@ export function WinnersManager({
   const [showNew, setShowNew] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState("");
+  // A stat suggestion the admin chose to use: prefills the new-winner form.
+  const [prefill, setPrefill] = useState<{ playerId: number; name: string } | null>(null);
+  const newSeason = currentSeasonStart();
 
   const winners = award.winners;
 
@@ -76,13 +85,26 @@ export function WinnersManager({
         </Button>
       </div>
 
+      {showNew && award.grade && (
+        <StatSuggestions
+          grade={award.grade}
+          season={newSeason}
+          onPick={(leader, name) => setPrefill({ playerId: leader.playerId, name })}
+        />
+      )}
+
       {showNew && (
         <div className="rounded-md border border-border bg-background p-4">
           <WinnerForm
+            key={prefill ? `prefill-${prefill.playerId}` : "blank"}
             initial={{
-              season: new Date().getFullYear(),
-              playerId: null,
-              name: "",
+              season: newSeason,
+              playerId: prefill?.playerId ?? null,
+              playerIds: prefill ? [prefill.playerId] : undefined,
+              recipients: prefill
+                ? [{ playerId: prefill.playerId, name: prefill.name }]
+                : undefined,
+              name: prefill?.name ?? "",
               displayOrder: (winners[winners.length - 1]?.displayOrder ?? -1) + 1,
               published: true,
             }}
@@ -93,6 +115,7 @@ export function WinnersManager({
                 {
                   onSuccess: () => {
                     setShowNew(false);
+                    setPrefill(null);
                     setFeedback("Winner saved.");
                     onChanged();
                   },
@@ -100,7 +123,10 @@ export function WinnersManager({
                 },
               );
             }}
-            onCancel={() => setShowNew(false)}
+            onCancel={() => {
+              setShowNew(false);
+              setPrefill(null);
+            }}
             submitLabel="Add winner"
           />
         </div>
@@ -122,6 +148,9 @@ export function WinnersManager({
                     name: w.name,
                     displayOrder: w.displayOrder,
                     published: w.published,
+                    citation: w.citation ?? "",
+                    photoUrl: w.photoUrl ?? null,
+                    statLineOverride: w.statLineOverride ?? null,
                   }}
                   knownName={w.name}
                   pending={updateWinner.isPending}

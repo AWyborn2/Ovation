@@ -145,21 +145,34 @@ Each unit is its own PR. Phases 0 to 4 are the March 2027 target; 5 and 6 can fo
 
 ### Phase 1: richer award records
 
-- **U1a. Migration `00NN_award_presentation_fields.sql`** (idempotent, `IF NOT EXISTS`):
-  - `awards`: `grade text NULL` (for manual awards too), `category text NULL`
-    (e.g. "Club awards", "Grade awards", "Special awards"), `sponsor_id integer NULL`
-    (references `sponsors`), `presenter_name text NULL`.
-  - `award_winners`: `placing integer NOT NULL DEFAULT 1` (1 = winner, 2+ = runner-up or
-    nominee), `citation text NOT NULL DEFAULT ''`, `photo_id integer NULL` (a club photo or
-    player image), `stat_line_override text NULL`.
-  - All existing rows read as winners (`placing = 1`); public reads filter `placing = 1`, so
-    nothing visible changes.
-- **U1b. Admin UI.** In the award drawer: grade, category, award sponsor, presenter. In the
-  winner form: placing, citation (with a character guide), photo picker from the player's
-  images and the club photo library.
-- **U1c. Stat-based suggestions.** For the chosen season, show "Suggested from stats" beside
-  awards with a grade: top run scorer, wicket taker and keeper from `centralClubTotalsBySeason`.
-  The admin accepts or ignores; nothing is saved automatically.
+**Status (23/12/2026): BUILT (U1a, U0c, U1b, U1c).** Needs migration 0085 in production
+before republishing.
+
+- **U1a. Migration `0085_award_presentation_fields.sql`. BUILT** (additive, idempotent):
+  - `awards`: `grade`, `category`, `sponsor_id` (→ `sponsors`, set null on delete),
+    `presenter_name`.
+  - `award_winners`: `citation` (default `''`), `photo_url`, `stat_line_override`.
+  - **Changed from the first draft:** runners-up are a separate table, `award_nominees`
+    (`award_id, season, placing >= 2, player_id, name, score_label`), not a `placing` column on
+    `award_winners`. About 15 readers (honour boards, profile credits, records, kiosk, history
+    import, identity drift, cut-over preview) treat every `award_winners` row as a winner, so a
+    separate table means none of them can ever show a runner-up as a winner.
+  - `photo_url` instead of `photo_id`: the slide renderer works with URLs. A write is accepted
+    only for one of the club's own `player_images` or `club_photos` (`lib/award-presentation.ts`),
+    and `sponsor_id` only for the club's own sponsor (422 otherwise).
+  - Admin endpoints: `GET/POST /awards/{id}/nominees`, `PATCH/DELETE /award-nominees/{id}`.
+- **U0c. Keep the ranked tally. BUILT.** Finalising a voted or points award keeps places 2 and 3
+  (competition ranking: tied winners push the next player to 3rd) in `award_nominees`, replacing
+  that season's nominees, with a score label ("18 votes", "640 pts").
+- **U1b. Admin UI. BUILT.** Award form: an "Awards night" section (grade, category with
+  suggestions, presenting sponsor, presenter). Winner form: citation (600 max, 250 advised), stat
+  line, and a photo picker from the first linked player's photos. A "Runners-up" panel under the
+  winners. New winners default to the current cricket season (July to June).
+- **U1c. Stat-based suggestions. BUILT, no new endpoint.** For an award with a grade, "Add
+  winner" shows that grade's top run scorer and wicket taker for the season from the existing
+  public `GET /overview/top-performers` read, which already handles native and central clubs,
+  the club overlay and player links. "Use" prefills the form; nothing saves until the admin does.
+  Fill-ins and unlinked players are never suggested.
 
 ### Phase 2: the Awards Night builder
 

@@ -6,6 +6,10 @@ import { Label } from "@/components/ui/label";
 import { slugify } from "./helpers";
 import type { AwardFormValues } from "./types";
 import { useGradeOptions } from "@/hooks/use-club-grades";
+import { useListSponsors } from "@workspace/api-client-react";
+
+/** Suggested groupings for the awards-night running order (free text allowed). */
+const CATEGORY_SUGGESTIONS = ["Club awards", "Grade awards", "Special awards", "Junior awards"];
 
 export function AwardForm({
   initial,
@@ -32,6 +36,11 @@ export function AwardForm({
   const { grades: gradeOptions } = useGradeOptions({ include: [initial.pointsGrade] });
   const [pickedPointsGrade, setPointsGrade] = useState<string | null>(initial.pointsGrade ?? null);
   const pointsGrade = pickedPointsGrade ?? gradeOptions[0] ?? "A Grade";
+  const [grade, setGrade] = useState<string>(initial.grade ?? "");
+  const [category, setCategory] = useState(initial.category ?? "");
+  const [sponsorId, setSponsorId] = useState<number | null>(initial.sponsorId ?? null);
+  const [presenterName, setPresenterName] = useState(initial.presenterName ?? "");
+  const sponsors = useListSponsors();
 
   const effectiveKey = autoKey && !keyTouched ? slugify(title) : key;
   // 3-2-1 voting attaches only to voted awards.
@@ -49,6 +58,11 @@ export function AwardForm({
       mechanism,
       published,
       pointsGrade: mechanism === "points" ? pointsGrade : null,
+      // A points award's grade is its points grade unless set otherwise.
+      grade: grade || (mechanism === "points" ? pointsGrade : null),
+      category: category.trim() || null,
+      sponsorId,
+      presenterName: presenterName.trim() || null,
     });
   };
 
@@ -130,6 +144,73 @@ export function AwardForm({
           </p>
         </div>
       )}
+
+      <fieldset className="space-y-3 rounded-md border border-border p-3">
+        <legend className="px-1 text-sm font-medium">Awards night</legend>
+        <p className="text-xs text-muted-foreground">
+          Optional. Used to group and brand this award in the end-of-season slide show.
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="award-grade">Grade</Label>
+            <select
+              id="award-grade"
+              value={grade}
+              onChange={(e) => setGrade(e.target.value)}
+              className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="">Not grade-specific</option>
+              {[...new Set([...gradeOptions, ...(grade ? [grade] : [])])].map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="award-category">Category</Label>
+            <Input
+              id="award-category"
+              list="award-category-options"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              placeholder="e.g. Grade awards"
+              maxLength={60}
+            />
+            <datalist id="award-category-options">
+              {CATEGORY_SUGGESTIONS.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="award-sponsor">Presented by (sponsor)</Label>
+            <select
+              id="award-sponsor"
+              value={sponsorId ?? ""}
+              onChange={(e) => setSponsorId(e.target.value ? Number(e.target.value) : null)}
+              className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="">No sponsor</option>
+              {(sponsors.data ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="award-presenter">Presented by (person)</Label>
+            <Input
+              id="award-presenter"
+              value={presenterName}
+              onChange={(e) => setPresenterName(e.target.value)}
+              placeholder="e.g. Club President"
+              maxLength={120}
+            />
+          </div>
+        </div>
+      </fieldset>
 
       <div className="space-y-2">
         <Label>Visibility</Label>
