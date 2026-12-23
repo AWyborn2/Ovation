@@ -17,6 +17,8 @@ import {
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15";
+const WINDOWS =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 function device({
   ua,
@@ -56,6 +58,11 @@ describe("isShareDevice", () => {
     expect(isShareDevice(device({ ua: MAC, touch: 0, share }))).toBe(false);
     expect(isShareDevice(device({ ua: IPHONE, touch: 5 }))).toBe(false);
   });
+
+  it("is false on a touchscreen Windows laptop that can share files", () => {
+    const share = vi.fn(async () => undefined);
+    expect(isShareDevice(device({ ua: WINDOWS, touch: 10, share }))).toBe(false);
+  });
 });
 
 describe("saveFiles", () => {
@@ -94,6 +101,17 @@ describe("saveFiles", () => {
       "downloaded",
     );
     expect(downloads.map((d) => d.name)).toEqual(["set.zip"]);
+  });
+
+  it("downloads, never shares, on a touchscreen Windows laptop", async () => {
+    const share = vi.fn(async () => undefined);
+    device({ ua: WINDOWS, touch: 10, share });
+    await expect(saveFiles([png("001.png"), png("002.png")], { zipName: "set.zip" })).resolves.toBe(
+      "downloaded",
+    );
+    await saveFile(new Blob(["x"], { type: "image/png" }), "card-sq.png");
+    expect(share).not.toHaveBeenCalled();
+    expect(downloads.map((d) => d.name)).toEqual(["set.zip", "card-sq.png"]);
   });
 
   it("downloads a single file as itself on a desktop", async () => {
