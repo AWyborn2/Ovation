@@ -5,6 +5,7 @@
  * Halls Head Cricket Club Stats API
  * OpenAPI spec version: 0.1.0
  */
+import type { MilestoneCareerTotals } from './milestoneCareerTotals';
 import type { MilestoneItemKind } from './milestoneItemKind';
 
 export interface MilestoneItem {
@@ -40,4 +41,6 @@ export interface MilestoneItem {
   threshold?: number | null;
   significance: number;
   recent: boolean;
+  /** Games career crossings on a central-data club only: the player's senior club career up to and including the milestone match, for the games milestone card's career stats line. Absent otherwise. */
+  career?: MilestoneCareerTotals | null;
 }

@@ -101,6 +101,8 @@ import {
   buildAchievementDrafts,
   centralPlayerKey,
   draftCentralAchievements,
+  gamesCareerRequests,
+  withCareer,
 } from "./central-achievements";
 import { resolveFamilyConfig } from "./social-families";
 
@@ -399,5 +401,69 @@ describe("feats draft as Big Moment cards (KTD3)", () => {
   it("the Big Moment gate decides both, like centuries", () => {
     const gate = (kind: string) => kind === "hatTrick";
     expect(buildAchievementDrafts([hatTrick, fiveCatches], h.identity, gate)).toHaveLength(1);
+  });
+});
+
+describe("a games milestone draft's career line (Dec 2026)", () => {
+  const games: CentralAchievement = {
+    ...career,
+    boardKey: "games",
+    threshold: 50,
+    value: 50,
+    tierIndex: 0,
+  };
+  const keeperCareer = {
+    runs: 1234,
+    wickets: 56,
+    catches: 78,
+    stumpings: 9,
+    highScore: "101*",
+    bestBowling: "5/12",
+  };
+
+  it("asks for each games milestone's career through its match, and nothing else", () => {
+    const drafts = buildAchievementDrafts(
+      [games, career, century("g-star", "R Star")],
+      h.identity,
+      on,
+    );
+    const requests = gamesCareerRequests(
+      [games, career, century("g-star", "R Star")],
+      h.identity,
+      drafts,
+    );
+    expect(requests).toEqual([
+      {
+        key: drafts.find((d) => d.cardInput.milestoneLabel === "Games")!.sourceKey,
+        participantId: "g-star",
+        throughMatchId: 501,
+      },
+    ]);
+  });
+
+  it("never asks for a fill-in's career (the builder dropped its draft)", () => {
+    const fill = { ...games, participantId: "g-fillin" };
+    const drafts = buildAchievementDrafts([fill], h.identity, on);
+    expect(gamesCareerRequests([fill], h.identity, drafts)).toEqual([]);
+  });
+
+  it("fills the career fields on the games milestone only", () => {
+    const [gamesDraft, runsDraft] = buildAchievementDrafts([games, career], h.identity, on);
+    const careers = new Map([
+      [gamesDraft!.sourceKey, keeperCareer],
+      [runsDraft!.sourceKey, keeperCareer],
+    ]);
+    expect(withCareer(gamesDraft!, careers)).toMatchObject({
+      kind: "milestone",
+      milestoneLabel: "Games",
+      careerRuns: 1234,
+      careerWickets: 56,
+      careerCatches: 78,
+      careerStumpings: 9,
+      careerHighScore: "101*",
+      careerBestBowling: "5/12",
+    });
+    // A runs milestone's request is never made; with none, its input is unchanged.
+    expect(withCareer(runsDraft!, new Map())).toBe(runsDraft!.cardInput);
   });
 });

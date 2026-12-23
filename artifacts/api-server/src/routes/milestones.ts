@@ -30,6 +30,8 @@ import {
   type CrossingLine,
 } from "../lib/milestone-crossings";
 import { FILL_IN_THRESHOLD } from "@workspace/scorecard";
+import type { CareerThroughTotals } from "@workspace/db/central-queries";
+import { loadMilestoneCareers } from "../lib/milestone-career";
 
 const router: IRouter = Router();
 
@@ -91,6 +93,12 @@ export type MilestoneItem = {
   threshold: number | null;
   significance: number;
   recent: boolean;
+  /**
+   * Games career crossings on a central-data club only: the player's senior
+   * club career up to and including the milestone match (the games milestone
+   * card's career line). Absent otherwise.
+   */
+  career?: CareerThroughTotals | null;
 };
 
 // Date parsing lives in ../lib/match-date so it can be unit-tested without a
@@ -378,6 +386,29 @@ async function buildCentralMilestones(
   const intByGuid = identity.intByGuid;
   const nameFor = (participantId: string, displayName: string | null): string =>
     identity.nameFor(participantId, displayName) ?? "Unknown";
+  const careerKey = (participantId: string, threshold: number) =>
+    `career|games|${threshold}|${participantId}`;
+  // A games crossing's card carries the player's career up to and including
+  // the milestone match (Create's milestone prefill). Optional: a failed read
+  // costs the career line, not the board.
+  const careers = await optionalSection(
+    "milestone_careers",
+    health,
+    () =>
+      loadMilestoneCareers(
+        tenantId,
+        clubId,
+        raw
+          .filter((m) => m.kind === "career" && (m.boardKey ?? "games") === "games")
+          .map((m) => ({
+            key: careerKey(m.participantId, m.threshold ?? m.value),
+            participantId: m.participantId,
+            throughMatchId: m.matchId,
+          })),
+        overlay,
+      ),
+    new Map<string, CareerThroughTotals>(),
+  );
 
   const items: MilestoneItem[] = raw.map((m) => {
     if (m.kind === "career") {
@@ -402,6 +433,9 @@ async function buildCentralMilestones(
         threshold,
         significance: SIG_CAREER_BASE + (m.tierIndex ?? 0) * SIG_CAREER_STEP,
         recent: false,
+        ...(boardKey === "games"
+          ? { career: careers.get(careerKey(m.participantId, threshold)) ?? null }
+          : {}),
       };
     }
     const isCentury = m.kind === "century";

@@ -895,7 +895,15 @@ export const GetMilestonesBoardResponse = zod.object({
   "value": zod.number(),
   "threshold": zod.number().nullish(),
   "significance": zod.number(),
-  "recent": zod.boolean()
+  "recent": zod.boolean(),
+  "career": zod.union([zod.object({
+  "runs": zod.number(),
+  "wickets": zod.number(),
+  "catches": zod.number(),
+  "stumpings": zod.number(),
+  "highScore": zod.string().nullable().describe('e.g. \"142\*\" (asterisk = not out); null with no innings of a run or more.'),
+  "bestBowling": zod.string().nullable().describe('e.g. \"6\/23\"; null with no wicket.')
+}).describe('A player\'s senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings).'),zod.null()]).optional().describe('Games career crossings on a central-data club only: the player\'s senior club career up to and including the milestone match, for the games milestone card\'s career stats line. Absent otherwise.')
 }))
 })
 

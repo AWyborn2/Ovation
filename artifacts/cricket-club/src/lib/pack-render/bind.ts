@@ -27,7 +27,13 @@ import {
   shortDateSpanFromLabel,
   summaryResultWord,
 } from "@workspace/scorecard/card-content";
-import { centuryCardFeat, centuryCardText, milestoneCardHeading } from "@workspace/scorecard";
+import {
+  centuryCardFeat,
+  centuryCardText,
+  milestoneCardHeading,
+  milestoneCareerLines,
+  thousands,
+} from "@workspace/scorecard";
 import {
   MATCH_CONTEXT_KINDS,
   economyText,
@@ -294,6 +300,26 @@ export function bindInput(
       set(values, "milestoneLabel", input.milestoneLabel);
       set(values, "playerName", input.playerName);
       set(values, "headline", input.headline);
+      // The career stats line (games milestones only) and its fields. Bound
+      // explicitly, empty and all, so a card without them drops the line and
+      // never prints a template sample.
+      {
+        const lines = milestoneCareerLines(input);
+        values["careerLine"] = lines.statsLine;
+        values["careerBestLine"] = lines.bestLine;
+        const field = (v: unknown) =>
+          v === null || v === undefined || v === ""
+            ? ""
+            : typeof v === "number"
+              ? thousands(v)
+              : String(v);
+        values["careerRuns"] = field(input.careerRuns);
+        values["careerWickets"] = field(input.careerWickets);
+        values["careerCatches"] = field(input.careerCatches);
+        values["careerStumpings"] = field(input.careerStumpings);
+        values["careerHighScore"] = field(input.careerHighScore);
+        values["careerBestBowling"] = field(input.careerBestBowling);
+      }
       if (input.photoUrl) images["photo"] = input.photoUrl;
       break;
     }
