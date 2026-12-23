@@ -36,6 +36,8 @@ tags:
     description: Honour board configuration and overrides
   - name: awards
     description: Club awards and their manually-recorded past winners
+  - name: awardsNights
+    description: End-of-season awards night slide shows built from a club's awards
   - name: teamOfDecade
     description: Curated Team of the Decade honour boards (best XI per team/period)
   - name: clubRoles
@@ -4453,6 +4455,120 @@ paths:
                 $ref: "#/components/schemas/AwardWinner"
         "404":
           description: Award not found
+
+  /awards-nights:
+    get:
+      operationId: listAwardsNights
+      tags: [awardsNights]
+      summary: The club's awards night slide shows, newest season first (admin)
+      responses:
+        "200":
+          description: Slide shows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwardsNightSummary"
+    post:
+      operationId: createAwardsNight
+      tags: [awardsNights]
+      summary: Start a slide show for a season, built from the club's awards (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightInput"
+      responses:
+        "201":
+          description: Created, with slides built from the season's awards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+
+  /awards-nights/{id}:
+    get:
+      operationId: getAwardsNight
+      tags: [awardsNights]
+      summary: One slide show with its slides and warnings (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The slide show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateAwardsNight
+      tags: [awardsNights]
+      summary: Update a slide show's details or slides (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteAwardsNight
+      tags: [awardsNights]
+      summary: Delete a slide show (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /awards-nights/{id}/rebuild:
+    post:
+      operationId: rebuildAwardsNight
+      tags: [awardsNights]
+      summary: Rebuild the slides from the season's awards, replacing the current slides (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rebuilt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
 
   /awards/{id}/nominees:
     get:
@@ -19790,6 +19906,157 @@ components:
         statLineOverride:
           type: ["string", "null"]
           maxLength: 120
+
+    AwardsNightSlideType:
+      type: string
+      enum: [title, welcome, section, nominees, reveal, seasonInNumbers, sponsors, thanks, text]
+      description: >-
+        title (club and season), welcome (a message), section (a heading such as
+        "Grade awards"), nominees and reveal (one award's runners-up, then its winner),
+        seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
+
+    AwardsNightSlide:
+      type: object
+      description: >-
+        One slide. Slides hold data references (awardId), never baked content, so a
+        winner added later or a change of look shows on every slide.
+      required: [id, type, notes, skip]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        type:
+          $ref: "#/components/schemas/AwardsNightSlideType"
+        awardId:
+          type: ["integer", "null"]
+          description: The award a nominees or reveal slide shows.
+        heading:
+          type: ["string", "null"]
+          maxLength: 120
+        body:
+          type: ["string", "null"]
+          maxLength: 1000
+        notes:
+          type: string
+          maxLength: 2000
+          description: What the MC says; shown only on the presenter view.
+        skip:
+          type: boolean
+          description: Kept in the deck but not shown on the night.
+
+    AwardsNightStatus:
+      type: string
+      enum: [draft, ready, presented, published]
+
+    AwardsNightWarning:
+      type: object
+      required: [kind, awardId, message]
+      properties:
+        kind:
+          type: string
+          enum: [noWinner, noPhoto, longCitation, publicWinner, missingAward]
+        awardId:
+          type: ["integer", "null"]
+        message:
+          type: string
+
+    AwardsNightSummary:
+      type: object
+      required: [id, season, title, status, eventDate, slideCount, updatedAt]
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/AwardsNightStatus"
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        slideCount:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+
+    AwardsNight:
+      type: object
+      required:
+        [id, season, title, eventDate, venue, status, packId, slides, warnings, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+        title:
+          type: string
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        venue:
+          type: ["string", "null"]
+        status:
+          $ref: "#/components/schemas/AwardsNightStatus"
+        packId:
+          type: ["string", "null"]
+          description: The Social Studio look the slides use; null for the club default.
+        slides:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightSlide"
+        warnings:
+          type: array
+          description: Things to fix before the night (computed, not stored).
+          items:
+            $ref: "#/components/schemas/AwardsNightWarning"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AwardsNightInput:
+      type: object
+      required: [season]
+      properties:
+        season:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    AwardsNightUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        venue:
+          type: ["string", "null"]
+          maxLength: 120
+        status:
+          type: string
+          enum: [draft, ready]
+          description: Presenting and publishing are their own steps (later phases).
+        packId:
+          type: ["string", "null"]
+          maxLength: 60
+        slides:
+          type: array
+          maxItems: 150
+          items:
+            $ref: "#/components/schemas/AwardsNightSlide"
 
     AwardNominee:
       type: object

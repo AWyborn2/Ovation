@@ -58,6 +58,10 @@ import type {
   AwardWinner,
   AwardWinnerInput,
   AwardWinnerUpdate,
+  AwardsNight,
+  AwardsNightInput,
+  AwardsNightSummary,
+  AwardsNightUpdate,
   BackfillMatchesInput,
   BackfillMatchesResult,
   Ballot,
@@ -13646,6 +13650,443 @@ export const useCreateAwardWinner = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateAwardWinnerMutationOptions(options));
+    }
+
+export const getListAwardsNightsUrl = () => {
+
+
+
+
+  return `/api/awards-nights`
+}
+
+/**
+ * @summary The club's awards night slide shows, newest season first (admin)
+ */
+export const listAwardsNights = async ( options?: RequestInit): Promise<AwardsNightSummary[]> => {
+
+  return customFetch<AwardsNightSummary[]>(getListAwardsNightsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAwardsNightsQueryKey = () => {
+    return [
+    `/api/awards-nights`
+    ] as const;
+    }
+
+
+export const getListAwardsNightsQueryOptions = <TData = Awaited<ReturnType<typeof listAwardsNights>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAwardsNights>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAwardsNightsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAwardsNights>>> = ({ signal }) => listAwardsNights({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAwardsNights>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAwardsNightsQueryResult = NonNullable<Awaited<ReturnType<typeof listAwardsNights>>>
+export type ListAwardsNightsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The club's awards night slide shows, newest season first (admin)
+ */
+
+export function useListAwardsNights<TData = Awaited<ReturnType<typeof listAwardsNights>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAwardsNights>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAwardsNightsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateAwardsNightUrl = () => {
+
+
+
+
+  return `/api/awards-nights`
+}
+
+/**
+ * @summary Start a slide show for a season, built from the club's awards (admin)
+ */
+export const createAwardsNight = async (awardsNightInput: AwardsNightInput, options?: RequestInit): Promise<AwardsNight> => {
+
+  return customFetch<AwardsNight>(getCreateAwardsNightUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      awardsNightInput,)
+  }
+);}
+
+
+
+
+export const getCreateAwardsNightMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAwardsNight>>, TError,{data: BodyType<AwardsNightInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAwardsNight>>, TError,{data: BodyType<AwardsNightInput>}, TContext> => {
+
+const mutationKey = ['createAwardsNight'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAwardsNight>>, {data: BodyType<AwardsNightInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAwardsNight(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAwardsNightMutationResult = NonNullable<Awaited<ReturnType<typeof createAwardsNight>>>
+    export type CreateAwardsNightMutationBody = BodyType<AwardsNightInput>
+    export type CreateAwardsNightMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Start a slide show for a season, built from the club's awards (admin)
+ */
+export const useCreateAwardsNight = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAwardsNight>>, TError,{data: BodyType<AwardsNightInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAwardsNight>>,
+        TError,
+        {data: BodyType<AwardsNightInput>},
+        TContext
+      > => {
+      return useMutation(getCreateAwardsNightMutationOptions(options));
+    }
+
+export const getGetAwardsNightUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}`
+}
+
+/**
+ * @summary One slide show with its slides and warnings (admin)
+ */
+export const getAwardsNight = async (id: number, options?: RequestInit): Promise<AwardsNight> => {
+
+  return customFetch<AwardsNight>(getGetAwardsNightUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAwardsNightQueryKey = (id: number,) => {
+    return [
+    `/api/awards-nights/${id}`
+    ] as const;
+    }
+
+
+export const getGetAwardsNightQueryOptions = <TData = Awaited<ReturnType<typeof getAwardsNight>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAwardsNight>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAwardsNightQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAwardsNight>>> = ({ signal }) => getAwardsNight(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAwardsNight>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAwardsNightQueryResult = NonNullable<Awaited<ReturnType<typeof getAwardsNight>>>
+export type GetAwardsNightQueryError = ErrorType<void>
+
+
+/**
+ * @summary One slide show with its slides and warnings (admin)
+ */
+
+export function useGetAwardsNight<TData = Awaited<ReturnType<typeof getAwardsNight>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAwardsNight>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAwardsNightQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateAwardsNightUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}`
+}
+
+/**
+ * @summary Update a slide show's details or slides (admin)
+ */
+export const updateAwardsNight = async (id: number,
+    awardsNightUpdate: AwardsNightUpdate, options?: RequestInit): Promise<AwardsNight> => {
+
+  return customFetch<AwardsNight>(getUpdateAwardsNightUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      awardsNightUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateAwardsNightMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAwardsNight>>, TError,{id: number;data: BodyType<AwardsNightUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAwardsNight>>, TError,{id: number;data: BodyType<AwardsNightUpdate>}, TContext> => {
+
+const mutationKey = ['updateAwardsNight'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAwardsNight>>, {id: number;data: BodyType<AwardsNightUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAwardsNight(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAwardsNightMutationResult = NonNullable<Awaited<ReturnType<typeof updateAwardsNight>>>
+    export type UpdateAwardsNightMutationBody = BodyType<AwardsNightUpdate>
+    export type UpdateAwardsNightMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a slide show's details or slides (admin)
+ */
+export const useUpdateAwardsNight = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAwardsNight>>, TError,{id: number;data: BodyType<AwardsNightUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAwardsNight>>,
+        TError,
+        {id: number;data: BodyType<AwardsNightUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAwardsNightMutationOptions(options));
+    }
+
+export const getDeleteAwardsNightUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}`
+}
+
+/**
+ * @summary Delete a slide show (admin)
+ */
+export const deleteAwardsNight = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteAwardsNightUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteAwardsNightMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAwardsNight>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAwardsNight>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteAwardsNight'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAwardsNight>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAwardsNight(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAwardsNightMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAwardsNight>>>
+
+    export type DeleteAwardsNightMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a slide show (admin)
+ */
+export const useDeleteAwardsNight = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAwardsNight>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAwardsNight>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteAwardsNightMutationOptions(options));
+    }
+
+export const getRebuildAwardsNightUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}/rebuild`
+}
+
+/**
+ * @summary Rebuild the slides from the season's awards, replacing the current slides (admin)
+ */
+export const rebuildAwardsNight = async (id: number, options?: RequestInit): Promise<AwardsNight> => {
+
+  return customFetch<AwardsNight>(getRebuildAwardsNightUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRebuildAwardsNightMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildAwardsNight>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rebuildAwardsNight>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['rebuildAwardsNight'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rebuildAwardsNight>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  rebuildAwardsNight(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RebuildAwardsNightMutationResult = NonNullable<Awaited<ReturnType<typeof rebuildAwardsNight>>>
+
+    export type RebuildAwardsNightMutationError = ErrorType<void>
+
+    /**
+ * @summary Rebuild the slides from the season's awards, replacing the current slides (admin)
+ */
+export const useRebuildAwardsNight = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildAwardsNight>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rebuildAwardsNight>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getRebuildAwardsNightMutationOptions(options));
     }
 
 export const getListAwardNomineesUrl = (id: number,) => {

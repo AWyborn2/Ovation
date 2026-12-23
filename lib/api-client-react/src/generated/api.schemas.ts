@@ -4751,6 +4751,166 @@ export interface AwardWinnerUpdate {
 }
 
 /**
+ * title (club and season), welcome (a message), section (a heading such as "Grade awards"), nominees and reveal (one award's runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
+ */
+export type AwardsNightSlideType = typeof AwardsNightSlideType[keyof typeof AwardsNightSlideType];
+
+
+export const AwardsNightSlideType = {
+  title: 'title',
+  welcome: 'welcome',
+  section: 'section',
+  nominees: 'nominees',
+  reveal: 'reveal',
+  seasonInNumbers: 'seasonInNumbers',
+  sponsors: 'sponsors',
+  thanks: 'thanks',
+  text: 'text',
+} as const;
+
+/**
+ * One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.
+ */
+export interface AwardsNightSlide {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  id: string;
+  type: AwardsNightSlideType;
+  /**
+     * The award a nominees or reveal slide shows.
+     * @nullable
+     */
+  awardId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  heading?: string | null;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  body?: string | null;
+  /**
+     * What the MC says; shown only on the presenter view.
+     * @maxLength 2000
+     */
+  notes: string;
+  /** Kept in the deck but not shown on the night. */
+  skip: boolean;
+}
+
+export type AwardsNightStatus = typeof AwardsNightStatus[keyof typeof AwardsNightStatus];
+
+
+export const AwardsNightStatus = {
+  draft: 'draft',
+  ready: 'ready',
+  presented: 'presented',
+  published: 'published',
+} as const;
+
+export type AwardsNightWarningKind = typeof AwardsNightWarningKind[keyof typeof AwardsNightWarningKind];
+
+
+export const AwardsNightWarningKind = {
+  noWinner: 'noWinner',
+  noPhoto: 'noPhoto',
+  longCitation: 'longCitation',
+  publicWinner: 'publicWinner',
+  missingAward: 'missingAward',
+} as const;
+
+export interface AwardsNightWarning {
+  kind: AwardsNightWarningKind;
+  /** @nullable */
+  awardId: number | null;
+  message: string;
+}
+
+export interface AwardsNightSummary {
+  id: number;
+  season: number;
+  title: string;
+  status: AwardsNightStatus;
+  /** @nullable */
+  eventDate: string | null;
+  slideCount: number;
+  updatedAt: string;
+}
+
+export interface AwardsNight {
+  id: number;
+  season: number;
+  title: string;
+  /** @nullable */
+  eventDate: string | null;
+  /** @nullable */
+  venue: string | null;
+  status: AwardsNightStatus;
+  /**
+     * The Social Studio look the slides use; null for the club default.
+     * @nullable
+     */
+  packId: string | null;
+  slides: AwardsNightSlide[];
+  /** Things to fix before the night (computed, not stored). */
+  warnings: AwardsNightWarning[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AwardsNightInput {
+  /**
+     * @minimum 1900
+     * @maximum 2100
+     */
+  season: number;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title?: string;
+}
+
+/**
+ * Presenting and publishing are their own steps (later phases).
+ */
+export type AwardsNightUpdateStatus = typeof AwardsNightUpdateStatus[keyof typeof AwardsNightUpdateStatus];
+
+
+export const AwardsNightUpdateStatus = {
+  draft: 'draft',
+  ready: 'ready',
+} as const;
+
+export interface AwardsNightUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title?: string;
+  /** @nullable */
+  eventDate?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  venue?: string | null;
+  /** Presenting and publishing are their own steps (later phases). */
+  status?: AwardsNightUpdateStatus;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  packId?: string | null;
+  /** @maxItems 150 */
+  slides?: AwardsNightSlide[];
+}
+
+/**
  * A runner-up or nominee (placing 2+). Never shown as a winner; admin-only until an awards night publishes it.
  */
 export interface AwardNominee {
