@@ -258,6 +258,33 @@ Built:
 - **U4d. Rehearsal mode** in the builder: the same player in a window, with a "REHEARSAL"
   watermark, so a committee member can practise without the live link.
 
+**Status: BUILT (24/12/2026).** No database change (the `presenter_token` column came with 0086).
+
+Built (where it differs from the plan above):
+
+- **U4c.** `POST`/`DELETE /awards-nights/{id}/presenter-link` (admin) make, replace or turn off a
+  192-bit random code. `GET /awards-night-show/{token}` serves the show with no sign-in, only while
+  the deck is ready or presented and only to its own club; every other case is the same 404. It
+  carries only what slides print (no player ids, no other awards or seasons; skipped slides and
+  slides whose award is gone left out), is no-store, has its own rate limit, and the code is
+  redacted from request logs.
+- **U4d.** Rehearsal is `/admin/awards-night/{id}/rehearse` (admin, any status, "Rehearsal" badge),
+  fed by `GET /awards-nights/{id}/show`. The builder's Present panel opens it, warns about unsaved
+  slide changes, and makes, shows (hidden until asked), copies, replaces or turns off the link.
+- **U4a.** `/present/{token}` draws the real Club Kit slides at 16:9, as big as the screen allows.
+  Keys as planned plus `.` to blank, F for full screen, key repeat ignored. The screen moves only by
+  key or from the presenter view, never by a click. It preloads only the next photo (never the
+  coming winner's name), keeps the screen awake, and never prints "No winner recorded yet" to the
+  room. No slide transitions yet (a hard cut).
+- **U4b.** The presenter view is `?view=presenter` on the same address (not a separate path). It
+  shows this slide and the next, the award and its presenter, the winner's name before the reveal,
+  notes, a clock, Jump to slide, and Back / Blank / Skip / Next. Windows follow each other by slide
+  id plus a fingerprint of the slides and winners; only presenter views answer a new window and the
+  newest one leads, a new TV starts blank until it hears where the show is, and each window
+  remembers its place across a reload.
+- **Review fixes:** both chunks were reviewed independently; the findings above (log redaction,
+  stale-tab and edited-slides sync, early-winner risks, key handling, retry) are fixed and tested.
+
 ### Phase 5: downloads
 
 - **U5a. PDF 16:9:** extend `renderHtmlToPdf` with a page size option; one page per slide
