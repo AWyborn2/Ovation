@@ -304,7 +304,15 @@ export function CreateWizard() {
             <PrefillPanel
               kind={kind}
               onApply={(patch) => fill({ ...card.state, ...patch })}
-              onPlayer={(p) => setFilled({ ...card, playerId: p.id })}
+              // A prefill calls onApply (fill) then onPlayer in the same click, so
+              // this must build on the card fill() just set, not on `card` from
+              // this render: that is still the unfilled sample and would undo it.
+              onPlayer={(p) =>
+                setFilled((prev) => ({
+                  ...(prev && prev.kind === kind && prev.junior === junior ? prev : card),
+                  playerId: p.id,
+                }))
+              }
             />
           )}
           <Button
