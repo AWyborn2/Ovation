@@ -1,6 +1,6 @@
 {
   "name": "Club Kit debut",
-  "version": 5,
+  "version": 6,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1317,7 +1317,24 @@
                 "y": 89.6,
                 "w": 51.04,
                 "h": 4.4
-              },
+              }
+            },
+            "sizes": ["square"],
+            "sig": "text:0jysi4m0o0072t"
+          },
+          {
+            "id": "card-sponsor-text-ps",
+            "kind": "text",
+            "name": "Sponsor",
+            "content": "{{sponsorPresentedBy}}",
+            "style": {
+              "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
+              "fontSize": 2,
+              "fontWeight": 700,
+              "color": "var(--ck-chalk,#F2F5F8)",
+              "align": "left"
+            },
+            "geometry": {
               "portrait": {
                 "x": 6,
                 "y": 91.68,
@@ -1331,8 +1348,97 @@
                 "h": 2.47
               }
             },
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1"
+            },
             "sig": "text:0jysi4m0o0072t"
+          },
+          {
+            "kind": "text",
+            "content": "Proudly supported by",
+            "style": {
+              "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
+              "fontSize": 2,
+              "fontWeight": 700,
+              "color": "var(--ck-chalk,#F2F5F8)",
+              "align": "left"
+            },
+            "id": "card-sponsor-label",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 91.68,
+                "w": 24.5,
+                "h": 3.52
+              },
+              "story": {
+                "x": 6,
+                "y": 94.15,
+                "w": 24.5,
+                "h": 2.47
+              }
+            },
+            "sig": "text:1oa02rp0ijh1ga"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--accent-ink)",
+              "radius": 6.48,
+              "opacity": 0.92
+            },
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "id": "card-sponsor-plate",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 31.5,
+                "y": 91.44,
+                "w": 18,
+                "h": 4
+              },
+              "story": {
+                "x": 31.5,
+                "y": 93.98,
+                "w": 18,
+                "h": 2.81
+              }
+            },
+            "sig": "shape:0940kyt12rml8w"
+          },
+          {
+            "kind": "image",
+            "content": "{{sponsor1}}",
+            "style": {
+              "radius": 6.48
+            },
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "id": "card-sponsor-logo",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 31.5,
+                "y": 91.44,
+                "w": 18,
+                "h": 4
+              },
+              "story": {
+                "x": 31.5,
+                "y": 93.98,
+                "w": 18,
+                "h": 2.81
+              }
+            },
+            "sig": "image:047j3h50otvmqq"
           },
           {
             "id": "sponsor-2",
@@ -1421,7 +1527,7 @@
             "id": "debut-1",
             "kind": "text",
             "name": "Eyebrow",
-            "content": "FIRST GRADE DEBUT \u00b7 {{grade}} \u00b7 {{season}}",
+            "content": "FIRST GRADE DEBUT · {{grade}} · {{season}}",
             "style": {
               "fontFamily": "'IBM Plex Mono',ui-monospace,Menlo,monospace",
               "fontSize": 1.8,
@@ -1458,7 +1564,7 @@
             "id": "debut-2",
             "kind": "text",
             "name": "Eyebrow",
-            "content": "FIRST GRADE DEBUT \u00b7 {{grade}} \u00b7 {{season}}",
+            "content": "FIRST GRADE DEBUT · {{grade}} · {{season}}",
             "style": {
               "fontFamily": "'IBM Plex Mono',ui-monospace,Menlo,monospace",
               "fontSize": 0.94,
@@ -1548,7 +1654,7 @@
             "id": "tribute-1",
             "kind": "text",
             "name": "Supporting line",
-            "content": "Round {{round}} \u00b7 vs {{opponent}} \u2014 {{tributeLine}}",
+            "content": "Round {{round}} · vs {{opponent}} — {{tributeLine}}",
             "style": {
               "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
               "fontSize": 2.2,
@@ -1583,7 +1689,7 @@
             "id": "tribute-2",
             "kind": "text",
             "name": "Supporting line",
-            "content": "Round {{round}} \u00b7 vs {{opponent}} \u2014 {{tributeLine}}",
+            "content": "Round {{round}} · vs {{opponent}} — {{tributeLine}}",
             "style": {
               "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
               "fontSize": 1.15,

@@ -1241,9 +1241,9 @@ export function TemplateEditorV2<T extends EditorTemplate>({
       },
     };
   };
-  // The "Season sponsor" Logo / Text switch (Fields panel): one premiership
-  // draft's choice, kept on its document (`sponsorShow`). Nothing saved is the
-  // logo, so a draft nobody switched draws exactly as before.
+  // The sponsor Logo / Text switch (Fields panel): one premiership or player
+  // card draft's choice, kept on its document (`sponsorShow`). Nothing saved
+  // is the logo, so a draft nobody switched draws exactly as before.
   const sponsorShowControl: SponsorShowControl | undefined =
     singleCard && SPONSOR_SHOW_KINDS.has(pageKind)
       ? {

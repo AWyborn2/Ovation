@@ -1,6 +1,6 @@
 {
   "name": "Gold Foil milestone",
-  "version": 5,
+  "version": 6,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1697,6 +1697,42 @@
               }
             },
             "sig": "text:0zd55e11j3wp7o"
+          },
+          {
+            "kind": "text",
+            "content": "PROUDLY SUPPORTED BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#F5EACF9E",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 57.6,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 57.6,
+                "h": 1.09
+              }
+            },
+            "sig": "text:0ceuqau0ww5vhp"
           },
           {
             "kind": "text",

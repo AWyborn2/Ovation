@@ -1,6 +1,6 @@
 {
   "name": "Broadcast big moment",
-  "version": 4,
+  "version": 5,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -399,7 +399,26 @@
                 "y": 89.6,
                 "w": 51.04,
                 "h": 4.4
-              },
+              }
+            },
+            "sizes": ["square"],
+            "sig": "text:180d9v70t00wh8"
+          },
+          {
+            "id": "card-sponsor-text-ps",
+            "kind": "text",
+            "name": "Sponsor",
+            "content": "{{sponsorPresentedBy}}",
+            "style": {
+              "fontFamily": "'IBM Plex Mono',ui-monospace,Menlo,monospace",
+              "fontSize": 1.8,
+              "fontWeight": 600,
+              "letterSpacing": 0.12,
+              "uppercase": true,
+              "color": "rgba(242,245,248,.64)",
+              "align": "left"
+            },
+            "geometry": {
               "portrait": {
                 "x": 6,
                 "y": 91.68,
@@ -413,8 +432,99 @@
                 "h": 2.47
               }
             },
-            "sizes": ["square", "portrait", "story"],
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1"
+            },
             "sig": "text:180d9v70t00wh8"
+          },
+          {
+            "kind": "text",
+            "content": "Proudly supported by",
+            "style": {
+              "fontFamily": "'IBM Plex Mono',ui-monospace,Menlo,monospace",
+              "fontSize": 1.8,
+              "fontWeight": 600,
+              "letterSpacing": 0.12,
+              "uppercase": true,
+              "color": "rgba(242,245,248,.64)",
+              "align": "left"
+            },
+            "id": "card-sponsor-label",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 91.68,
+                "w": 26.5,
+                "h": 3.52
+              },
+              "story": {
+                "x": 6,
+                "y": 94.15,
+                "w": 26.5,
+                "h": 2.47
+              }
+            },
+            "sig": "text:0gto0ik0z24lif"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--accent-ink)",
+              "radius": 6.48,
+              "opacity": 0.92
+            },
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "id": "card-sponsor-plate",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 33.5,
+                "y": 91.44,
+                "w": 18,
+                "h": 4
+              },
+              "story": {
+                "x": 33.5,
+                "y": 93.98,
+                "w": 18,
+                "h": 2.81
+              }
+            },
+            "sig": "shape:0940kyt12rml8w"
+          },
+          {
+            "kind": "image",
+            "content": "{{sponsor1}}",
+            "style": {
+              "radius": 6.48
+            },
+            "showWhen": {
+              "field": "sponsor1"
+            },
+            "id": "card-sponsor-logo",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 33.5,
+                "y": 91.44,
+                "w": 18,
+                "h": 4
+              },
+              "story": {
+                "x": 33.5,
+                "y": 93.98,
+                "w": 18,
+                "h": 2.81
+              }
+            },
+            "sig": "image:047j3h50otvmqq"
           },
           {
             "id": "sponsor-2",
@@ -505,7 +615,7 @@
             "id": "eyebrow-1",
             "kind": "text",
             "name": "Eyebrow",
-            "content": "{{inningsLabel}} \u00b7 vs {{oppositionName}}",
+            "content": "{{inningsLabel}} · vs {{oppositionName}}",
             "style": {
               "fontFamily": "'IBM Plex Mono',ui-monospace,Menlo,monospace",
               "fontSize": 1.8,
@@ -542,7 +652,7 @@
             "id": "eyebrow-2",
             "kind": "text",
             "name": "Eyebrow",
-            "content": "{{inningsLabel}} \u00b7 vs {{oppositionName}}",
+            "content": "{{inningsLabel}} · vs {{oppositionName}}",
             "style": {
               "fontFamily": "'IBM Plex Mono',ui-monospace,Menlo,monospace",
               "fontSize": 0.94,
@@ -705,7 +815,7 @@
             "id": "innings-1",
             "kind": "text",
             "name": "Innings",
-            "content": "{{runs}} ({{balls}}) \u00b7 {{boundaryDetail}}",
+            "content": "{{runs}} ({{balls}}) · {{boundaryDetail}}",
             "style": {
               "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
               "fontSize": 2.2,
@@ -740,7 +850,7 @@
             "id": "innings-2",
             "kind": "text",
             "name": "Innings",
-            "content": "{{runs}} ({{balls}}) \u00b7 {{boundaryDetail}}",
+            "content": "{{runs}} ({{balls}}) · {{boundaryDetail}}",
             "style": {
               "fontFamily": "'IBM Plex Sans',system-ui,sans-serif",
               "fontSize": 1.15,

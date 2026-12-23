@@ -107,7 +107,10 @@ function AddListChooser({
  * token; otherwise it is added as a new text box. Also the card photo, the
  * club crest and, for list cards, the list element.
  */
-/** The Fields panel's "Season sponsor" switch: how this draft shows its sponsor. */
+/**
+ * The Fields panel's sponsor switch ("Season sponsor" on a premiership card,
+ * "Sponsor" on a player card): how this draft shows its sponsor.
+ */
 export type SponsorShowControl = {
   /** The draft's choice; "logo" when none is saved. */
   value: SponsorShow;
@@ -126,15 +129,24 @@ export const NO_SPONSOR_LOGO_NOTE = "No logo uploaded, showing name";
 /** The sponsor switch's note when no sponsor resolves for the card at all. */
 export const NO_SPONSOR_SET_NOTE = "No sponsor set for this card";
 
-/** Logo / Text for the card's season sponsor (a premiership card's footer). */
-function SponsorShowSwitch({ control }: { control: SponsorShowControl }) {
+/** The switch's heading: a premiership card's sponsor is the season's. */
+export const sponsorShowHeading = (kind: string) =>
+  kind === "premiership" ? "Season sponsor" : "Sponsor";
+
+/** Logo / Text for the card's sponsor (the footer of a premiership or player card). */
+function SponsorShowSwitch({ control, kind }: { control: SponsorShowControl; kind: string }) {
   const { value, hasSponsor = true, hasLogo, onChange } = control;
+  const heading = sponsorShowHeading(kind);
   return (
-    <section aria-label="Season sponsor">
+    <section aria-label={heading}>
       <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--ed-ink2)]">
-        Season sponsor
+        {heading}
       </h3>
-      <div role="radiogroup" aria-label="Show the season sponsor as" className="flex gap-1">
+      <div
+        role="radiogroup"
+        aria-label={`Show the ${heading.toLowerCase()} as`}
+        className="flex gap-1"
+      >
         {(
           [
             ["logo", "Logo"],
@@ -189,7 +201,7 @@ export function FieldsPanel({
   onAdd: (layer: FreeLayer) => void;
   /** What the page on show may show as its photo (a junior card or set's rule). */
   photoRule?: PhotoRule;
-  /** The "Season sponsor" Logo / Text switch (a premiership draft); absent → none. */
+  /** The sponsor Logo / Text switch (a premiership or player card draft); absent → none. */
   sponsorShow?: SponsorShowControl;
 }) {
   const [query, setQuery] = useState("");
@@ -207,7 +219,7 @@ export function FieldsPanel({
     : fields;
   return (
     <div className="flex flex-col gap-5">
-      {sponsorShow && <SponsorShowSwitch control={sponsorShow} />}
+      {sponsorShow && <SponsorShowSwitch control={sponsorShow} kind={kind} />}
       <section>
         <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--ed-ink2)]">
           Fields
