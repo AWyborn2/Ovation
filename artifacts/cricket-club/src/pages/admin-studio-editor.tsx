@@ -131,14 +131,7 @@ import { resolvePackIdForKind } from "@/lib/card-template";
 import { renderablePackId } from "@/lib/pack-templates/registry";
 import { designOwnSizes, olderSizesIn, packDraftOlderSizes } from "@/lib/offered-sizes";
 import { useBrand } from "@/lib/brand-context";
-import {
-  withGroundPhoto,
-  buildPackData,
-  draftLayerPhotos,
-  cardSponsorData,
-  cardGrade,
-  tenantHashtag,
-} from "@/lib/pack-card-data";
+import { cardGrade, draftCardData } from "@/lib/pack-card-data";
 import {
   STATUS_LABEL,
   STATUS_TONE,
@@ -268,29 +261,14 @@ function EditorApp({ draftId }: { draftId: number }) {
   // A junior draft keeps a junior card's sponsor rule.
   const juniorDraft = isJuniorDraft(draft);
   const data = useMemo(
-    () => ({
-      ...buildPackData({
-        brand: withGroundPhoto(bundle?.brand ?? brand, brand),
-        hashtag: tenantHashtag(bundle),
-        // The club's strip, a team's own sponsor, or the card's player's sponsors.
-        ...cardSponsorData(
-          bundle,
-          { kind: input.kind, grade, junior: juniorDraft },
-          true,
-          draft.subjectPlayerId,
-        ),
-        packColourModes: bundle?.settings.packColourModes,
-        names: bundle?.cardNames,
-      }),
-      photoUrl: draft.photoUrl ?? undefined,
-      // The photo's focus box: frames the design hasn't positioned crop to it.
-      ...(draft.photoFocus ? { photoFocus: draft.photoFocus } : {}),
-      // Sourced photo layers' own photos, while the draft's photo is automatic.
-      layerPhotos: draftLayerPhotos({
+    () =>
+      draftCardData(bundle, brand, { kind: input.kind, grade }, juniorDraft, {
+        subjectPlayerId: draft.subjectPlayerId,
+        photoUrl: draft.photoUrl,
+        photoFocus: draft.photoFocus,
         photoSource: draft.photoSource,
         layerPhotos: draft.layerPhotos,
       }),
-    }),
     [
       bundle,
       brand,

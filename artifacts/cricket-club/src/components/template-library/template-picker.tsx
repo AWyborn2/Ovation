@@ -5,7 +5,6 @@
  */
 import { useEffect } from "react";
 import {
-  getGetClubTemplateQueryKey,
   getListClubTemplatesQueryKey,
   getListLibraryTemplatesQueryKey,
   useGetClubTemplate,
@@ -20,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { SIZES, type CardSize, type ShareCardInput } from "@/lib/share-card";
 import type { PackCardData } from "@/lib/pack-render";
 import { TemplateThumb } from "./previews";
+import { clubTemplateDocumentKey } from "@/lib/design-thumb";
 
 export type PickedTemplate = { ref: TemplateRef; document: unknown; name: string };
 
@@ -101,7 +101,7 @@ function CopyTile({
 }) {
   const fits = coversSize(copy.coverage, size);
   const q = useGetClubTemplate(copy.id, {
-    query: { queryKey: getGetClubTemplateQueryKey(copy.id), staleTime: 60_000 },
+    query: { queryKey: clubTemplateDocumentKey(copy), staleTime: 60_000 },
   });
   const ref = { copyId: copy.id, version: copy.version };
   const pick = () => q.data && onChange({ ref, document: q.data.document, name: copy.name });

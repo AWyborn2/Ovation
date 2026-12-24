@@ -5,6 +5,7 @@
  */
 import { setDraftLayout } from "@/lib/set-draft";
 import { draftEditorHref } from "@/lib/draft-design-size";
+import { templateThumbSize } from "@/lib/design-thumb";
 import { draftKind } from "@/components/social-queue/draft-meta";
 import type {
   CardSet,
@@ -131,7 +132,8 @@ export function recentDesigns(
       id: t.id,
       kind: t.kind,
       name: t.name,
-      size: (t.coverage.sizes[0] as CardSize | undefined) ?? null,
+      // The size its tile draws and its editor opens at (Portrait, else its first).
+      size: t.coverage.sizes.length ? templateThumbSize(t) : null,
       editedAt: t.updatedAt,
       href: `/admin/social/template/${t.id}`,
       template: t,

@@ -4,7 +4,7 @@
  * where it is edited. Each tile can be dismissed (a draft, which can be
  * reopened from the queue) or deleted (a template or carousel set).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layers, Trash2 } from "lucide-react";
@@ -12,7 +12,6 @@ import {
   deleteCardSet,
   deleteClubTemplate,
   dismissSocialDraft,
-  getGetClubTemplateQueryKey,
   getListCardSetsQueryKey,
   getListClubTemplatesQueryKey,
   getListSocialDraftsQueryKey,
@@ -20,8 +19,11 @@ import {
   listClubTemplates,
   listSocialDrafts,
   useGetClubTemplate,
+  useGetSocialSettings,
   type CardSet,
+  type ClubTemplateSummary,
   type SocialDraft,
+  type SocialSettingsBundle,
 } from "@workspace/api-client-react";
 import { PackCard } from "@/components/pack-card";
 import { useJuniorPhotoGuard } from "@/components/studio-editor/junior-photos";
@@ -40,11 +42,20 @@ import {
 import { isSetDocument } from "@workspace/scorecard/kind-templates";
 import { sizeLabel } from "@/components/template-library/library-browser";
 import { kindLabel } from "@/lib/social-studio";
-import { SIZES, type ShareCardInput } from "@/lib/share-card";
+import { SIZES, type CardSize, type ShareCardInput } from "@/lib/share-card";
 import { BLANK_PACK_ID, type CardAdjustments, type PackCardData } from "@/lib/pack-render";
 import { draftSetDocument, setDraftLayout, setDraftSlides, slideDocument } from "@/lib/set-draft";
 import { readQueuedCarousel } from "@workspace/scorecard/queued-carousel";
 import { editedAgo, recentDesigns, type RecentDesign } from "@/lib/studio-home";
+import { useBrand } from "@/lib/brand-context";
+import { draftCardData } from "@/lib/pack-card-data";
+import { isJuniorDraft } from "@/components/social-queue/draft-meta";
+import {
+  clubTemplateDocumentKey,
+  draftThumbKey,
+  draftThumbSize,
+  templateThumbSize,
+} from "@/lib/design-thumb";
 
 /**
  * Only the queue's open drafts: Your designs leaves posted and dismissed ones
@@ -79,7 +90,13 @@ export function timed(
   return controller.signal;
 }
 
-const listQuery = { retry: 1, retryDelay: 1_000 } as const;
+/**
+ * The lists refetch whenever a screen that shows them opens, in the background
+ * over what's cached: a change made outside this browser's editors (a library
+ * update a template follows, Apply to waiting cards, the sweep's redraws)
+ * shows the next time Studio home or Your designs opens, not a minute later.
+ */
+const listQuery = { retry: 1, retryDelay: 1_000, refetchOnMount: "always" } as const;
 
 /** The queue's open drafts (awaiting review or ready), as Studio home reads them. */
 export function useOpenDrafts() {
@@ -162,21 +179,61 @@ function DesignsLoading({ onRetry }: { onRetry: () => void }) {
 const typeLabel = (d: RecentDesign) =>
   d.type === "draft" ? "Draft" : d.type === "template" ? "Template" : "Carousel set";
 
-function DraftThumb({ draft: saved, preview }: { draft: SocialDraft; preview: LibraryPreview }) {
+/**
+ * A square tile that holds a card of any size, whole: a Portrait or Story card
+ * stands centred at the tile's height, so the grid's rows stay even.
+ */
+function ThumbFrame({ size, children }: { size: CardSize; children: ReactNode }) {
+  const { w, h } = SIZES[size];
+  return (
+    <div className="flex aspect-square items-center justify-center overflow-hidden rounded-md bg-muted">
+      <div style={{ width: `${Math.min(1, w / h) * 100}%` }}>{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A draft's tile: its own saved card, drawn as its editor draws it. Its design
+ * (adjustments) and card input, at the size it was last designed at, with the
+ * club's brand, the card's sponsors and the draft's own photo, never the
+ * kind's sample. Drawn from the queue list the editors refresh on every save.
+ */
+export function DraftThumb({ draft: saved }: { draft: SocialDraft }) {
   // A junior card or set draws only the photos it may show (ADR-007).
   const guard = useJuniorPhotoGuard();
   const draft = useMemo(() => guard.safeDraft(saved), [guard, saved]);
-  const input = draft.cardInput as ShareCardInput;
+  const club = useBrand();
+  const settingsQ = useGetSocialSettings();
+  const bundle = settingsQ.data as SocialSettingsBundle | undefined;
+  const input = useMemo(
+    () => (draft.cardInput ?? { kind: "announcement" }) as ShareCardInput,
+    [draft.cardInput],
+  );
   const kind = String(input?.kind ?? "announcement");
-  // A set with its own design: its first slide, on its page.
-  const set = setDraftLayout(draft) ? draftSetDocument(draft.adjustments) : null;
-  const first = set ? setDraftSlides(draft, set, preview.dataFor("matchDay"))[0] : null;
+  const junior = isJuniorDraft(draft);
+  const size = draftThumbSize(draft);
+  const data = useMemo(() => {
+    const own = draftCardData(bundle, club, input, junior, draft);
+    // A junior card shows a photo only behind the server's marker (ADR-007).
+    return junior && (input as { juniorPhotoAllowed?: boolean }).juniorPhotoAllowed !== true
+      ? { ...own, photoUrl: undefined, photoFocus: undefined, layerPhotos: null }
+      : own;
+  }, [bundle, club, input, junior, draft]);
+  const aspect = `${SIZES[size].w} / ${SIZES[size].h}`;
+  // A set with its own design: its first slide, on its page. A card made into
+  // pages draws its own card; a set of teams draws the club's look, no photo.
+  const layout = setDraftLayout(draft);
+  const set = layout ? draftSetDocument(draft.adjustments) : null;
+  const first = set
+    ? setDraftSlides(draft, set, layout === "pages" ? data : { ...data, photoUrl: null })[0]
+    : null;
+  let card: ReactNode;
   if (set && first) {
-    return (
-      <WhenVisible aspect={`${SIZES.square.w} / ${SIZES.square.h}`}>
+    card = (
+      <WhenVisible aspect={aspect}>
         <PackCard
           input={first.input}
-          size="square"
+          size={size}
           sponsorsOn={first.sponsorsOn}
           junior={first.junior}
           data={first.data}
@@ -185,16 +242,14 @@ function DraftThumb({ draft: saved, preview }: { draft: SocialDraft; preview: Li
         />
       </WhenVisible>
     );
-  }
-  const carousel = readQueuedCarousel(draft.cardInput);
-  if (carousel?.slides[0]) {
+  } else if (readQueuedCarousel(draft.cardInput)?.slides[0]) {
     // A queued set not yet edited as one: its first slide on its assembled design.
-    const slide = carousel.slides[0];
-    return (
-      <WhenVisible aspect={`${SIZES.square.w} / ${SIZES.square.h}`}>
+    const slide = readQueuedCarousel(draft.cardInput)!.slides[0]!;
+    card = (
+      <WhenVisible aspect={aspect}>
         <PackCard
           input={slide.input as ShareCardInput}
-          size="square"
+          size={size}
           sponsorsOn={slide.sponsorsOn}
           junior={slide.junior}
           data={slide.data as PackCardData}
@@ -203,37 +258,39 @@ function DraftThumb({ draft: saved, preview }: { draft: SocialDraft; preview: Li
         />
       </WhenVisible>
     );
-  }
-  if (draft.templateVersion != null) {
-    return (
+  } else if (draft.templateVersion != null) {
+    card = (
       <TemplateThumb
         document={draft.adjustments}
         kind={kind}
         input={input}
-        data={preview.dataFor(kind)}
+        data={data}
+        size={size}
       />
     );
+  } else {
+    card = (
+      <WhenVisible aspect={aspect}>
+        <PackCard
+          input={input}
+          size={size}
+          sponsorsOn
+          junior={false}
+          data={data}
+          packId={draft.packId}
+          adjustments={(draft.adjustments ?? null) as CardAdjustments | null}
+        />
+      </WhenVisible>
+    );
   }
-  return (
-    <WhenVisible aspect={`${SIZES.square.w} / ${SIZES.square.h}`}>
-      <PackCard
-        input={input}
-        size="square"
-        sponsorsOn
-        junior={false}
-        data={preview.dataFor(kind)}
-        packId={draft.packId}
-        adjustments={(draft.adjustments ?? null) as CardAdjustments | null}
-      />
-    </WhenVisible>
-  );
+  return <ThumbFrame size={size}>{card}</ThumbFrame>;
 }
 
 /**
  * A club template's tile: its design is fetched only once the tile is near the
  * screen, so a long Your designs list doesn't ask for every template at once.
  */
-function ClubTemplateThumb(props: { id: number; kind: string; preview: LibraryPreview }) {
+function ClubTemplateThumb(props: { template: ClubTemplateSummary; preview: LibraryPreview }) {
   return (
     <WhenVisible aspect={`${SIZES.square.w} / ${SIZES.square.h}`}>
       <ClubTemplateDesign {...props} />
@@ -241,30 +298,48 @@ function ClubTemplateThumb(props: { id: number; kind: string; preview: LibraryPr
   );
 }
 
-function ClubTemplateDesign({
-  id,
-  kind,
+/**
+ * A club template as last saved: its current version (the key carries its
+ * version and last save, so Take update or a library redraw fetches the new
+ * one), at the size its editor opens at, on the club's latest card of the
+ * kind, else the kind's sample (a template holds no card data of its own).
+ */
+export function ClubTemplateDesign({
+  template,
   preview,
 }: {
-  id: number;
-  kind: string;
+  template: ClubTemplateSummary;
   preview: LibraryPreview;
 }) {
+  const { id, kind } = template;
   const q = useGetClubTemplate(id, {
-    query: { queryKey: getGetClubTemplateQueryKey(id), staleTime: 60_000 },
+    query: { queryKey: clubTemplateDocumentKey(template), staleTime: 60_000 },
   });
   const input = usePreviewInput(kind, preview.clubName);
+  const size = templateThumbSize(template);
   if (!q.data) return <div className="h-full w-full bg-muted" />;
   // A carousel set design: its first page.
   if (isSetDocument(q.data.document) && q.data.document.pages[0])
-    return <SetPageThumb set={q.data.document} page={q.data.document.pages[0]} preview={preview} />;
+    return (
+      <ThumbFrame size={size}>
+        <SetPageThumb
+          set={q.data.document}
+          page={q.data.document.pages[0]}
+          preview={preview}
+          size={size}
+        />
+      </ThumbFrame>
+    );
   return (
-    <TemplateThumb
-      document={q.data.document}
-      kind={kind}
-      input={input}
-      data={preview.dataFor(kind)}
-    />
+    <ThumbFrame size={size}>
+      <TemplateThumb
+        document={q.data.document}
+        kind={kind}
+        input={input}
+        data={preview.dataFor(kind)}
+        size={size}
+      />
+    </ThumbFrame>
   );
 }
 
@@ -353,9 +428,9 @@ function DesignTile({
         className="bc-lift block rounded-xl border border-border bg-card p-2"
       >
         {design.type === "draft" ? (
-          <DraftThumb draft={design.draft} preview={preview} />
+          <DraftThumb key={draftThumbKey(design.draft)} draft={design.draft} />
         ) : design.type === "template" ? (
-          <ClubTemplateThumb id={design.id} kind={design.kind} preview={preview} />
+          <ClubTemplateThumb template={design.template} preview={preview} />
         ) : (
           <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-md bg-primary/10 text-primary-text">
             <Layers className="h-8 w-8" aria-hidden />
