@@ -355,8 +355,7 @@ Built (where it differs from the plan above):
 
 ### Phase 7: junior awards
 
-**Status (24/12/2026): PLANNED, waiting on Ash's privacy decisions (see "Phase 7 decisions"
-below).** Branch `wyborn21/junior-awards-night`, based on the senior awards branch (PR #715).
+**Status (24/12/2026): decisions made (see "Phase 7 decisions" below); building.** Branch `wyborn21/junior-awards-night`, based on the senior awards branch (PR #715).
 
 **In plain words:** a club can run a junior presentation night the same way as the senior one:
 junior awards with winners and runners-up, a slide show built from them, the live presenter and
@@ -437,9 +436,7 @@ score_label`.
 - **The show carries no participant ids**, only what the slides print, like the senior show.
 - **Secret by default:** junior winners are saved unpublished; nothing appears publicly before
   "Publish results".
-- **Social posts:** decided by Ash (decision 4). If allowed: drafts only, marked junior
-  (`sourceMatchIsJunior`, `juniorTeams`), so the ADR-006 per-team gate holds them and they never
-  auto-post.
+- **Social posts:** none for junior awards (decision 3).
 
 **Build phases (one commit each, reviewed and tested before the next):**
 
@@ -451,7 +448,7 @@ score_label`.
   page reused through a data-source seam.
 - **7d. Present and download.** Rehearsal, presenter link and `/present/junior/{token}`, downloads,
   all through the shared player and export code.
-- **7e. After the night.** Publish results (and drafts, if decision 4 allows).
+- **7e. After the night.** Publish results to the public junior awards honour board (no posts).
 
 **Out of scope for Phase 7:** voted (3-2-1) and points awards for juniors (manual winners only;
 junior stat suggestions can come later), one combined senior + junior deck (a club runs two decks
@@ -459,7 +456,21 @@ on the night), junior "Season in numbers" stats, MP4, nominee announcement posts
 
 #### Phase 7 decisions (for Ash)
 
-Recorded here once Ash answers. Until then nothing that shows a child's name or photo is built.
+Answered by Ash on 24/12/2026:
+
+1. **Names: full name on the slides only.** In the room (presenter, rehearsal) and in the admin's
+   downloads a linked winner shows their full name. Anything public after the night (the junior
+   awards honour board) uses the club's junior name style. A private child (no admin override) is
+   "Private Player" everywhere, slides included.
+2. **Photos: consented photo or approved stock.** The child's own junior photo only while they are
+   not withheld and not private (ADR-007), else the club's approved junior stock. Checked again
+   every time the show loads or a file is made.
+3. **After the night: honour board, no posts.** "Publish results" puts the winners on a public
+   junior awards honour board. No Social Studio drafts for junior awards.
+4. **Presenter: its own secret link.** The same make / replace / turn off link as senior, in its
+   own table, so a senior link can never open a junior show.
+5. Not asked (kept as found): a senior award with a junior-sounding grade still publishes its
+   winner; flagged as a follow-up, not changed in Phase 7.
 
 ## Risks and things to check
 
