@@ -2,8 +2,11 @@
  * Studio → Templates → Your templates (ADR-011 T5.5): the club's own copies
  * per card kind, its default first. Duplicate, delete (never the default) and
  * set as default (not while its layout check is running). A copy taken from
- * the library credits it: "Based on X by Y". An unedited copy whose library
- * template has a newer version offers it side by side (ADR-011 T6.3). "New
+ * the library credits it: "Based on X by Y". A copy whose library template
+ * has a newer version offers it side by side (ADR-011 T6.3); one with the
+ * club's own changes ("Your design") merges it, keeping those changes. A
+ * default that recorded no origin is offered the library template it is
+ * closest to: "Update available (from <look>)". "New
  * design" starts a blank template for a card and opens it in the editor
  * (release 2, ADR-012 TB.1); Generate (ADR-012 R2-D) sits beside it when
  * Ovation offers it. Import from Figma makes a private template from the
@@ -19,6 +22,7 @@ import {
   getGetClubTemplateQueryKey,
   getGetLibraryTemplateQueryKey,
   getListClubTemplatesQueryKey,
+  getListSocialDraftsQueryKey,
   setClubTemplateDefault,
   takeClubTemplateUpdate,
   useGetClubTemplate,
@@ -40,6 +44,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { handleAdminMutationError } from "@/lib/admin-auth";
 import { isSetDocument, TEMPLATE_CARD_KINDS } from "@workspace/scorecard/kind-templates";
 import { kindLabel } from "@/lib/social-studio";
+import { ApplyTemplateDialog } from "@/components/studio-editor/apply-template-dialog";
 import { GenerateButton } from "./generate-dialog";
 import { FigmaImportDialog } from "./figma-import-dialog";
 import {
@@ -57,7 +62,18 @@ export function basedOnLabel(t: ClubTemplateSummary): string | null {
   return t.basedOn ? `Based on ${t.basedOn.name} by ${t.basedOn.authorName}` : null;
 }
 
-/** The copy as it is and the library's newer version, side by side, and Take update. */
+/** "Update available", with the look it is from when the template recorded no origin. */
+export function updateBadgeLabel(t: ClubTemplateSummary): string {
+  const u = t.updateAvailable;
+  return u?.suggested && u.lookName ? `Update available (from ${u.lookName})` : "Update available";
+}
+
+/**
+ * The copy as it is and the library's newer version, side by side, and Take
+ * update. A copy with the club's own changes, or one that recorded no origin,
+ * merges it, keeping those changes. Taking it for the kind's default offers to
+ * update the cards already waiting (as a save in the editor does).
+ */
 function UpdateDialog({
   template,
   document,
@@ -73,20 +89,32 @@ function UpdateDialog({
   onOpenChange: (open: boolean) => void;
   onTaken: (message: string) => void;
 }) {
-  const originId = template.basedOn?.templateId ?? 0;
+  const originId = template.updateAvailable?.templateId ?? template.basedOn?.templateId ?? 0;
   const q = useGetLibraryTemplate(originId, {
     query: { queryKey: getGetLibraryTemplateQueryKey(originId), enabled: open && originId > 0 },
   });
   const input = usePreviewInput(template.kind, preview.clubName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [applyFor, setApplyFor] = useState<{ version: number; waiting: number } | null>(null);
+  const qc = useQueryClient();
+  const suggested = template.updateAvailable?.suggested === true;
+  const merges = template.edited || suggested;
+  const from = template.basedOn?.name ?? q.data?.name ?? "The library template";
   const take = async () => {
     setBusy(true);
     setError(null);
     try {
-      await takeClubTemplateUpdate(template.id, { baseVersion: template.version });
-      onTaken(`"${template.name}" now uses version ${template.updateAvailable?.version}.`);
+      const taken = await takeClubTemplateUpdate(template.id, { baseVersion: template.version });
+      onTaken(
+        merges
+          ? `"${template.name}" now includes version ${template.updateAvailable?.version}, with your changes kept.`
+          : `"${template.name}" now uses version ${template.updateAvailable?.version}.`,
+      );
       onOpenChange(false);
+      if (taken.isDefault && taken.waitingDrafts > 0) {
+        setApplyFor({ version: taken.version, waiting: taken.waitingDrafts });
+      }
     } catch (e) {
       setError(handleAdminMutationError(e) ?? "Couldn't take the update. Try again.");
     } finally {
@@ -94,55 +122,87 @@ function UpdateDialog({
     }
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Update for {template.name}</DialogTitle>
-          <DialogDescription>
-            {template.basedOn?.name} has a newer version. Taking it replaces this template&apos;s
-            design; cards already made keep theirs.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-2 gap-4">
-          <figure>
-            <TemplateThumb
-              document={document}
-              kind={template.kind}
-              input={input}
-              data={preview.dataFor(template.kind)}
-            />
-            <figcaption className="mt-1 text-center text-xs text-muted-foreground">
-              Yours now (version {template.basedOn?.version})
-            </figcaption>
-          </figure>
-          <figure>
-            {q.data ? (
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Update for {template.name}</DialogTitle>
+            <DialogDescription>
+              {suggested ? (
+                <>
+                  This template is based on {from}, which has a newer version. Taking it keeps your
+                  changes: the parts you changed stay as they are, the parts you haven&apos;t
+                  changed take the new version, and new elements are added. Elements you deleted
+                  stay deleted. Cards already made keep theirs.
+                </>
+              ) : merges ? (
+                <>
+                  {from} has a newer version. Taking it keeps your changes: the parts you changed
+                  stay as they are, the parts you haven&apos;t changed take the new version, and new
+                  elements are added. Elements you deleted stay deleted. Cards already made keep
+                  theirs.
+                </>
+              ) : (
+                <>
+                  {from} has a newer version. Taking it replaces this template&apos;s design; cards
+                  already made keep theirs.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4">
+            <figure>
               <TemplateThumb
-                document={q.data.document}
+                document={document}
                 kind={template.kind}
                 input={input}
                 data={preview.dataFor(template.kind)}
               />
-            ) : (
-              <div className="aspect-square rounded-md bg-muted" />
+              <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+                {template.basedOn ? `Yours now (version ${template.basedOn.version})` : "Yours now"}
+              </figcaption>
+            </figure>
+            <figure>
+              {q.data ? (
+                <TemplateThumb
+                  document={q.data.document}
+                  kind={template.kind}
+                  input={input}
+                  data={preview.dataFor(template.kind)}
+                />
+              ) : (
+                <div className="aspect-square rounded-md bg-muted" />
+              )}
+              <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+                Version {template.updateAvailable?.version}
+              </figcaption>
+            </figure>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button disabled={busy || !q.data} onClick={take}>
+              Take update
+            </Button>
+            {error && (
+              <span role="alert" className="text-sm text-destructive">
+                {error}
+              </span>
             )}
-            <figcaption className="mt-1 text-center text-xs text-muted-foreground">
-              Version {template.updateAvailable?.version}
-            </figcaption>
-          </figure>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button disabled={busy || !q.data} onClick={take}>
-            Take update
-          </Button>
-          {error && (
-            <span role="alert" className="text-sm text-destructive">
-              {error}
-            </span>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <ApplyTemplateDialog
+        copyId={template.id}
+        label={kindLabel(template.kind)}
+        version={applyFor?.version ?? template.version}
+        waiting={applyFor?.waiting ?? 0}
+        open={applyFor !== null}
+        onClose={() => setApplyFor(null)}
+        onApplied={() => {
+          qc.invalidateQueries({ queryKey: getListClubTemplatesQueryKey() });
+          qc.invalidateQueries({ queryKey: getListSocialDraftsQueryKey() });
+        }}
+      />
+    </>
   );
 }
 
@@ -189,7 +249,9 @@ function CopyRow({
           {template.edited && <Badge variant="outline">Your design</Badge>}
           {pending && <Badge variant="outline">Checking layout…</Badge>}
           {template.fitStatus === "fail" && <Badge variant="destructive">Layout warnings</Badge>}
-          {template.updateAvailable && <Badge variant="secondary">Update available</Badge>}
+          {template.updateAvailable && (
+            <Badge variant="secondary">{updateBadgeLabel(template)}</Badge>
+          )}
         </p>
         {credit && <p className="truncate text-xs text-muted-foreground">{credit}</p>}
       </div>

@@ -72,6 +72,7 @@ import {
 } from "../lib/template-library/draw";
 import { TemplateLibraryError } from "../lib/template-library/errors";
 import { layoutForFuture, saveLayoutForFuture } from "../lib/layout-for-future";
+import { fillDraftCareer } from "../lib/draft-career-fill";
 import { loadDraftSetDesign, saveDraftSetDesign } from "../lib/template-library/set-design";
 import { isSetDocument } from "@workspace/scorecard/kind-templates";
 import { checkedSlidePhotos, SlidePhotoError, slidePhotoPool } from "../lib/slide-photos";
@@ -316,11 +317,14 @@ router.get("/social-drafts/:id", requireAdmin, async (req, res, next): Promise<v
     return;
   }
   const tenantId = getTenantId(req);
-  const stored = await loadDraft(tenantId, id);
-  if (!stored) {
+  const loaded = await loadDraft(tenantId, id);
+  if (!loaded) {
     res.status(404).json({ error: "Not found" });
     return;
   }
+  // A waiting games milestone made before cards carried a career gets one
+  // from the milestone board (never over a value an admin set).
+  const stored = await fillDraftCareer(loaded);
   const row = redactDraftRow(stored, await loadWithheldJuniorNames(tenantId));
   const autoPost = await loadAutoPost(tenantId);
   const pubs = await publicationsByDraft(tenantId, [row.id]);

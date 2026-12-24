@@ -4,13 +4,19 @@
  * from gets a newer version that has passed its fit check, the copy takes it
  * by itself, as "Take update" would. So do the club's queued cards drawn from
  * that copy (and, for the kind's default, its automatic cards from before
- * cards recorded their template), unless their design was edited by hand. A copy with the club's
- * own changes (`edited_at`) never changes here. Only Ovation's own templates
+ * cards recorded their template), unless their design was edited by hand.
+ *
+ * A copy with the club's own changes (`edited_at`) keeps every one of them:
+ * since Dec 2026 it only gains the library's new layers, and only when that is
+ * all the library changed (`mergeIntoEditedCopies`, `additiveMerge`);
+ * anything else waits on "Update available". A kind default with no recorded
+ * origin whose document is exactly a library version gets that origin first
+ * (`adoptLibraryOrigins`). Only Ovation's own templates
  * (`origin = 'bundle'`) are followed: a template another club published still
  * offers "Update available", so its author's changes never reach a club's
  * cards unasked.
  */
-import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import {
   db,
   cardTemplatesTable,
@@ -19,8 +25,94 @@ import {
 } from "@workspace/db";
 import { applyTemplateToDrafts, KIND_SOURCE } from "../kind-templates";
 import { logger } from "../logger";
+import { initialFit, requestFit } from "./fit";
+import { additiveMerge } from "./merge";
+import { exactLibraryMatch, libraryVersionsByKind, suggestedLibraryOrigin } from "./origin-match";
 
-export type FollowSummary = { copies: number; drafts: number };
+export type FollowSummary = {
+  /** Unedited copies moved to the library's current version. */
+  copies: number;
+  /** Queued cards redrawn from a copy that moved. */
+  drafts: number;
+  /** Copies with the club's own changes that took the library's new layers (additive merge). */
+  merged: number;
+  /** Origin-less unedited defaults looked at (see `adoptLibraryOrigins`). */
+  adoption: AdoptionSummary;
+};
+
+/** Origin-less unedited kind defaults: given their origin, offered an update, or left alone. */
+export type AdoptionSummary = { adopted: number; flagged: number; skipped: number };
+
+/**
+ * A kind default with no recorded origin (a pilot template carried over by
+ * migration 0061, or a lazy default made while the library hadn't synced)
+ * whose design is exactly one library version of its kind, once both are
+ * read the renderer's way (`exactLibraryMatch`: a version 1 flat `layers`
+ * document reads as version 2, undrawn layer fields aside), gets that origin,
+ * so it follows the library from then on. Its document is not touched here.
+ * A design that matches no version is the club's own and is left as it is:
+ * it is "flagged" when it is close to a library template
+ * (`suggestedLibraryOrigin`, which the club sees as "Update available (from
+ * <look>)"), else "skipped". Only kind defaults nobody edited (`edited_at`
+ * null) are looked at; legacy pack rows, other copies and edited templates
+ * never are.
+ */
+export async function adoptLibraryOrigins(kinds?: readonly string[]): Promise<AdoptionSummary> {
+  const result: AdoptionSummary = { adopted: 0, flagged: 0, skipped: 0 };
+  if (kinds && kinds.length === 0) return result;
+  const orphans = await db
+    .select({
+      id: cardTemplatesTable.id,
+      tenantId: cardTemplatesTable.tenantId,
+      kind: cardTemplatesTable.baseKind,
+      version: cardTemplatesTable.version,
+      document: cardTemplatesTable.adjustments,
+    })
+    .from(cardTemplatesTable)
+    .where(
+      and(
+        eq(cardTemplatesTable.source, KIND_SOURCE),
+        eq(cardTemplatesTable.isKindDefault, true),
+        isNull(cardTemplatesTable.originTemplateId),
+        isNull(cardTemplatesTable.editedAt),
+        isNotNull(cardTemplatesTable.baseKind),
+        kinds ? inArray(cardTemplatesTable.baseKind, [...kinds]) : undefined,
+      ),
+    );
+  if (orphans.length === 0) return result;
+  const byKind = await libraryVersionsByKind(orphans.map((o) => o.kind!));
+  for (const o of orphans) {
+    const versions = byKind.get(o.kind!) ?? [];
+    const match = exactLibraryMatch(o.document, o.kind!, versions);
+    if (!match) {
+      if (suggestedLibraryOrigin(o.document, o.kind!, versions)) result.flagged += 1;
+      else result.skipped += 1;
+      continue;
+    }
+    const [saved] = await db
+      .update(cardTemplatesTable)
+      .set({ originTemplateId: match.templateId, originVersion: match.version })
+      .where(
+        and(
+          eq(cardTemplatesTable.id, o.id),
+          eq(cardTemplatesTable.version, o.version),
+          isNull(cardTemplatesTable.originTemplateId),
+          isNull(cardTemplatesTable.editedAt),
+        ),
+      )
+      .returning({ id: cardTemplatesTable.id });
+    if (!saved) {
+      result.skipped += 1;
+      continue;
+    }
+    result.adopted += 1;
+    logger.info(
+      { copyId: o.id, tenantId: o.tenantId, templateId: match.templateId, version: match.version },
+      "kind default recognised as a library version",
+    );
+  }
+  return result;
+}
 
 /**
  * Brings the unedited copies of the given library templates (all of them when
@@ -31,11 +123,17 @@ export type FollowSummary = { copies: number; drafts: number };
 export async function followLibraryUpdates(
   templateIds?: readonly number[],
 ): Promise<FollowSummary> {
-  const summary: FollowSummary = { copies: 0, drafts: 0 };
+  const summary: FollowSummary = {
+    copies: 0,
+    drafts: 0,
+    merged: 0,
+    adoption: { adopted: 0, flagged: 0, skipped: 0 },
+  };
   if (templateIds && templateIds.length === 0) return summary;
   const origins = await db
     .select({
       templateId: libraryTemplatesTable.id,
+      kind: libraryTemplatesTable.kind,
       currentVersion: libraryTemplatesTable.currentVersion,
       document: libraryTemplateVersionsTable.document,
       fitStatus: libraryTemplateVersionsTable.fitStatus,
@@ -56,7 +154,11 @@ export async function followLibraryUpdates(
         templateIds ? inArray(libraryTemplatesTable.id, [...templateIds]) : undefined,
       ),
     );
+  summary.adoption = await adoptLibraryOrigins(
+    templateIds ? [...new Set(origins.map((o) => o.kind))] : undefined,
+  );
   for (const origin of origins) {
+    await mergeIntoEditedCopies(origin, summary);
     const behind = await db
       .select()
       .from(cardTemplatesTable)
@@ -110,11 +212,121 @@ export async function followLibraryUpdates(
   return summary;
 }
 
+type Origin = {
+  templateId: number;
+  currentVersion: number;
+  document: unknown;
+};
+
+/**
+ * Copies with the club's own changes, behind `origin`'s current version: the
+ * library's new layers are added when its change since the copy's version is
+ * purely additive (`additiveMerge`); the club's layers are never altered,
+ * moved or removed, and a layer the club deleted never comes back. The copy
+ * stays the club's own (`edited_at` kept), records the version it now
+ * includes (`origin_version`), goes up a version, and its queued cards drawn
+ * from it (not edited by hand) are redrawn, each with a revision. A library
+ * change that also restructures existing layers merges nothing here: the copy
+ * offers "Update available" ("Take update" merges, `takeUpdate`).
+ */
+async function mergeIntoEditedCopies(origin: Origin, summary: FollowSummary): Promise<void> {
+  const edited = await db
+    .select()
+    .from(cardTemplatesTable)
+    .where(
+      and(
+        eq(cardTemplatesTable.source, KIND_SOURCE),
+        eq(cardTemplatesTable.originTemplateId, origin.templateId),
+        isNotNull(cardTemplatesTable.editedAt),
+        isNotNull(cardTemplatesTable.originVersion),
+        lt(cardTemplatesTable.originVersion, origin.currentVersion),
+      ),
+    );
+  const bases = new Map<number, unknown>();
+  for (const copy of edited) {
+    const baseVersion = copy.originVersion!;
+    if (!bases.has(baseVersion)) {
+      const [base] = await db
+        .select({ document: libraryTemplateVersionsTable.document })
+        .from(libraryTemplateVersionsTable)
+        .where(
+          and(
+            eq(libraryTemplateVersionsTable.templateId, origin.templateId),
+            eq(libraryTemplateVersionsTable.version, baseVersion),
+          ),
+        );
+      bases.set(baseVersion, base?.document ?? null);
+    }
+    const base = bases.get(baseVersion);
+    if (base === null || base === undefined) continue;
+    const merge = additiveMerge(copy.adjustments, base, origin.document);
+    if (!merge) continue;
+    const changed = merge.added.length > 0;
+    const fit = changed ? initialFit() : null;
+    const result = await db.transaction(async (tx) => {
+      const [saved] = await tx
+        .update(cardTemplatesTable)
+        .set({
+          originVersion: origin.currentVersion,
+          ...(changed
+            ? {
+                adjustments: merge.document,
+                version: copy.version + 1,
+                ...fit,
+                updatedAt: new Date(),
+                updatedByAdminId: null,
+              }
+            : {}),
+        })
+        .where(
+          and(
+            eq(cardTemplatesTable.id, copy.id),
+            eq(cardTemplatesTable.tenantId, copy.tenantId),
+            eq(cardTemplatesTable.version, copy.version),
+          ),
+        )
+        .returning();
+      if (!saved || !changed) return saved ? { saved, drafts: 0 } : null;
+      const { changed: drafts } = await applyTemplateToDrafts(tx, saved, undefined, {
+        onlyFromThisCopy: true,
+        withUnlinked: saved.isKindDefault,
+      });
+      return { saved, drafts };
+    });
+    if (!result || !changed) continue;
+    requestFit(
+      {
+        kind: "copy",
+        tenantId: result.saved.tenantId,
+        copyId: result.saved.id,
+        version: result.saved.version,
+      },
+      merge.document,
+      result.saved.baseKind ?? "",
+    );
+    summary.merged += 1;
+    summary.drafts += result.drafts;
+    logger.info(
+      {
+        copyId: copy.id,
+        tenantId: copy.tenantId,
+        templateId: origin.templateId,
+        fromVersion: baseVersion,
+        toVersion: origin.currentVersion,
+        copyVersion: result.saved.version,
+        added: merge.added,
+        drafts: result.drafts,
+      },
+      "edited club copy took the library's new layers",
+    );
+  }
+}
+
 /** As `followLibraryUpdates`, logging the outcome; never throws (a fit result or boot must not fail on it). */
 export async function followLibraryUpdatesQuietly(templateIds?: readonly number[]): Promise<void> {
   try {
     const summary = await followLibraryUpdates(templateIds);
-    if (summary.copies > 0)
+    if (summary.copies > 0 || summary.merged > 0 || summary.adoption.adopted > 0)
       logger.info({ ...summary, templateIds }, "club copies took a library update");
   } catch (err) {
     logger.error({ err, templateIds }, "club copies could not take a library update");

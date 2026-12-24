@@ -24471,8 +24471,8 @@ export const getTakeClubTemplateUpdateUrl = (id: number,) => {
 }
 
 /**
- * Replaces the template's document with the library template's current version. The template stays unedited. Refused for a template the club has changed (it is the club's own) and when there is no newer version.
- * @summary Take the library's newer version into an unedited club template
+ * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. A kind default with no recorded origin is merged the same way against the library version it is closest to, then records that template as its origin and counts as the club's own. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
+ * @summary Take the library's newer version into a club template
  */
 export const takeClubTemplateUpdate = async (id: number,
     takeTemplateUpdateRequest: TakeTemplateUpdateRequest, options?: RequestInit): Promise<ClubTemplate> => {
@@ -24522,7 +24522,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type TakeClubTemplateUpdateMutationError = ErrorType<void>
 
     /**
- * @summary Take the library's newer version into an unedited club template
+ * @summary Take the library's newer version into a club template
  */
 export const useTakeClubTemplateUpdate = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof takeClubTemplateUpdate>>, TError,{id: number;data: BodyType<TakeTemplateUpdateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}

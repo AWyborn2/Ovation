@@ -6,9 +6,10 @@
  *
  * Only the layout goes (`layoutForTemplate`, shared with the web's change
  * check); the card's data stays on the card. The write is an ordinary club
- * save (`saveCopy`): the copy counts as edited, so it stops following library
- * updates (`followLibraryUpdates` skips edited copies), and nothing is applied
- * to drafts already made, queued ones included.
+ * save (`saveCopy`): the copy counts as edited, so library updates only add
+ * their new layers to it (`followLibraryUpdates`' additive merge) or wait on
+ * "Update available", and nothing is applied to drafts already made, queued
+ * ones included.
  *
  * Scope: single cards. A set or carousel keeps its layout on the card. A
  * junior card can only update a template that draws junior cards alone
