@@ -6839,7 +6839,7 @@ export const RevokeAwardsNightPresenterLinkResponse = zod.object({
 
 
 /**
- * Puts the winners of every award revealed on the night (and those awards) on the public website, marks the night published (which also stops the presenter link), and drafts one announcement per winner into the Social Studio queue for review. Nothing posts by itself. Safe to repeat: a later run picks up new winners and never duplicates a draft. Only a night marked ready or presented can be published.
+ * Puts the winners of every award revealed on the night (and those awards, with any past winners they hold) on the public website, marks the night published (which also stops the presenter link), and drafts one announcement per winner into the Social Studio queue for review (none for junior awards). Nothing posts by itself. Safe to repeat: a later run picks up new winners, never duplicates a draft and never brings back one the admin dismissed. Only a night marked ready, on or after its date, can be published.
  * @summary After the night, publish the winners and draft a post for each (admin)
  */
 export const PublishAwardsNightParams = zod.object({

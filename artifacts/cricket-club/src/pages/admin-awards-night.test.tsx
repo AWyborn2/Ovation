@@ -270,4 +270,13 @@ describe("Awards night builder", () => {
     ).toBe(true);
     expect(await screen.findByRole("button", { name: "Publish again" })).toBeInTheDocument();
   });
+
+  it("won't publish with unsaved slide changes", async () => {
+    await openDeck({ status: "ready" });
+    fireEvent.click(screen.getByRole("button", { name: "Move slide 3 down" }));
+    expect(screen.getByRole("button", { name: "Publish results" })).toBeDisabled();
+    expect(
+      screen.getByText("Save your slide changes first: publishing uses the saved slides."),
+    ).toBeInTheDocument();
+  });
 });

@@ -4620,11 +4620,13 @@ paths:
       summary: After the night, publish the winners and draft a post for each (admin)
       description: >-
         Puts the winners of every award revealed on the night (and those
-        awards) on the public website, marks the night published (which also
-        stops the presenter link), and drafts one announcement per winner into
-        the Social Studio queue for review. Nothing posts by itself. Safe to
-        repeat: a later run picks up new winners and never duplicates a draft.
-        Only a night marked ready or presented can be published.
+        awards, with any past winners they hold) on the public website, marks
+        the night published (which also stops the presenter link), and drafts
+        one announcement per winner into the Social Studio queue for review
+        (none for junior awards). Nothing posts by itself. Safe to repeat: a
+        later run picks up new winners, never duplicates a draft and never
+        brings back one the admin dismissed. Only a night marked ready, on or
+        after its date, can be published.
       parameters:
         - name: id
           in: path
@@ -4641,7 +4643,7 @@ paths:
         "404":
           description: Not found
         "409":
-          description: The night is still a draft
+          description: The night is still a draft, or its date hasn't come yet
 
   /awards-nights/{id}/show:
     get:

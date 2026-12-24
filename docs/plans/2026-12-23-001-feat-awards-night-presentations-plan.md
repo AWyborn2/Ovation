@@ -326,6 +326,23 @@ Built (where it differs from the plan above):
 - **U6b. Before the night (optional):** "Nominees announced" carousel drafts, only for awards
   where the admin ticks "nominees are public".
 
+**Status: U6a BUILT (24/12/2026).** No database change. U6b (nominees announced) is deferred.
+
+Built (where it differs from the plan above):
+
+- `POST /awards-nights/{id}/publish` (admin) from a night marked ready, on or after its date (never
+  early: one click would put every winner online). The winners of every award revealed on the night
+  (non-skipped reveal slides) go public, with those awards; an award still hidden becomes public
+  with any past winners it holds, and the confirm says so. Skipped reveals, other seasons and awards
+  with no winner stay as they were. The night is marked published, which stops the presenter link.
+- **Posts:** one `announcement` draft per winner (award and season over the name, then the stat line
+  or a short citation), engine `awards` ("Awards night" in the queue), keyed per winner, auto-posting
+  off. A repeat run picks up new winners, never duplicates a draft and never brings back one the
+  admin dismissed. Junior awards get no post (the junior name and photo rules). No player is set as
+  the subject, so the club's sponsors lead. No drafts on a plan without Social Studio.
+- A dedicated winner card with the winner's photo, in every look, is a possible follow-up (the
+  announcement card has no photo slot). The "presented" status is never set by the app yet.
+
 ### Phase 7: junior awards (later)
 
 - `junior_awards` and `junior_award_winners` tables, `/api/juniors/awards*` routes, keyed on

@@ -68,6 +68,13 @@ describe("publish an awards night", () => {
       published: false,
       citation: "Carried the side all season.",
     });
+    // Last season's winner of the same award: never touched by this night.
+    await db.insert(awardWinnersTable).values({
+      awardId: scenario.awardId,
+      season: SEASON - 1,
+      name: "Last Season",
+      published: false,
+    });
     const [skipped] = await db
       .insert(awardsTable)
       .values({ key: `skipped-${STAMP}`, title: "Skipped Award", published: false })
@@ -144,6 +151,20 @@ describe("publish an awards night", () => {
     expect((await winnerRows(scenario.awardId))[0].published).toBe(false);
   });
 
+  it("won't publish before the night", async () => {
+    await db
+      .update(awardPresentationsTable)
+      .set({ status: "ready", eventDate: "2999-03-20" })
+      .where(eq(awardPresentationsTable.id, deckId));
+    const res = await publish();
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("2999-03-20");
+    await db
+      .update(awardPresentationsTable)
+      .set({ eventDate: "2000-03-20" })
+      .where(eq(awardPresentationsTable.id, deckId));
+  });
+
   it("is invisible to another club's admin", async () => {
     await db
       .update(awardPresentationsTable)
@@ -171,6 +192,17 @@ describe("publish an awards night", () => {
     const [award] = await db.select().from(awardsTable).where(eq(awardsTable.id, scenario.awardId));
     expect(award.published).toBe(true);
 
+    // Last season's winner of the same award is left as it was.
+    const lastSeason = await db
+      .select()
+      .from(awardWinnersTable)
+      .where(
+        and(
+          eq(awardWinnersTable.awardId, scenario.awardId),
+          eq(awardWinnersTable.season, SEASON - 1),
+        ),
+      );
+    expect(lastSeason[0].published).toBe(false);
     // The skipped reveal stays private.
     expect((await winnerRows(skippedAwardId))[0].published).toBe(false);
     const [skipped] = await db.select().from(awardsTable).where(eq(awardsTable.id, skippedAwardId));
@@ -183,6 +215,8 @@ describe("publish an awards night", () => {
       engine: "awards",
       status: "awaiting_review",
       autoReadyAt: null,
+      // The club's sponsors, not the winner's own: no subject player.
+      subjectPlayerId: null,
     });
     expect(rows[0].cardInput).toMatchObject({
       kind: "announcement",
@@ -231,5 +265,55 @@ describe("publish an awards night", () => {
         2026,
       ),
     ).toMatchObject({ subline: "41 wickets" });
+  });
+
+  it("never brings back a post the admin dismissed", async () => {
+    const [first] = await drafts();
+    await db
+      .update(socialDraftsTable)
+      .set({ status: "dismissed" })
+      .where(eq(socialDraftsTable.id, first.id));
+    const res = await publish();
+    expect(res.body.draftsCreated).toBe(0);
+    const live = (await drafts()).filter((d) => d.status !== "dismissed");
+    expect(live.map((d) => d.sourceKey)).not.toContain(first.sourceKey);
+  });
+
+  it("publishes a junior award's winner but drafts no post for it", async () => {
+    const [junior] = await db
+      .insert(awardsTable)
+      .values({
+        key: `junior-${STAMP}`,
+        title: "Under 14 Champion",
+        grade: "Under 14",
+        published: false,
+      })
+      .returning();
+    const [kid] = await db
+      .insert(awardWinnersTable)
+      .values({ awardId: junior.id, season: SEASON, name: "Young Star", published: false })
+      .returning();
+    const deck = await request(app).get(`/api/awards-nights/${deckId}`).set("Cookie", cookie);
+    const slides = [
+      ...(deck.body.slides as Slide[]),
+      { id: "junior-reveal", type: "reveal", awardId: junior.id, notes: "", skip: false },
+    ];
+    await db
+      .update(awardPresentationsTable)
+      .set({ slides: slides as (typeof awardPresentationsTable.$inferInsert)["slides"] })
+      .where(eq(awardPresentationsTable.id, deckId));
+    try {
+      const res = await publish();
+      expect(res.body.winnersPublished).toBe(1);
+      const [row] = await db
+        .select()
+        .from(awardWinnersTable)
+        .where(eq(awardWinnersTable.id, kid.id));
+      expect(row.published).toBe(true);
+      expect((await drafts()).some((d) => d.sourceKey?.endsWith(`:winner:${kid.id}`))).toBe(false);
+    } finally {
+      await db.delete(awardWinnersTable).where(eq(awardWinnersTable.awardId, junior.id));
+      await db.delete(awardsTable).where(eq(awardsTable.id, junior.id));
+    }
   });
 });

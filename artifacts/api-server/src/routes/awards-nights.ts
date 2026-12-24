@@ -8,6 +8,7 @@ import {
   awardNomineesTable,
   awardPresentationsTable,
   playerImagesTable,
+  socialDraftsTable,
   sponsorsTable,
   type AwardPresentationRow,
 } from "@workspace/db";
@@ -37,6 +38,9 @@ import { getTenantId } from "../middlewares/tenant-context";
 import { awardsNightShowRateLimiter } from "../middlewares/rate-limit";
 import { getTenantBrand } from "../lib/tenant-brand";
 import { upsertDraftByKey } from "../lib/draft-upsert";
+import { getRequestEntitlements } from "../lib/tenant";
+import { perthDate } from "../lib/availability-grades";
+import { isJuniorGradeLabel } from "@workspace/scorecard";
 import { winnerPlayerIds } from "../lib/award-recipients";
 import { seasonLabel } from "../lib/grades-helpers";
 import { resolveActivePackId } from "@workspace/scorecard/queued-carousel";
@@ -560,7 +564,14 @@ router.post(
       return;
     }
     if (deck.status === "draft") {
-      res.status(409).json({ error: "Mark the night Ready (and present it) before publishing." });
+      res.status(409).json({ error: "Mark the night Ready before publishing its results." });
+      return;
+    }
+    // Never before the night: one early click would put every winner online.
+    if (deck.eventDate && perthDate(new Date()) < deck.eventDate) {
+      res.status(409).json({
+        error: `The night is on ${deck.eventDate}. Publish the results after it.`,
+      });
       return;
     }
     const revealed = [
@@ -630,26 +641,52 @@ router.post(
     });
 
     // The drafts come after the publish is saved: a failed draft never undoes it,
-    // and a repeat run fills in what's missing (each draft has a fixed key).
+    // and a repeat run fills in what's missing (each draft has a fixed key). A
+    // post the admin dismissed stays dismissed. Junior awards get no post: a
+    // child's name and photo follow the junior rules, which an announcement
+    // drafted here would skip. No drafts for a plan without Social Studio.
     let draftsCreated = 0;
+    const { entitlements } = await getRequestEntitlements(req);
+    const dismissed = new Set(
+      entitlements.socialStudio && winners.length > 0
+        ? (
+            await db
+              .select({ key: socialDraftsTable.sourceKey })
+              .from(socialDraftsTable)
+              .where(
+                and(
+                  eq(socialDraftsTable.tenantId, tenantId),
+                  eq(socialDraftsTable.status, "dismissed"),
+                  inArray(
+                    socialDraftsTable.sourceKey,
+                    winners.map((w) => `awards-night:${deck.id}:winner:${w.id}`),
+                  ),
+                ),
+              )
+          ).map((r) => r.key)
+        : [],
+    );
     const byId = new Map(awards.map((a) => [a.id, a]));
     const ordered = [...winners].sort(
       (a, b) =>
         revealed.indexOf(a.awardId) - revealed.indexOf(b.awardId) ||
         a.displayOrder - b.displayOrder,
     );
-    for (const w of ordered) {
+    for (const w of entitlements.socialStudio ? ordered : []) {
       const award = byId.get(w.awardId);
-      if (!award) continue;
+      if (!award || isJuniorGradeLabel(award.grade)) continue;
+      const sourceKey = `awards-night:${deck.id}:winner:${w.id}`;
+      if (dismissed.has(sourceKey)) continue;
       try {
         const result = await upsertDraftByKey({
           tenantId,
           engine: "awards",
           family: "matchday",
-          sourceKey: `awards-night:${deck.id}:winner:${w.id}`,
+          sourceKey,
           cardInput: winnerAnnouncement(award, w, deck.season),
           appPath: "/honour-boards?tab=awards",
-          playerId: winnerPlayerIds(w)[0] ?? null,
+          // No playerId: an announcement follows the club's sponsors and has no
+          // photo slot; a player's own sponsors would take over the strip.
           season: deck.season,
           // Never posts by itself: an admin approves every one.
           autoReady: false,
@@ -660,6 +697,10 @@ router.post(
       }
     }
 
+    if (!row) {
+      res.status(404).json({ error: "Awards night not found" });
+      return;
+    }
     res.json({
       night: await present(row),
       winnersPublished: winnersToPublish.length,

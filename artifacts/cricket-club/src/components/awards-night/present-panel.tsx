@@ -191,7 +191,7 @@ export function PresentPanel({
 
       <DownloadPanel deck={deck} awards={awards} dirty={dirty} />
 
-      <PublishPanel deck={deck} onChanged={onChanged} />
+      <PublishPanel deck={deck} onChanged={onChanged} dirty={dirty} />
     </section>
   );
 }

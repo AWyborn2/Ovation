@@ -20,9 +20,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function PublishPanel({
   deck,
   onChanged,
+  dirty = false,
 }: {
   deck: AwardsNight;
   onChanged: (deck: AwardsNight) => void;
+  /** Slide edits not saved yet: publishing reads the saved slides (a new Skip included). */
+  dirty?: boolean;
 }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
@@ -47,7 +50,7 @@ export function PublishPanel({
       title: done ? "Publish again?" : "Publish the results?",
       description: done
         ? "Any winner added since goes on the website, with a post drafted for review. Nothing already published changes."
-        : "The winners of every award revealed on the night go on the club's website, the presenter link stops working, and a post is drafted for each winner in the Social Studio queue. Nothing posts until you approve it.",
+        : "The winners of every award revealed on the night go on the club's website. An award still hidden from the website becomes public too, with any past winners it holds. The presenter link stops working, and a post is drafted for each winner (not junior awards) in the Social Studio queue. Nothing posts until you approve it.",
       confirmText: done ? "Publish again" : "Publish results",
     });
     if (ok) publish.mutate({ id: deck.id });
@@ -59,12 +62,21 @@ export function PublishPanel({
       <p className="text-xs text-muted-foreground">
         Put the winners on the website and draft a post for each. Skipped reveals stay private.
       </p>
+      {dirty && canPublish && (
+        <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
+          Save your slide changes first: publishing uses the saved slides.
+        </p>
+      )}
       {!canPublish && (
         <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
           Mark the night Ready to publish the results after it.
         </p>
       )}
-      <Button size="sm" disabled={!canPublish || publish.isPending} onClick={() => void go()}>
+      <Button
+        size="sm"
+        disabled={!canPublish || dirty || publish.isPending}
+        onClick={() => void go()}
+      >
         {publish.isPending ? "Publishing…" : done ? "Publish again" : "Publish results"}
       </Button>
       {result && (
