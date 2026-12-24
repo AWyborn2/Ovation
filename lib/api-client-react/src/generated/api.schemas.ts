@@ -5285,6 +5285,305 @@ export interface JuniorOfficeBearerUpdate {
   published?: boolean;
 }
 
+export interface JuniorAwardWinner {
+  id: number;
+  season: number;
+  /** The public name (club name style; "Private Player" for a private child). */
+  name: string;
+  displayOrder: number;
+}
+
+/**
+ * A published junior award on the public honour board (no participant ids).
+ */
+export interface JuniorAward {
+  id: number;
+  title: string;
+  description: string;
+  /** @nullable */
+  ageGroup: string | null;
+  /** @nullable */
+  category: string | null;
+  displayOrder: number;
+  winners: JuniorAwardWinner[];
+}
+
+/**
+ * A linked junior player, as the admin sees them.
+ */
+export interface JuniorAwardPerson {
+  participantId: string;
+  /** The full name (admin only). */
+  name: string;
+  /** False when the id no longer matches one of the club's juniors. */
+  known: boolean;
+  /** Private with no admin override, so shown as "Private Player" outside admin. */
+  isPrivate: boolean;
+  photoWithheld: boolean;
+}
+
+export interface JuniorAdminAwardWinner {
+  id: number;
+  awardId: number;
+  season: number;
+  participantIds: string[];
+  people: JuniorAwardPerson[];
+  /** The stored name, used only for a winner with no linked player. */
+  name: string;
+  /** The name shown on the night (full name; "Private Player" for a private child). */
+  roomName: string;
+  /** The name shown publicly (club name style; "Private Player" for a private child). */
+  publicName: string;
+  citation: string;
+  /**
+     * One of the club's junior photos showing this winner.
+     * @nullable
+     */
+  photoId: number | null;
+  /**
+     * One of the club's approved junior stock photos.
+     * @nullable
+     */
+  stockPhotoId: number | null;
+  /**
+     * The photo the slide would show right now (null when none is allowed).
+     * @nullable
+     */
+  photoUrl: string | null;
+  /** False when a chosen photo can't be shown (a child is withheld or private). */
+  photoAllowed: boolean;
+  /** @nullable */
+  statLineOverride: string | null;
+  displayOrder: number;
+  published: boolean;
+}
+
+export interface JuniorAdminAwardNominee {
+  id: number;
+  awardId: number;
+  season: number;
+  placing: number;
+  /** @nullable */
+  participantId: string | null;
+  /** The stored name, used only when no player is linked. */
+  name: string;
+  /** The name shown on the night ("Private Player" for a private child). */
+  roomName: string;
+  /** @nullable */
+  scoreLabel: string | null;
+}
+
+export interface JuniorAdminAward {
+  id: number;
+  key: string;
+  title: string;
+  description: string;
+  /**
+     * A school-year band such as "Year 6"; null means all juniors.
+     * @nullable
+     */
+  ageGroup: string | null;
+  /** @nullable */
+  category: string | null;
+  /** @nullable */
+  sponsorId: number | null;
+  /** @nullable */
+  presenterName: string | null;
+  displayOrder: number;
+  published: boolean;
+  winners: JuniorAdminAwardWinner[];
+  nominees: JuniorAdminAwardNominee[];
+}
+
+export interface JuniorAwardInput {
+  /**
+     * Made from the title when left out.
+     * @maxLength 80
+     */
+  key?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /** @maxLength 1000 */
+  description?: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  ageGroup?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  presenterName?: string | null;
+  displayOrder?: number;
+  published?: boolean;
+}
+
+export interface JuniorAwardUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  key?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title?: string;
+  /** @maxLength 1000 */
+  description?: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  ageGroup?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  presenterName?: string | null;
+  displayOrder?: number;
+  published?: boolean;
+}
+
+export interface JuniorAwardWinnerInput {
+  /**
+     * @minimum 1900
+     * @maximum 2200
+     */
+  season: number;
+  /** @maxItems 6 */
+  participantIds?: string[];
+  /**
+     * Needed when no player is linked.
+     * @maxLength 120
+     */
+  name?: string;
+  /** @maxLength 600 */
+  citation?: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  photoId?: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  stockPhotoId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  statLineOverride?: string | null;
+  displayOrder?: number;
+  published?: boolean;
+}
+
+export interface JuniorAwardWinnerUpdate {
+  /**
+     * @minimum 1900
+     * @maximum 2200
+     */
+  season?: number;
+  /** @maxItems 6 */
+  participantIds?: string[];
+  /** @maxLength 120 */
+  name?: string;
+  /** @maxLength 600 */
+  citation?: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  photoId?: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  stockPhotoId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  statLineOverride?: string | null;
+  displayOrder?: number;
+  published?: boolean;
+}
+
+export interface JuniorAwardNomineeInput {
+  /**
+     * @minimum 1900
+     * @maximum 2200
+     */
+  season: number;
+  /**
+     * @minimum 2
+     * @maximum 20
+     */
+  placing: number;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  participantId?: string | null;
+  /** @maxLength 120 */
+  name?: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  scoreLabel?: string | null;
+}
+
+export interface JuniorAwardNomineeUpdate {
+  /**
+     * @minimum 1900
+     * @maximum 2200
+     */
+  season?: number;
+  /**
+     * @minimum 2
+     * @maximum 20
+     */
+  placing?: number;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  participantId?: string | null;
+  /** @maxLength 120 */
+  name?: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  scoreLabel?: string | null;
+}
+
 export interface RecordLeaderboardEntry {
   rank: number;
   name: string;
