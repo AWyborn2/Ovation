@@ -108,6 +108,7 @@ describe("admin shell v2", () => {
       "life-members",
       "hat-tricks",
       "junior-premierships",
+      "junior-awards",
     ]);
   });
 

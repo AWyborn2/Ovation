@@ -9,10 +9,13 @@ export function JuniorPlayerTypeahead({
   value,
   onChange,
   placeholder = "Search junior players…",
+  includePrivate = false,
 }: {
   value: SelectedJuniorPlayer | null;
   onChange: (p: SelectedJuniorPlayer | null) => void;
   placeholder?: string;
+  /** Admin pickers: also find private players (marked "private" in the list). */
+  includePrivate?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -28,7 +31,10 @@ export function JuniorPlayerTypeahead({
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  const params = useMemo(() => ({ search: query }), [query]);
+  const params = useMemo(
+    () => (includePrivate ? { search: query, includePrivate: true } : { search: query }),
+    [query, includePrivate],
+  );
   const { data } = useListJuniorPlayers(params, {
     query: {
       enabled: open && query.trim().length > 0,
@@ -92,6 +98,9 @@ export function JuniorPlayerTypeahead({
                 }}
               >
                 <span className="font-semibold">{p.displayName}</span>
+                {includePrivate && p.isPrivate && (
+                  <span className="ml-2 text-xs text-muted-foreground">private</span>
+                )}
               </button>
             ))
           )}
