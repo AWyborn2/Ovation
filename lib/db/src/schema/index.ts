@@ -15,6 +15,7 @@ export * from "./admins";
 export * from "./admin_password_resets";
 export * from "./honour_boards";
 export * from "./awards";
+export * from "./award_presentations";
 export * from "./captains";
 export * from "./award_voting";
 export * from "./award_points_config";

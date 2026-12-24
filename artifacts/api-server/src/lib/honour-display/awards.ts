@@ -111,7 +111,7 @@ export async function buildAwardPoints(tenantId: number): Promise<HonourBoardOut
 
   const results = await Promise.all(
     eligible.map(async ({ config, award }) => {
-      const { entries } = await computeLeaderboard(config, award.pointsGrade!);
+      const { entries } = await computeLeaderboard(config, award.pointsGrade!, tenantId);
       return { config, award, entries };
     }),
   );
@@ -129,7 +129,8 @@ export async function buildAwardPoints(tenantId: number): Promise<HonourBoardOut
         season: "",
         primaryText: e.name,
         detail: `${e.points} pts`,
-        playerId: e.playerId,
+        // 0 = a central player with no club link yet: show, don't link.
+        playerId: e.playerId > 0 ? e.playerId : null,
         meta: { rank: i + 1 },
       })),
     });

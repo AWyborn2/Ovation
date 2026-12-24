@@ -291,6 +291,7 @@ export const PACKS: DesignPack[] = [
       "sponsor",
       "resultsSummary",
       "teamOfWeek",
+      "awardWinner",
     ],
     variants: STANDARD_PACK_VARIANTS,
   },

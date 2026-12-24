@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type * as ApiClient from "@workspace/api-client-react";
 import { WinnerForm } from "./winner-form";
 import { WinnerName } from "../awards-tab";
 
@@ -20,6 +21,33 @@ vi.mock("@/components/player-typeahead", () => ({
       ))}
     </div>
   ),
+}));
+
+// The slide-photo picker reads the first linked player's photos.
+vi.mock("@workspace/api-client-react", async (orig) => ({
+  ...(await orig<typeof ApiClient>()),
+  getListPlayerImagesQueryKey: (id: number) => ["player-images", id],
+  useListPlayerImages: (id: number) => ({
+    data:
+      id === 1
+        ? [
+            {
+              id: 11,
+              playerId: 1,
+              imageUrl: "/objects/alice-1.jpg",
+              sortOrder: 0,
+              isDefault: true,
+            },
+            {
+              id: 12,
+              playerId: 1,
+              imageUrl: "/objects/alice-2.jpg",
+              sortOrder: 1,
+              isDefault: false,
+            },
+          ]
+        : [],
+  }),
 }));
 
 const initial = { season: 2024, name: "", playerId: null, displayOrder: 0, published: true };
@@ -128,5 +156,61 @@ describe("shared winner editor", () => {
       />,
     );
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("saves the awards-night citation, stat line and a photo of the linked player", () => {
+    const save = vi.fn();
+    render(
+      <WinnerForm
+        initial={initial}
+        pending={false}
+        onSubmit={save}
+        onCancel={() => {}}
+        submitLabel="Save"
+      />,
+    );
+    expect(screen.getByText("Link a player to choose one of their photos.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Select Alice"));
+    fireEvent.change(screen.getByLabelText("Citation (read out on the night)"), {
+      target: { value: "  Led from the front all season.  " },
+    });
+    fireEvent.change(screen.getByLabelText("Stat line (optional)"), {
+      target: { value: "612 runs @ 47.1" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Photo 12" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        citation: "Led from the front all season.",
+        statLineOverride: "612 runs @ 47.1",
+        photoUrl: "/objects/alice-2.jpg",
+      }),
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Default" }));
+    fireEvent.change(screen.getByLabelText("Stat line (optional)"), { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ photoUrl: null, statLineOverride: null }),
+    );
+  });
+
+  it("goes back to the default photo when the first linked player changes", () => {
+    const save = vi.fn();
+    render(
+      <WinnerForm
+        initial={initial}
+        pending={false}
+        onSubmit={save}
+        onCancel={() => {}}
+        submitLabel="Save"
+      />,
+    );
+    fireEvent.click(screen.getByText("Select Alice"));
+    fireEvent.click(screen.getByRole("radio", { name: "Photo 11" }));
+    // Bob becomes the first linked player: Alice's photo must not stay on his slide.
+    fireEvent.click(screen.getByText("Select Bob"));
+    fireEvent.click(screen.getByLabelText("Move Two earlier"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ photoUrl: null }));
   });
 });

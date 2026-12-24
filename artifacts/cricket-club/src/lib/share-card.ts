@@ -49,6 +49,8 @@ export {
   type SetSlideFields,
   type ShareCardInput,
   type CardKind,
+  type SocialCardKind,
+  type AwardSlideDesign,
   type CardTheme,
   type MotionPreset,
   type PhotoPlacement,

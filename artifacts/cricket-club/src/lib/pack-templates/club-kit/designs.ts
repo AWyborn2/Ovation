@@ -924,6 +924,40 @@ const tradingCard = design({
   },
 });
 
+// An award winner (plan 2026-12-23-001, Phase 6): drafted for each winner
+// when the club publishes its awards night results. The winner's photo fills
+// the frame; the group and the line about them drop out when empty.
+const awardWinner = design({
+  kind: "awardWinner",
+  designKey: "award-winner-card",
+  name: "Award Winner",
+  own: {
+    fields: [
+      textField("awardTitle", "Award", "CLUB CHAMPION"),
+      textField("seasonLabel", "Season", "2026/27"),
+      textField("playerName", "Winner", "SAM TAYLOR"),
+      textField("category", "Group", "CLUB AWARDS"),
+      textField("line", "A line about them", "612 runs @ 47.1 and 18 wickets"),
+      photoField("photo", "Winner photo", "Player photo"),
+    ],
+  },
+  build: (f) =>
+    card(
+      f,
+      "WINNER",
+      col(
+        eyebrow(u, `<span data-drop-if-field="category">{{category}} · </span>{{seasonLabel}}`) +
+          // Long award names and long winner names shrink, then take a second
+          // line, then end in "…" (the shared name-fit rule).
+          `<div data-fit="${isTall(f) ? 22 : 26}" style="width:100%;font-family:${CK_COND};font-weight:800;font-size:calc(${u(isTall(f) ? 6 : 5)} * var(--fit,1));line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${C.pt};margin-top:1cqmin">{{awardTitle}}</div>` +
+          `<div data-fit="${f === "landscape" ? 14 : 11}" style="width:100%;font-family:${CK_COND};font-weight:900;font-size:calc(${u(heroSize(f, 13, 10))} * var(--fit,1));line-height:.88;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${C.chalk};margin-top:1cqmin">{{playerName}}</div>` +
+          `<div style="margin-top:1.6cqmin">${tricolourDash(u)}</div>` +
+          `<div data-drop-if-field="line" style="width:100%">${meta(u, "{{line}}", ";margin-top:1.2cqmin;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden")}</div>`,
+      ),
+      NAME_FOOTER,
+    ),
+});
+
 const juniorHighlights = design({
   kind: "juniorHighlights",
   designKey: "junior-highlights",
@@ -1243,6 +1277,232 @@ const resultsCover = coverDesign(
   "SWIPE FOR EVERY GRADE",
 );
 
+// ---------------------------------------------------------------------------
+// Awards night slides (plan 2026-12-23-001, Phase 3): drawn by the awards
+// night builder and presenter on a 16:9 frame from the landscape layout. The
+// kind (`awardSlide`) is never offered in a Social Studio picker; each slide
+// names its layout through `design`.
+// ---------------------------------------------------------------------------
+
+const AWARD_TEXT_FIELDS = [
+  textField("eyebrow", "Small line above", "GRADE AWARDS · 2026/27"),
+  textField("headline", "Headline", "CLUB CHAMPION"),
+  textField("subline", "Supporting line", "Presented by the club president"),
+  textField("body", "Paragraph", "A sentence or two read out on the night."),
+];
+
+/** Type a little larger on the wide frame, where a slide is read across a room. */
+const awardScale = (f: CkFormat) => ({ square: 1, portrait: 1.1, story: 1.2, landscape: 1.25 })[f];
+
+function awardSlide(
+  designKey: string,
+  name: string,
+  build: (f: CkFormat, ku: (n: number) => string) => { chip: string; body: string; photo?: string },
+  own: { fields: PackTemplateField[]; repeats?: PackTemplateRepeat[] } = {
+    fields: AWARD_TEXT_FIELDS,
+  },
+): PackDesignEntry {
+  return design({
+    kind: "awardSlide",
+    designKey,
+    name,
+    own,
+    build: (f) => {
+      const k = awardScale(f);
+      const ku = (n: number) => u(+(n * k).toFixed(2));
+      const { chip, body, photo } = build(f, ku);
+      return ckCard({
+        format: f,
+        chip,
+        photo,
+        body,
+        // The presenting sponsor's logos along the foot, as on every Club Kit card.
+        footer: { hashtag: "clubHashtag", sponsors: "logos", off: true },
+        centerBody: !photo,
+      });
+    },
+  });
+}
+
+/** An optional line: dropped whole when its field is empty. */
+const opt = (key: string, html: string) => `<div data-drop-if-field="${key}">${html}</div>`;
+
+const paragraph = (ku: (n: number) => string, extra = "") =>
+  opt(
+    "body",
+    `<div style="font-family:${CK_SANS};font-size:${ku(2.1)};line-height:1.35;max-width:60ch;color:${C.chalk2}${extra}">{{body}}</div>`,
+  );
+
+const awardTitleSlide = awardSlide("award-title", "Awards Night — Title", (f, ku) => ({
+  chip: "AWARDS NIGHT",
+  body: col(
+    premStars(ku) +
+      opt("eyebrow", eyebrow(ku, "{{eyebrow}}", C.pt, `;margin-top:${ku(1.2)}`)) +
+      display(
+        ku,
+        "{{headline}}",
+        isTall(f) ? 11 : 8,
+        `;line-height:.9;margin-top:${ku(1)};overflow-wrap:anywhere`,
+      ) +
+      `<div style="margin-top:${ku(1.8)}">${tricolourDash(ku)}</div>` +
+      opt("subline", meta(ku, "{{subline}}", `;margin-top:${ku(1.4)}`)),
+  ),
+}));
+
+const awardSectionSlide = awardSlide("award-section", "Awards Night — Section", (f, ku) => ({
+  chip: "AWARDS",
+  body: col(
+    opt("eyebrow", eyebrow(ku, "{{eyebrow}}")) +
+      display(
+        ku,
+        "{{headline}}",
+        isTall(f) ? 12 : 9.5,
+        `;line-height:.9;margin-top:${ku(1)};overflow-wrap:anywhere`,
+      ) +
+      `<div style="margin-top:${ku(1.8)}">${tricolourDash(ku)}</div>` +
+      // The reveal's build-up ("And the winner is…") or a note under a heading.
+      opt(
+        "subline",
+        display(
+          ku,
+          "{{subline}}",
+          isTall(f) ? 6 : 5,
+          `;line-height:1;margin-top:${ku(2)};color:${C.pt}`,
+          800,
+        ),
+      ),
+  ),
+}));
+
+const awardTextSlide = awardSlide("award-text", "Awards Night — Text", (f, ku) => ({
+  chip: "AWARDS NIGHT",
+  body: col(
+    opt("eyebrow", eyebrow(ku, "{{eyebrow}}")) +
+      display(
+        ku,
+        "{{headline}}",
+        isTall(f) ? 8 : 6.5,
+        `;line-height:.92;margin-top:${ku(1)};overflow-wrap:anywhere`,
+      ) +
+      `<div style="margin-top:${ku(1.6)}">${tricolourDash(ku)}</div>` +
+      opt("subline", meta(ku, "{{subline}}", `;margin-top:${ku(1.2)}`)) +
+      paragraph(ku, `;margin-top:${ku(1.4)}`),
+  ),
+}));
+
+const awardNomineesSlide = awardSlide(
+  "award-nominees",
+  "Awards Night — Nominees",
+  (f, ku) => ({
+    chip: "NOMINEES",
+    body: col(
+      opt("eyebrow", eyebrow(ku, "{{eyebrow}}")) +
+        display(
+          ku,
+          "{{headline}}",
+          isTall(f) ? 8 : 6.5,
+          `;line-height:.92;margin-top:${ku(1)};overflow-wrap:anywhere`,
+        ) +
+        `<div style="margin-top:${ku(1.6)}">${tricolourDash(ku)}</div>` +
+        `<div data-repeat="names" data-repeat-max="6" style="display:flex;flex-direction:column;gap:${ku(0.9)};width:100%;margin-top:${ku(2)}">` +
+        `<div style="font-family:${CK_COND};font-weight:800;font-size:${ku(4.2)};line-height:1;text-transform:uppercase;color:${C.chalk};border-left:${ku(0.6)} solid ${C.p};padding-left:${ku(1.4)}">{{row.name}}</div>` +
+        `</div>`,
+    ),
+  }),
+  {
+    fields: [
+      ...AWARD_TEXT_FIELDS.filter((x) => x.key === "eyebrow" || x.key === "headline"),
+      repeatField("names", "Nominees", "Up to 6 names"),
+    ],
+    repeats: [{ key: "names", maxRows: 6, fields: [textField("name", "Name", "A. PLAYER")] }],
+  },
+);
+
+const awardRevealSlide = awardSlide(
+  "award-reveal",
+  "Awards Night — Winner",
+  (f, ku) => ({
+    chip: "WINNER",
+    photo: "photo",
+    body: col(
+      opt("eyebrow", eyebrow(ku, "{{eyebrow}}")) +
+        opt(
+          "subline",
+          meta(
+            ku,
+            "{{subline}}",
+            `;margin-top:${ku(0.8)};text-transform:uppercase;letter-spacing:.08em`,
+          ),
+        ) +
+        display(
+          ku,
+          "{{headline}}",
+          isTall(f) ? 11 : 8.5,
+          `;line-height:.88;margin-top:${ku(1.2)};overflow-wrap:anywhere;color:${C.pt}`,
+        ) +
+        `<div style="margin-top:${ku(1.6)}">${tricolourDash(ku)}</div>` +
+        paragraph(ku, `;margin-top:${ku(1.4)}`),
+    ),
+  }),
+  { fields: [...AWARD_TEXT_FIELDS, photoField("photo", "Winner photo", "Winner photo")] },
+);
+
+const awardWinnerSlide = awardSlide(
+  "award-winner",
+  "Awards Night — Winner (no photo)",
+  (f, ku) => ({
+    chip: "WINNER",
+    body: col(
+      opt("eyebrow", eyebrow(ku, "{{eyebrow}}")) +
+        opt(
+          "subline",
+          meta(
+            ku,
+            "{{subline}}",
+            `;margin-top:${ku(0.8)};text-transform:uppercase;letter-spacing:.08em`,
+          ),
+        ) +
+        display(
+          ku,
+          "{{headline}}",
+          isTall(f) ? 11 : 8.5,
+          `;line-height:.88;margin-top:${ku(1.2)};overflow-wrap:anywhere;color:${C.pt}`,
+        ) +
+        `<div style="margin-top:${ku(1.6)}">${tricolourDash(ku)}</div>` +
+        paragraph(ku, `;margin-top:${ku(1.4)}`),
+    ),
+  }),
+  { fields: AWARD_TEXT_FIELDS },
+);
+
+const awardSponsorsSlide = awardSlide(
+  "award-sponsors",
+  "Awards Night — Sponsors",
+  (f, ku) => ({
+    chip: "THANK YOU",
+    body: col(
+      opt("eyebrow", eyebrow(ku, "{{eyebrow}}")) +
+        display(
+          ku,
+          "{{headline}}",
+          isTall(f) ? 8 : 6.5,
+          `;line-height:.92;margin-top:${ku(1)};overflow-wrap:anywhere`,
+        ) +
+        `<div style="margin-top:${ku(1.6)}">${tricolourDash(ku)}</div>` +
+        `<div data-repeat="logos" data-repeat-max="8" style="display:grid;grid-template-columns:repeat(${isTall(f) ? 2 : 4},minmax(0,1fr));gap:${ku(1.2)};width:100%;margin-top:${ku(2.2)}">` +
+        `<div style="height:${ku(9)};display:flex;align-items:center;justify-content:center;padding:${ku(1)};background:rgba(255,255,255,.94)"><img src="{{row.logo}}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;display:block" /></div>` +
+        `</div>`,
+    ),
+  }),
+  {
+    fields: [
+      ...AWARD_TEXT_FIELDS.filter((x) => x.key === "eyebrow" || x.key === "headline"),
+      repeatField("logos", "Sponsor logos", "Up to 8 logos"),
+    ],
+    repeats: [{ key: "logos", maxRows: 8, fields: [textField("logo", "Logo", "")] }],
+  },
+);
+
 /** Every Club Kit design, in registry order. */
 export const CLUB_KIT_DESIGNS: PackDesignEntry[] = [
   matchResult,
@@ -1259,6 +1519,7 @@ export const CLUB_KIT_DESIGNS: PackDesignEntry[] = [
   matchDay,
   countdown,
   newSigning,
+  awardWinner,
   premiership,
   record,
   gradeLeaderDesign("Runs"),
@@ -1278,4 +1539,11 @@ export const CLUB_KIT_DESIGNS: PackDesignEntry[] = [
   resultsSummary,
   resultsCover,
   teamOfWeek,
+  awardTitleSlide,
+  awardSectionSlide,
+  awardTextSlide,
+  awardNomineesSlide,
+  awardRevealSlide,
+  awardWinnerSlide,
+  awardSponsorsSlide,
 ];

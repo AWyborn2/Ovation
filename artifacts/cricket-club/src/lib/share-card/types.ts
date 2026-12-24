@@ -541,6 +541,30 @@ export type ShareCardInput =
       highlights: JuniorHighlight[];
     }
   | {
+      /**
+       * One awards night slide (plan 2026-12-23-001, Phase 3). Drawn only by
+       * the awards night builder and presenter, at 16:9: deliberately left out
+       * of `CARD_KINDS`, so no Social Studio picker ever offers it.
+       */
+      kind: "awardSlide";
+      /** Which layout: a title, a section heading, free text, nominees or a winner reveal. */
+      design: AwardSlideDesign;
+      /** Small line over the headline (the award and season, "GRADE AWARDS"). */
+      eyebrow?: string;
+      /** The big line: the night's title, a section, the award or the winner's name. */
+      headline: string;
+      /** A supporting line (the award's name on a reveal, a stat line, the venue). */
+      subline?: string;
+      /** A longer paragraph (a citation, a welcome message). */
+      body?: string;
+      /** The nominees, in order (nominees layout). */
+      names?: string[];
+      /** The winner's photo (reveal layout). */
+      photoUrl?: string | null;
+      /** Sponsor logos (sponsors layout), presenting sponsor first. */
+      logos?: string[];
+    }
+  | {
       /** A club announcement: a headline the admin writes (no stats). */
       kind: "announcement";
       headline: string;
@@ -580,6 +604,25 @@ export type ShareCardInput =
       /** "10 OCTOBER 2026". */
       dateLabel: string;
       players: TeamOfWeekPlayer[];
+    }
+  | {
+      /**
+       * An award winner (plan 2026-12-23-001, Phase 6): the award and season
+       * over the winner's name, a line about them and their photo. Drafted for
+       * each winner when the club publishes its awards night results.
+       */
+      kind: "awardWinner";
+      /** "Club Champion". */
+      awardTitle: string;
+      /** "2026/27". */
+      seasonLabel: string;
+      /** The winner (joint winners each get their own card). */
+      playerName: string;
+      /** A stat line or a short citation; optional. */
+      line?: string | null;
+      /** "Club awards"; optional. */
+      category?: string | null;
+      photoUrl?: string | null;
     };
 
 /** One grade's result on a results-summary card. */
@@ -660,7 +703,20 @@ export type ClubLeaderboardCategory = "Runs" | "Wickets" | "Catches" | "Dismissa
 
 export type CardKind = ShareCardInput["kind"];
 
-export const CARD_KINDS: CardKind[] = [
+/** The awards night slide layouts (`awardSlide.design`). */
+export type AwardSlideDesign =
+  | "award-title"
+  | "award-section"
+  | "award-text"
+  | "award-nominees"
+  | "award-reveal"
+  | "award-winner"
+  | "award-sponsors";
+
+/** Every card a Social Studio picker can offer (awards night slides are not one). */
+export type SocialCardKind = Exclude<CardKind, "awardSlide">;
+
+export const CARD_KINDS: SocialCardKind[] = [
   "milestone",
   "player",
   "record",
@@ -686,6 +742,7 @@ export const CARD_KINDS: CardKind[] = [
   "sponsor",
   "resultsSummary",
   "teamOfWeek",
+  "awardWinner",
 ];
 
 // A sponsor with an empty cardKinds list applies to every card type; otherwise

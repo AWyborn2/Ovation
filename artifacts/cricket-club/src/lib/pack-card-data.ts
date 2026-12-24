@@ -311,3 +311,60 @@ export function presentingSponsorName(
   if (!enabled) return null;
   return bundle?.activeSponsors?.find((sp) => sp.isPresenting)?.name ?? null;
 }
+
+/** What `draftCardData` reads from a draft: its subject player and its own photos. */
+export interface DraftCardDataSource {
+  subjectPlayerId?: number | null;
+  photoUrl?: string | null;
+  photoFocus?: PackCardData["photoFocus"] | null;
+  photoSource?: string | null;
+  layerPhotos?: PackCardData["layerPhotos"];
+}
+
+/** The settings bundle pieces `draftCardData` reads (`SocialSettingsBundle` fits). */
+export interface DraftCardBundle extends PackSettingsSource {
+  brand?: (PackBrandSource & { shortName?: string | null }) | null;
+  settings?: {
+    clubHashtag?: string | null;
+    packColourModes?: Record<string, string> | null;
+  } | null;
+  cardNames?: CardNames | null;
+}
+
+/**
+ * A draft's card as it posts: the club's brand (with its ground photo, from
+ * `club`), the card's sponsors (a team's own sponsor, or the card's player's
+ * sponsors) and the draft's own photo, focus box and sourced layer photos.
+ * The editor and every tile of the draft draw with this, so they agree.
+ */
+export function draftCardData(
+  bundle: DraftCardBundle | null | undefined,
+  club: PackBrandSource,
+  input: { kind: string; grade?: unknown; junior?: unknown },
+  junior: boolean,
+  draft: DraftCardDataSource,
+): PackCardData {
+  return {
+    ...buildPackData({
+      brand: withGroundPhoto(bundle?.brand ?? club, club),
+      hashtag: tenantHashtag(bundle),
+      // The club's strip, a team's own sponsor, or the card's player's sponsors.
+      ...cardSponsorData(
+        bundle,
+        { kind: input.kind, grade: cardGrade(input), junior },
+        true,
+        draft.subjectPlayerId,
+      ),
+      packColourModes: bundle?.settings?.packColourModes,
+      names: bundle?.cardNames,
+    }),
+    photoUrl: draft.photoUrl ?? undefined,
+    // The photo's focus box: frames the design hasn't positioned crop to it.
+    ...(draft.photoFocus ? { photoFocus: draft.photoFocus } : {}),
+    // Sourced photo layers' own photos, while the draft's photo is automatic.
+    layerPhotos: draftLayerPhotos({
+      photoSource: draft.photoSource,
+      layerPhotos: draft.layerPhotos,
+    }),
+  };
+}

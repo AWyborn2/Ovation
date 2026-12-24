@@ -15,6 +15,7 @@ import { DataTable, EditDrawer, StatusPill, type DataTableColumn } from "@/compo
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { MECHANISM_LABEL } from "@/components/admin-awards/constants";
 import { AwardForm } from "@/components/admin-awards/award-form";
+import { NomineesManager } from "@/components/admin-awards/nominees-manager";
 import { WinnersManager } from "@/components/admin-awards/winners-manager";
 import { VotingManager } from "@/components/admin-awards/voting-manager";
 import { PointsManager } from "@/components/admin-awards/points-manager";
@@ -250,6 +251,10 @@ export default function AdminAwards() {
               mechanism: "manual",
               published: false,
               pointsGrade: null,
+              grade: null,
+              category: null,
+              sponsorId: null,
+              presenterName: null,
             }}
             autoKey
             pending={createAward.isPending}
@@ -322,6 +327,10 @@ export default function AdminAwards() {
                 mechanism: editing.mechanism,
                 published: editing.published,
                 pointsGrade: editing.pointsGrade ?? null,
+                grade: editing.grade ?? null,
+                category: editing.category ?? null,
+                sponsorId: editing.sponsorId ?? null,
+                presenterName: editing.presenterName ?? null,
               }}
               pending={updateAward.isPending}
               onSubmit={(values) => {
@@ -336,6 +345,8 @@ export default function AdminAwards() {
             />
 
             <WinnersManager award={editing} onError={onMutationError} onChanged={invalidate} />
+
+            <NomineesManager award={editing} onError={onMutationError} />
 
             {editing.mechanism === "voted" && (
               <VotingManager award={editing} onAwardChanged={invalidate} />

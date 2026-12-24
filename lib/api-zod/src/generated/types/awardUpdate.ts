@@ -17,4 +17,25 @@ export interface AwardUpdate {
   published?: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * One of the club's own sponsors; anything else is rejected.
+     * @minimum 1
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  presenterName?: string | null;
 }

@@ -108,6 +108,12 @@ const CONSTRAINTS: ConstraintSpec[] = [
     replaces: ["awards_key_unique"],
   },
   {
+    // Awards night (plan 2026-12-23-001): one presenter link per slide show.
+    table: "award_presentations",
+    name: "award_presentations_presenter_token_unique",
+    columns: ["presenter_token"],
+  },
+  {
     table: "team_of_decade_boards",
     name: "team_of_decade_boards_tenant_key_unique",
     columns: ["tenant_id", "key"],
@@ -146,6 +152,16 @@ const CONSTRAINTS: ConstraintSpec[] = [
 
 /** CHECK constraints for the comment-only value sets (plan.md §5.4). */
 const CHECKS: { table: string; name: string; sql: string }[] = [
+  {
+    table: "award_nominees",
+    name: "award_nominees_placing_check",
+    sql: `"placing" >= 2`,
+  },
+  {
+    table: "award_presentations",
+    name: "award_presentations_status_check",
+    sql: `"status" IN ('draft', 'ready', 'presented', 'published')`,
+  },
   {
     table: "tenants",
     name: "tenants_plan_check",
@@ -525,6 +541,18 @@ const INDEXES: { name: string; table: string; columns: string[] }[] = [
   { name: "junior_match_bowling_match_idx", table: "junior_match_bowling", columns: ["match_id"] },
   { name: "junior_match_rosters_match_idx", table: "junior_match_rosters", columns: ["match_id"] },
   { name: "player_images_player_idx", table: "player_images", columns: ["player_id"] },
+  // Awards night (plan 2026-12-23-001): runners-up and slide shows.
+  {
+    name: "award_nominees_award_season_idx",
+    table: "award_nominees",
+    columns: ["award_id", "season"],
+  },
+  { name: "award_nominees_tenant_idx", table: "award_nominees", columns: ["tenant_id"] },
+  {
+    name: "award_presentations_tenant_season_idx",
+    table: "award_presentations",
+    columns: ["tenant_id", "season"],
+  },
   { name: "shirt_numbers_player_idx", table: "shirt_numbers", columns: ["player_id"] },
   {
     name: "photo_usage_tenant_photo_used_idx",

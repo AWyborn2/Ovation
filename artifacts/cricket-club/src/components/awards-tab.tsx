@@ -118,6 +118,11 @@ const LiveTally = ({ tally }: { tally: AwardTally }) => {
 const LivePointsBoard = ({ board }: { board: PointsLeaderboard }) => {
   const winners = new Set(board.winnerPlayerIds);
   const top = board.entries.slice(0, 10);
+  // playerId 0 is a player the club hasn't linked yet: shown, never linked,
+  // and still marked leading when tied on top.
+  const topPoints = board.entries[0]?.points ?? 0;
+  const leading = (e: PointsLeaderboard["entries"][number]) =>
+    winners.has(e.playerId) || (e.playerId === 0 && topPoints > 0 && e.points === topPoints);
   return (
     <div className="px-4 md:px-6 pt-4 pb-1">
       <div className="flex items-center gap-2 mb-2">
@@ -134,27 +139,38 @@ const LivePointsBoard = ({ board }: { board: PointsLeaderboard }) => {
         <p className="text-sm text-muted-foreground italic">No stats counted yet.</p>
       ) : (
         <div className="divide-y divide-border/60">
-          {top.map((e, i) => (
-            <div key={e.playerId} className="flex items-baseline justify-between gap-3 py-1.5">
-              <span className="flex items-baseline gap-3 min-w-0">
-                <span className="tabular-nums text-xs text-muted-foreground w-5 shrink-0">
-                  {i + 1}
-                </span>
-                <Link
-                  href={`/players/${e.playerId}`}
-                  className={`truncate hover:underline ${
-                    winners.has(e.playerId) ? "font-bold text-primary-text" : "font-medium"
-                  }`}
-                >
-                  {e.name}
-                  {winners.has(e.playerId) && (
-                    <span className="ml-2 text-xs font-normal">● leading</span>
+          {top.map((e, i) => {
+            const label = (
+              <>
+                {e.name}
+                {leading(e) && <span className="ml-2 text-xs font-normal">● leading</span>}
+              </>
+            );
+            const tone = leading(e) ? "font-bold text-primary-text" : "font-medium";
+            return (
+              <div
+                key={e.playerId > 0 ? e.playerId : `unlinked-${i}`}
+                className="flex items-baseline justify-between gap-3 py-1.5"
+              >
+                <span className="flex items-baseline gap-3 min-w-0">
+                  <span className="tabular-nums text-xs text-muted-foreground w-5 shrink-0">
+                    {i + 1}
+                  </span>
+                  {e.playerId > 0 ? (
+                    <Link
+                      href={`/players/${e.playerId}`}
+                      className={`truncate hover:underline ${tone}`}
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    <span className={`truncate ${tone}`}>{label}</span>
                   )}
-                </Link>
-              </span>
-              <span className="tabular-nums font-bold shrink-0">{e.points}</span>
-            </div>
-          ))}
+                </span>
+                <span className="tabular-nums font-bold shrink-0">{e.points}</span>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

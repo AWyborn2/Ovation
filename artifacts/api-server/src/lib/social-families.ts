@@ -37,6 +37,7 @@ export const CARD_KIND_FAMILY = {
   sponsor: "matchday",
   resultsSummary: "results",
   teamOfWeek: "roundup",
+  awardWinner: "achievements",
 } as const satisfies Record<string, SocialFamily>;
 
 export type CardKind = keyof typeof CARD_KIND_FAMILY;

@@ -43,6 +43,7 @@ const ENGINE_LABEL: Record<string, string> = {
   matchday: "Fixtures",
   teamlist: "Team list",
   ondemand: "Made by hand",
+  awards: "Awards night",
 };
 
 /** The engines of a draft made by hand (Create, a single card or a carousel), not by a sweep. */

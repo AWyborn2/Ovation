@@ -1,6 +1,7 @@
 import { pgTable, serial, integer, text, boolean, index, check, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { tenantIdColumn } from "./_tenant";
+import { sponsorsTable } from "./social_cards";
 
 export const awardsTable = pgTable(
   "awards",
@@ -21,6 +22,14 @@ export const awardsTable = pgTable(
     published: boolean("published").notNull().default(false),
     // For 'points' awards: the single grade whose match stats are tallied.
     pointsGrade: text("points_grade"),
+    // Awards night (plan 2026-12-23-001, U1a). All optional, for every
+    // mechanism: the grade a manual award belongs to, a grouping label
+    // ("Club awards", "Grade awards"), the club sponsor that presents it
+    // (a tenant's own `sponsors` row, checked on write) and who hands it over.
+    grade: text("grade"),
+    category: text("category"),
+    sponsorId: integer("sponsor_id").references(() => sponsorsTable.id, { onDelete: "set null" }),
+    presenterName: text("presenter_name"),
   },
   (t) => ({
     idxTenant: index("awards_tenant_idx").on(t.tenantId),
@@ -54,6 +63,13 @@ export const awardWinnersTable = pgTable(
     // Public visibility for an individual winner row. Defaults true so a
     // recorded winner shows once its award is published.
     published: boolean("published").notNull().default(true),
+    // Awards night (U1a). What the MC reads out, shown on the winner's slide.
+    citation: text("citation").notNull().default(""),
+    // The photo for the winner's slide: one of the club's own player images
+    // or photo-library objects (checked on write). NULL = the default photo.
+    photoUrl: text("photo_url"),
+    // Replaces the auto stat line ("612 runs @ 47.1") when set.
+    statLineOverride: text("stat_line_override"),
   },
   (t) => ({
     idxAward: index("award_winners_award_idx").on(t.awardId),
@@ -61,5 +77,41 @@ export const awardWinnersTable = pgTable(
   }),
 );
 
+/**
+ * Runners-up and nominees for an award's season (awards night, plan
+ * 2026-12-23-001 U0c/U1a). Deliberately a separate table from
+ * `award_winners`: every honour roll, profile credit, record and kiosk board
+ * reads `award_winners` as "the winners", so a runner-up can never be shown as
+ * a winner by a reader that forgot a filter. Admin-only until an awards night
+ * publishes them.
+ *
+ * Written when a voted or points award is finalised (the next places on the
+ * tally) or by hand. Placing 2 = runner-up, 3 = third, and so on.
+ */
+export const awardNomineesTable = pgTable(
+  "award_nominees",
+  {
+    id: serial("id").primaryKey(),
+    tenantId: tenantIdColumn(),
+    awardId: integer("award_id")
+      .notNull()
+      .references(() => awardsTable.id, { onDelete: "cascade" }),
+    season: integer("season").notNull(),
+    placing: integer("placing").notNull(),
+    // A player id in the tenant's id space (no FK, like award_winners);
+    // NULL for a name-only nominee. Checked by assertPlayerInTenantSpace.
+    playerId: integer("player_id"),
+    name: text("name").notNull(),
+    // The tally figure that earned the place, e.g. "21 votes" or "640 pts".
+    scoreLabel: text("score_label"),
+  },
+  (t) => ({
+    idxAwardSeason: index("award_nominees_award_season_idx").on(t.awardId, t.season),
+    idxTenant: index("award_nominees_tenant_idx").on(t.tenantId),
+    chkPlacing: check("award_nominees_placing_check", sql`"placing" >= 2`),
+  }),
+);
+
 export type AwardRow = typeof awardsTable.$inferSelect;
 export type AwardWinnerRow = typeof awardWinnersTable.$inferSelect;
+export type AwardNomineeRow = typeof awardNomineesTable.$inferSelect;

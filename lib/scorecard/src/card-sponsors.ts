@@ -93,6 +93,7 @@ export const SPONSOR_SHOW_PER_LOOK_KINDS: ReadonlySet<string> = new Set([
   "teamList",
   "teamOfWeek",
   "tradingCard",
+  "awardWinner",
 ]);
 
 /** Every single-card kind whose sponsor can show as Text, in some look or all. */

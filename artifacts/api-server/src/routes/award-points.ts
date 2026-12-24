@@ -21,6 +21,7 @@ import { requireAdmin } from "../middlewares/require-admin";
 import { getTenantId } from "../middlewares/tenant-context";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { withAwardRecipients } from "../lib/award-recipients";
+import { replaceSeasonNominees, replaceSeasonWinners, runnersUp } from "../lib/award-presentation";
 import {
   computeLeaderboard,
   configCategories,
@@ -83,13 +84,20 @@ function categoriesToColumns(cats: PointsCategories) {
 
 async function leaderboardResponse(
   config: AwardPointsConfigRow,
-  award: { id: number; key: string; title: string; pointsGrade: string | null; published: boolean },
+  award: {
+    id: number;
+    tenantId: number;
+    key: string;
+    title: string;
+    pointsGrade: string | null;
+    published: boolean;
+  },
   forcedVisible: boolean,
 ) {
   const grade = award.pointsGrade;
   const visible = forcedVisible || isLeaderboardVisible(config, award.published);
   const { entries, winnerPlayerIds } = grade
-    ? await computeLeaderboard(config, grade)
+    ? await computeLeaderboard(config, grade, award.tenantId)
     : { entries: [], winnerPlayerIds: [] };
   return {
     configId: config.id,
@@ -299,34 +307,32 @@ router.post("/points-configs/:id/finalise", requireAdmin, async (req, res): Prom
     return;
   }
 
-  const { entries, winnerPlayerIds } = await computeLeaderboard(config, award.pointsGrade);
+  const {
+    winners: leaders,
+    winnerPlayerIds,
+    places,
+  } = await computeLeaderboard(config, award.pointsGrade, award.tenantId);
   await assertPlayerInTenantSpace(award.tenantId, winnerPlayerIds);
-  const nameById = new Map(entries.map((e) => [e.playerId, e.name]));
 
-  // Replace any previously-finalised winners for this award+season so finalise
-  // is idempotent and reflects the latest leaderboard.
-  await db
-    .delete(awardWinnersTable)
-    .where(
-      and(eq(awardWinnersTable.awardId, award.id), eq(awardWinnersTable.season, config.season)),
+  // One transaction: winners, runners-up and the finalised mark change
+  // together or not at all. Re-finalising replaces the winners (idempotent,
+  // reflects the latest leaderboard) but keeps their awards-night text. A
+  // central leader the club's crosswalk can't link yet is still recorded, by
+  // name only, so the roll of winners never silently drops them.
+  await db.transaction(async (tx) => {
+    await replaceSeasonWinners(
+      tx,
+      award,
+      config.season,
+      leaders.map((w) => ({ ...w, published: award.published })),
     );
-  if (winnerPlayerIds.length > 0) {
-    await db.insert(awardWinnersTable).values(
-      winnerPlayerIds.map((playerId, i) => ({
-        tenantId: award.tenantId,
-        awardId: award.id,
-        season: config.season,
-        playerId,
-        name: nameById.get(playerId) ?? `#${playerId}`,
-        displayOrder: i,
-        published: award.published,
-      })),
-    );
-  }
-  await db
-    .update(awardPointsConfigTable)
-    .set({ finalisedAt: new Date() })
-    .where(eq(awardPointsConfigTable.id, config.id));
+    // Keep the next places as runners-up for the awards night (U0c).
+    await replaceSeasonNominees(tx, award, config.season, runnersUp(places), (p) => `${p} pts`);
+    await tx
+      .update(awardPointsConfigTable)
+      .set({ finalisedAt: new Date() })
+      .where(eq(awardPointsConfigTable.id, config.id));
+  });
 
   const winners = await db
     .select()

@@ -57,6 +57,11 @@ export interface PackCardProps {
   page?: PageKey;
   /** Explicit display width (px). When omitted the card fills its parent. */
   width?: number;
+  /**
+   * Draw the size's layout in this pixel frame instead of the size's own
+   * (awards night: `WIDESCREEN_FRAME` on the landscape layout).
+   */
+  frame?: { w: number; h: number };
   className?: string;
 }
 
@@ -92,8 +97,9 @@ export function PackCard({
   page,
   width,
   className,
+  frame,
 }: PackCardProps) {
-  const native = packNativeSize(size);
+  const native = frame ?? packNativeSize(size);
   // Every preview, the editor canvas and the server render harness draw here, so
   // a saved legacy pack (P9) renders as Club Kit everywhere.
   const packId = renderablePackId(savedPackId);
@@ -115,8 +121,9 @@ export function PackCard({
       renderPackCard(input, size, sponsorsOn, tokens, junior, data, packId, adjustments, {
         animate,
         page,
+        ...(frame ? { frame } : {}),
       }),
-    [input, size, sponsorsOn, tokens, junior, data, packId, adjustments, animate, page],
+    [input, size, sponsorsOn, tokens, junior, data, packId, adjustments, animate, page, frame],
   );
 
   // Decorative pack fonts (Anton, Bebas Neue, Teko, Archivo Black, …) load on

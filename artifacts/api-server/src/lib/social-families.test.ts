@@ -27,13 +27,14 @@ const legacy = (over: Partial<Settings> = {}): Settings =>
   }) as Settings;
 
 describe("card kind → family", () => {
-  it("assigns all 25 card types to one of the four families", () => {
-    expect(Object.keys(CARD_KIND_FAMILY)).toHaveLength(25);
+  it("assigns all 26 card types to one of the four families", () => {
+    expect(Object.keys(CARD_KIND_FAMILY)).toHaveLength(26);
     for (const family of Object.values(CARD_KIND_FAMILY)) {
       expect(SOCIAL_FAMILIES).toContain(family);
     }
     expect(familyOfKind("century")).toBe("achievements");
     expect(familyOfKind("matchDay")).toBe("matchday");
+    expect(familyOfKind("awardWinner")).toBe("achievements");
     expect(familyOfKind("nope")).toBeNull();
   });
 });
