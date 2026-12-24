@@ -4,8 +4,11 @@ import {
   gradeMatchKey,
   maxSponsorLogos,
   sponsorsForCard,
+  hasSponsorNameLine,
+  sponsorShowOffered,
   sponsorShowsName,
   SPONSOR_SHOW_KINDS,
+  SPONSOR_SHOW_PER_LOOK_KINDS,
   type CardSponsorContext,
   type SponsorLike,
 } from "./card-sponsors";
@@ -33,7 +36,7 @@ describe("sponsorsForCard: sponsor per team", () => {
   });
 
   it("leaves every other card as before (presenting first, team sponsors included)", () => {
-    expect(names(SPONSORS, { kind: "milestone" })).toEqual([
+    expect(names(SPONSORS, { kind: "ladder" })).toEqual([
       "Presenting",
       "Gallery",
       "A Grade Co",
@@ -65,16 +68,13 @@ describe("sponsorsForCard: player sponsors", () => {
     { name: "Club and Sam", cardKinds: ["matchSummary"], players: [{ id: 9 }] },
   ];
 
-  it("a player's card carries their sponsors only, in library order", () => {
-    expect(names(PLAYER, { kind: "century", playerId: 42 })).toEqual(["Joe's Plumbing", "Bakery"]);
+  it("a player's card carries their first sponsor only (one sponsor spot, Dec 2026)", () => {
+    expect(names(PLAYER, { kind: "century", playerId: 42 })).toEqual(["Joe's Plumbing"]);
     expect(names(PLAYER, { kind: "milestone", playerId: 7 })).toEqual(["Bakery"]);
   });
 
   it("a Big Moment card follows its player too", () => {
-    expect(names(PLAYER, { kind: "bigMoment", playerId: 42 })).toEqual([
-      "Joe's Plumbing",
-      "Bakery",
-    ]);
+    expect(names(PLAYER, { kind: "bigMoment", playerId: 42 })).toEqual(["Joe's Plumbing"]);
     expect(names(PLAYER, { kind: "bigMoment", playerId: 3 })).not.toContain("Bakery");
   });
 
@@ -119,8 +119,10 @@ describe("cardSponsors", () => {
 
   it("names the player's first sponsor on their card", () => {
     const r = cardSponsors(LIST, { kind: "player", playerId: 42 });
-    expect(r.sponsors.map((s) => s.name)).toEqual(["Joe's Plumbing", "Bakery"]);
+    expect(r.sponsors.map((s) => s.name)).toEqual(["Joe's Plumbing"]);
     expect(r.presentingName).toBe("Joe's Plumbing");
+    // Both stay on the player's sponsor fields (the Sponsored Player look names two).
+    expect(r.playerSponsors.map((s) => s.name)).toEqual(["Joe's Plumbing", "Bakery"]);
   });
 
   it("names the club's presenting sponsor otherwise", () => {
@@ -161,9 +163,39 @@ describe("sponsorShowsName (Season sponsor: Logo / Text)", () => {
     expect(sponsorShowsName("premiership", "text")).toBe(true);
     expect(sponsorShowsName("premiership", "logo")).toBe(false);
     expect(sponsorShowsName("premiership", undefined)).toBe(false);
-    // A match result and a team list have no name line to show instead.
+    // A match result and a team list with no name line to show instead keep the logo.
     expect(sponsorShowsName("matchSummary", "text")).toBe(false);
     expect(sponsorShowsName("teamList", "text")).toBe(false);
+  });
+
+  it("offers a club kind per look: only where the design has the name line", () => {
+    const named = {
+      pages: { card: { layers: [{ id: "n", showWhen: { noField: "sponsor1" } }] } },
+    };
+    const nested = {
+      pages: { team: { layers: [{ id: "g", children: [{ showWhen: { noField: "sponsor1" } }] }] } },
+    };
+    const logoOnly = { pages: { result: { layers: [{ id: "l", content: "{{sponsor1}}" }] } } };
+    for (const kind of SPONSOR_SHOW_PER_LOOK_KINDS) {
+      expect(hasSponsorNameLine(named)).toBe(true);
+      expect(sponsorShowOffered(kind, named), kind).toBe(true);
+      expect(sponsorShowOffered(kind, nested), kind).toBe(true);
+      expect(sponsorShowsName(kind, "text", named), kind).toBe(true);
+      expect(sponsorShowsName(kind, "logo", named), kind).toBe(false);
+      // Duotone's lone logo: no name line, so Text would leave no sponsor at all.
+      expect(sponsorShowOffered(kind, logoOnly), kind).toBe(false);
+      expect(sponsorShowsName(kind, "text", logoOnly), kind).toBe(false);
+    }
+    // A club kind's name line is at Portrait and Story: Square and Landscape keep the logo.
+    expect(sponsorShowsName("ladder", "text", named, "portrait")).toBe(true);
+    expect(sponsorShowsName("ladder", "text", named, "story")).toBe(true);
+    expect(sponsorShowsName("ladder", "text", named, "square")).toBe(false);
+    expect(sponsorShowsName("ladder", "text", named, "landscape")).toBe(false);
+    expect(sponsorShowsName("milestone", "text", logoOnly, "square")).toBe(true);
+    // The every-look kinds don't depend on the document.
+    expect(sponsorShowOffered("milestone", logoOnly)).toBe(true);
+    // A set has no switch.
+    expect(sponsorShowOffered("weekendWrap", named)).toBe(false);
   });
 
   it("covers the player cards too, whose footers now have a name line (Dec 2026)", () => {
@@ -174,10 +206,16 @@ describe("sponsorShowsName (Season sponsor: Logo / Text)", () => {
       expect(sponsorShowsName(kind, undefined), kind).toBe(false);
     }
     expect([...SPONSOR_SHOW_KINDS].sort()).toEqual(
-      ["premiership", ...PLAYER_CARDS, "bigMoment"].sort(),
+      [
+        "premiership",
+        ...PLAYER_CARDS,
+        "bigMoment",
+        "announcement",
+        ...SPONSOR_SHOW_PER_LOOK_KINDS,
+      ].sort(),
     );
-    // Cards with no name line in their footer stay off the switch.
-    for (const kind of ["teamList", "matchSummary", "announcement", "ladder", "record"])
+    // Sets (carousels) stay off the switch.
+    for (const kind of ["weekendWrap", "roundFixtures", "resultsSummary", "teamListRound"])
       expect(SPONSOR_SHOW_KINDS.has(kind), kind).toBe(false);
   });
 });
@@ -393,5 +431,69 @@ describe("sponsorsForCard: junior cards keep their rule", () => {
     expect(
       cardSponsors(CLUB, { kind: "matchDay", grade: "Under 12 Gold", junior: true }).presentingName,
     ).toBe("Major Partner");
+  });
+});
+
+/**
+ * Ash, 23 Dec 2026: a player card has one sponsor spot, no duplicates. The
+ * player's own sponsor when they have one, else the club's presenting sponsor,
+ * never both. Junior cards and every other kind keep their rule.
+ */
+describe("sponsorsForCard: one sponsor on a senior player card", () => {
+  const PLAYER_CARDS = [
+    "milestone",
+    "century",
+    "fiveFor",
+    "debut",
+    "player",
+    "newSigning",
+    "bigMoment",
+  ];
+  const CLUB = [
+    { name: "Gallery", cardKinds: [] },
+    {
+      name: "Ticked",
+      cardKinds: ["milestone", "century", "fiveFor", "debut", "player", "newSigning", "bigMoment"],
+    },
+    { name: "Presenting", cardKinds: ["teamList"], isPresenting: true },
+    { name: "Own One", cardKinds: [], players: [{ id: 42 }] },
+    { name: "Own Two", cardKinds: [], players: [{ id: 42 }] },
+  ];
+
+  for (const kind of PLAYER_CARDS) {
+    it(`${kind}: the player's own sponsor, else the presenting sponsor, never both`, () => {
+      expect(names(CLUB, { kind, playerId: 42 })).toEqual(["Own One"]);
+      expect(names(CLUB, { kind, playerId: 7 })).toEqual(["Presenting"]);
+      expect(names(CLUB, { kind })).toEqual(["Presenting"]);
+      expect(cardSponsors(CLUB, { kind, playerId: 7 }).presentingName).toBe("Presenting");
+    });
+  }
+
+  it("with no presenting sponsor, the first club sponsor of the kind, alone", () => {
+    const noPresenting = CLUB.filter((sp) => !sp.isPresenting);
+    expect(names(noPresenting, { kind: "milestone", playerId: 7 })).toEqual(["Gallery"]);
+  });
+
+  it("a presenting sponsor that is someone's player sponsor stays off", () => {
+    const list = [
+      { name: "Gallery", cardKinds: [] },
+      { name: "Presenting Sam", cardKinds: [], isPresenting: true, players: [{ id: 9 }] },
+    ];
+    expect(names(list, { kind: "century", playerId: 7 })).toEqual(["Gallery"]);
+  });
+
+  it("a junior player card keeps its rule: the club sponsors ticked, no presenting fallback", () => {
+    expect(names(CLUB, { kind: "milestone", playerId: 7, junior: true })).toEqual([
+      "Gallery",
+      "Ticked",
+    ]);
+    const presentingOnly = CLUB.filter((sp) => sp.isPresenting);
+    expect(names(presentingOnly, { kind: "milestone", junior: true })).toEqual([]);
+  });
+
+  it("an announcement and the club's cards keep their strip", () => {
+    expect(names(CLUB, { kind: "announcement", playerId: 7 })).toEqual(["Gallery"]);
+    expect(names(CLUB, { kind: "announcement", playerId: 42 })).toEqual(["Own One", "Own Two"]);
+    expect(names(CLUB, { kind: "ladder" })).toEqual(["Gallery"]);
   });
 });

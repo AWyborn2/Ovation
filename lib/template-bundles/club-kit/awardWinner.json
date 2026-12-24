@@ -188,16 +188,30 @@
               "fill": "var(--panel)",
               "clip": {
                 "polygon": [
-                  [29.8, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    29.8,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l5",
             "link": "card-l5",
-            "sizes": ["square"],
+            "sizes": [
+              "square"
+            ],
             "geometry": {
               "square": {
                 "x": 50.2,
@@ -214,16 +228,30 @@
               "fill": "var(--panel)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 84.82],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    84.82
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l6",
             "link": "card-l5",
-            "sizes": ["portrait"],
+            "sizes": [
+              "portrait"
+            ],
             "geometry": {
               "portrait": {
                 "x": 0,
@@ -240,16 +268,30 @@
               "fill": "var(--panel)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 91.22],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    91.22
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l7",
             "link": "card-l5",
-            "sizes": ["story"],
+            "sizes": [
+              "story"
+            ],
             "geometry": {
               "story": {
                 "x": 0,
@@ -266,16 +308,30 @@
               "fill": "var(--panel)",
               "clip": {
                 "polygon": [
-                  [27.16, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    27.16,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l8",
             "link": "card-l5",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 52,
@@ -292,16 +348,30 @@
               "fill": "var(--ck-chalk)",
               "clip": {
                 "polygon": [
-                  [28.36, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    28.36,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l9",
             "link": "card-l9",
-            "sizes": ["square"],
+            "sizes": [
+              "square"
+            ],
             "geometry": {
               "square": {
                 "x": 51.2,
@@ -318,16 +388,30 @@
               "fill": "var(--ck-chalk)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 84.61],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    84.61
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l10",
             "link": "card-l9",
-            "sizes": ["portrait"],
+            "sizes": [
+              "portrait"
+            ],
             "geometry": {
               "portrait": {
                 "x": 0,
@@ -344,16 +428,30 @@
               "fill": "var(--ck-chalk)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 91.15],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    91.15
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l11",
             "link": "card-l9",
-            "sizes": ["story"],
+            "sizes": [
+              "story"
+            ],
             "geometry": {
               "story": {
                 "x": 0,
@@ -370,16 +468,30 @@
               "fill": "var(--ck-chalk)",
               "clip": {
                 "polygon": [
-                  [26.35, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    26.35,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l12",
             "link": "card-l9",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 52.53,
@@ -396,16 +508,30 @@
               "fill": "var(--gold)",
               "clip": {
                 "polygon": [
-                  [27.17, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    27.17,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l13",
             "link": "card-l13",
-            "sizes": ["square"],
+            "sizes": [
+              "square"
+            ],
             "geometry": {
               "square": {
                 "x": 52,
@@ -422,16 +548,30 @@
               "fill": "var(--gold)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 84.43],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    84.43
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l14",
             "link": "card-l13",
-            "sizes": ["portrait"],
+            "sizes": [
+              "portrait"
+            ],
             "geometry": {
               "portrait": {
                 "x": 0,
@@ -448,16 +588,30 @@
               "fill": "var(--gold)",
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 91.09],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    91.09
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l15",
             "link": "card-l13",
-            "sizes": ["story"],
+            "sizes": [
+              "story"
+            ],
             "geometry": {
               "story": {
                 "x": 0,
@@ -474,16 +628,30 @@
               "fill": "var(--gold)",
               "clip": {
                 "polygon": [
-                  [25.7, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    25.7,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l16",
             "link": "card-l13",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 52.95,
@@ -511,16 +679,31 @@
               },
               "clip": {
                 "polygon": [
-                  [24, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    24,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l17",
             "link": "card-l17",
-            "sizes": ["square", "landscape"],
+            "sizes": [
+              "square",
+              "landscape"
+            ],
             "geometry": {
               "square": {
                 "x": 54,
@@ -554,16 +737,30 @@
               },
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 83.98],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    83.98
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l18",
             "link": "card-l17",
-            "sizes": ["portrait"],
+            "sizes": [
+              "portrait"
+            ],
             "geometry": {
               "portrait": {
                 "x": 0,
@@ -591,16 +788,30 @@
               },
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 90.94],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    90.94
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l19",
             "link": "card-l17",
-            "sizes": ["story"],
+            "sizes": [
+              "story"
+            ],
             "geometry": {
               "story": {
                 "x": 0,
@@ -616,16 +827,31 @@
             "style": {
               "clip": {
                 "polygon": [
-                  [24, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    24,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l20",
             "link": "card-l20",
-            "sizes": ["square", "landscape"],
+            "sizes": [
+              "square",
+              "landscape"
+            ],
             "geometry": {
               "square": {
                 "x": 54,
@@ -647,16 +873,30 @@
             "style": {
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 83.98],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    83.98
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l21",
             "link": "card-l20",
-            "sizes": ["portrait"],
+            "sizes": [
+              "portrait"
+            ],
             "geometry": {
               "portrait": {
                 "x": 0,
@@ -672,16 +912,30 @@
             "style": {
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 90.94],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    90.94
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l22",
             "link": "card-l20",
-            "sizes": ["story"],
+            "sizes": [
+              "story"
+            ],
             "geometry": {
               "story": {
                 "x": 0,
@@ -711,15 +965,30 @@
               },
               "clip": {
                 "polygon": [
-                  [24, 0],
-                  [100, 0],
-                  [100, 100],
-                  [0, 100]
+                  [
+                    24,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    100
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l23",
-            "sizes": ["square", "landscape"],
+            "sizes": [
+              "square",
+              "landscape"
+            ],
             "geometry": {
               "square": {
                 "x": 54,
@@ -754,16 +1023,30 @@
               },
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 83.98],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    83.98
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l24",
             "link": "card-l24",
-            "sizes": ["portrait"],
+            "sizes": [
+              "portrait"
+            ],
             "geometry": {
               "portrait": {
                 "x": 0,
@@ -792,16 +1075,30 @@
               },
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 90.94],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    90.94
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l25",
             "link": "card-l24",
-            "sizes": ["story"],
+            "sizes": [
+              "story"
+            ],
             "geometry": {
               "story": {
                 "x": 0,
@@ -831,16 +1128,30 @@
               },
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 83.98],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    83.98
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l26",
             "link": "card-l26",
-            "sizes": ["portrait"],
+            "sizes": [
+              "portrait"
+            ],
             "geometry": {
               "portrait": {
                 "x": 0,
@@ -870,16 +1181,30 @@
               },
               "clip": {
                 "polygon": [
-                  [0, 0],
-                  [100, 0],
-                  [100, 90.94],
-                  [0, 100]
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    100,
+                    0
+                  ],
+                  [
+                    100,
+                    90.94
+                  ],
+                  [
+                    0,
+                    100
+                  ]
                 ]
               }
             },
             "id": "card-l27",
             "link": "card-l26",
-            "sizes": ["story"],
+            "sizes": [
+              "story"
+            ],
             "geometry": {
               "story": {
                 "x": 0,
@@ -892,7 +1217,7 @@
           },
           {
             "kind": "text",
-            "content": "{{category}} · {{seasonLabel}}",
+            "content": "{{category}} \u00b7 {{seasonLabel}}",
             "style": {
               "color": "var(--ck-pt)",
               "fontFamily": "'IBM Plex Mono',monospace",
@@ -910,7 +1235,9 @@
             },
             "id": "card-l28",
             "link": "card-l28",
-            "sizes": ["square"],
+            "sizes": [
+              "square"
+            ],
             "geometry": {
               "square": {
                 "x": 6,
@@ -919,11 +1246,12 @@
                 "h": 4.65
               }
             },
-            "sig": "text:13g3rts1ibaktd"
+            "sig": "text:13g3rts1ibaktd",
+            "name": "Eyebrow"
           },
           {
             "kind": "text",
-            "content": "{{category}} · {{seasonLabel}}",
+            "content": "{{category}} \u00b7 {{seasonLabel}}",
             "style": {
               "color": "var(--ck-pt)",
               "fontFamily": "'IBM Plex Mono',monospace",
@@ -941,7 +1269,10 @@
             },
             "id": "card-l29",
             "link": "card-l28",
-            "sizes": ["portrait", "story"],
+            "sizes": [
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "portrait": {
                 "x": 6,
@@ -956,11 +1287,12 @@
                 "h": 1.3
               }
             },
-            "sig": "text:0k8atoc0wcwssl"
+            "sig": "text:0k8atoc0wcwssl",
+            "name": "Eyebrow"
           },
           {
             "kind": "text",
-            "content": "{{category}} · {{seasonLabel}}",
+            "content": "{{category}} \u00b7 {{seasonLabel}}",
             "style": {
               "color": "var(--ck-pt)",
               "fontFamily": "'IBM Plex Mono',monospace",
@@ -978,7 +1310,9 @@
             },
             "id": "card-l30",
             "link": "card-l28",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 3.15,
@@ -987,7 +1321,8 @@
                 "h": 2.38
               }
             },
-            "sig": "text:068cwyl1b1tvfa"
+            "sig": "text:068cwyl1b1tvfa",
+            "name": "Eyebrow"
           },
           {
             "kind": "text",
@@ -1003,12 +1338,14 @@
             },
             "fit": {
               "minScale": 0.6,
-              "maxLines": 1,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l31",
             "link": "card-l31",
-            "sizes": ["square"],
+            "sizes": [
+              "square"
+            ],
             "geometry": {
               "square": {
                 "x": 6,
@@ -1017,7 +1354,8 @@
                 "h": 12.34
               }
             },
-            "sig": "text:01d71ef0poevcs"
+            "sig": "text:01d71ef0poevcs",
+            "name": "Award"
           },
           {
             "kind": "text",
@@ -1033,12 +1371,15 @@
             },
             "fit": {
               "minScale": 0.6,
-              "maxLines": 1,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l32",
             "link": "card-l31",
-            "sizes": ["portrait", "story"],
+            "sizes": [
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "portrait": {
                 "x": 6,
@@ -1053,7 +1394,8 @@
                 "h": 4.83
               }
             },
-            "sig": "text:0vs8ej80jnnxpb"
+            "sig": "text:0vs8ej80jnnxpb",
+            "name": "Award"
           },
           {
             "kind": "text",
@@ -1069,12 +1411,14 @@
             },
             "fit": {
               "minScale": 0.6,
-              "maxLines": 1,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l33",
             "link": "card-l31",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 3.15,
@@ -1083,7 +1427,8 @@
                 "h": 8.5
               }
             },
-            "sig": "text:042oh2t11itncs"
+            "sig": "text:042oh2t11itncs",
+            "name": "Award"
           },
           {
             "kind": "text",
@@ -1098,13 +1443,15 @@
               "lineHeight": 0.88
             },
             "fit": {
-              "minScale": 1,
-              "maxLines": 1,
+              "minScale": 0.6,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l34",
             "link": "card-l34",
-            "sizes": ["square"],
+            "sizes": [
+              "square"
+            ],
             "geometry": {
               "square": {
                 "x": 6,
@@ -1113,7 +1460,8 @@
                 "h": 19.46
               }
             },
-            "sig": "text:0h7rhgm1gxvo6j"
+            "sig": "text:0h7rhgm1gxvo6j",
+            "name": "Winner name"
           },
           {
             "kind": "text",
@@ -1128,13 +1476,16 @@
               "lineHeight": 0.88
             },
             "fit": {
-              "minScale": 1,
-              "maxLines": 1,
+              "minScale": 0.6,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l35",
             "link": "card-l34",
-            "sizes": ["portrait", "story"],
+            "sizes": [
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "portrait": {
                 "x": 6,
@@ -1149,7 +1500,8 @@
                 "h": 9.73
               }
             },
-            "sig": "text:07yaerc0qxgy8r"
+            "sig": "text:07yaerc0qxgy8r",
+            "name": "Winner name"
           },
           {
             "kind": "text",
@@ -1165,12 +1517,14 @@
             },
             "fit": {
               "minScale": 0.6,
-              "maxLines": 1,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l36",
             "link": "card-l34",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 3.15,
@@ -1179,7 +1533,8 @@
                 "h": 14.1
               }
             },
-            "sig": "text:17hzbko15rv6y5"
+            "sig": "text:17hzbko15rv6y5",
+            "name": "Winner name"
           },
           {
             "kind": "shape",
@@ -1295,13 +1650,15 @@
               "lineHeight": 1.4
             },
             "fit": {
-              "minScale": 1,
+              "minScale": 0.85,
               "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l40",
             "link": "card-l40",
-            "sizes": ["square"],
+            "sizes": [
+              "square"
+            ],
             "geometry": {
               "square": {
                 "x": 6,
@@ -1310,7 +1667,8 @@
                 "h": 5.95
               }
             },
-            "sig": "text:083zi9503rswae"
+            "sig": "text:083zi9503rswae",
+            "name": "Line"
           },
           {
             "kind": "text",
@@ -1324,13 +1682,16 @@
               "lineHeight": 1.4
             },
             "fit": {
-              "minScale": 0.6,
-              "maxLines": 1,
+              "minScale": 0.85,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l41",
             "link": "card-l40",
-            "sizes": ["portrait", "story"],
+            "sizes": [
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "portrait": {
                 "x": 6,
@@ -1345,7 +1706,8 @@
                 "h": 1.61
               }
             },
-            "sig": "text:16nx1jl0x3bbg6"
+            "sig": "text:16nx1jl0x3bbg6",
+            "name": "Line"
           },
           {
             "kind": "text",
@@ -1359,13 +1721,15 @@
               "lineHeight": 1.4
             },
             "fit": {
-              "minScale": 0.6,
-              "maxLines": 1,
+              "minScale": 0.85,
+              "maxLines": 2,
               "ellipsis": true
             },
             "id": "card-l42",
             "link": "card-l40",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 3.15,
@@ -1374,7 +1738,8 @@
                 "h": 2.86
               }
             },
-            "sig": "text:1ngd6yp090n2x8"
+            "sig": "text:1ngd6yp090n2x8",
+            "name": "Line"
           },
           {
             "kind": "shape",
@@ -1494,8 +1859,11 @@
               "sponsors": true
             },
             "id": "card-l46",
-            "link": "card-l46",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": [
+              "square",
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "square": {
                 "x": 6,
@@ -1516,7 +1884,47 @@
                 "h": 1.25
               }
             },
-            "sig": "text:1llqi2p1jfzu0y"
+            "sig": "text:1llqi2p1jfzu0y",
+            "link": "card-l46"
+          },
+          {
+            "kind": "text",
+            "content": "SUPPORTED BY {{sponsorPresentedBy}}",
+            "style": {
+              "color": "var(--ck-chalk2)",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.7,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": [
+              "portrait",
+              "story"
+            ],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.62,
+                "w": 46.01,
+                "h": 1.78
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 46.01,
+                "h": 1.25
+              }
+            },
+            "sig": "text:15529he0retwej"
           },
           {
             "kind": "text",
@@ -1534,8 +1942,9 @@
               "sponsors": true
             },
             "id": "card-l47",
-            "link": "card-l46",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 3.15,
@@ -1544,7 +1953,8 @@
                 "h": 2.22
               }
             },
-            "sig": "text:1mu3yha1rjs2yn"
+            "sig": "text:1mu3yha1rjs2yn",
+            "link": "card-l46"
           },
           {
             "kind": "shape",
@@ -1638,7 +2048,7 @@
                 "h": 2.25
               },
               "landscape": {
-                "x": 17.48,
+                "x": 17.49,
                 "y": 89.95,
                 "w": 4.72,
                 "h": 4
@@ -1670,7 +2080,7 @@
                 "h": 2.25
               },
               "landscape": {
-                "x": 17.74,
+                "x": 17.75,
                 "y": 89.95,
                 "w": 4.2,
                 "h": 4
@@ -1752,27 +2162,27 @@
             "id": "card-l54",
             "geometry": {
               "square": {
-                "x": 49.47,
+                "x": 49.46,
                 "y": 89.9,
-                "w": 44.53,
+                "w": 44.54,
                 "h": 4.1
               },
               "portrait": {
-                "x": 49.47,
+                "x": 54.01,
                 "y": 91.92,
-                "w": 44.53,
+                "w": 39.99,
                 "h": 3.28
               },
               "story": {
-                "x": 49.47,
+                "x": 54.01,
                 "y": 94.32,
-                "w": 44.53,
+                "w": 39.99,
                 "h": 2.3
               },
               "landscape": {
-                "x": 73.47,
+                "x": 73.46,
                 "y": 89.91,
-                "w": 23.38,
+                "w": 23.39,
                 "h": 4.1
               }
             },
@@ -1796,29 +2206,33 @@
               "ellipsis": true
             },
             "id": "card-l55",
-            "link": "card-l55",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": [
+              "square",
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "square": {
-                "x": 51.06,
+                "x": 54.87,
                 "y": 90.22,
-                "w": 42.58,
+                "w": 38.78,
                 "h": 3.43
               },
               "portrait": {
-                "x": 51.06,
+                "x": 55.61,
                 "y": 92.18,
-                "w": 42.58,
+                "w": 38.04,
                 "h": 2.74
               },
               "story": {
-                "x": 51.06,
+                "x": 55.61,
                 "y": 94.5,
-                "w": 42.58,
+                "w": 38.04,
                 "h": 1.93
               }
             },
-            "sig": "text:1gxupzp10dn39q"
+            "sig": "text:1gxupzp10dn39q",
+            "link": "card-l55"
           },
           {
             "kind": "text",
@@ -1838,17 +2252,19 @@
               "ellipsis": true
             },
             "id": "card-l56",
-            "link": "card-l55",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
-                "x": 74.31,
+                "x": 74.3,
                 "y": 90.19,
-                "w": 22.7,
+                "w": 22.71,
                 "h": 3.49
               }
             },
-            "sig": "text:18d1qfg0ar7ry9"
+            "sig": "text:18d1qfg0ar7ry9",
+            "link": "card-l55"
           },
           {
             "kind": "image",
@@ -1901,7 +2317,11 @@
             },
             "id": "card-l58",
             "link": "card-l58",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": [
+              "square",
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "square": {
                 "x": 18,
@@ -1943,7 +2363,9 @@
             },
             "id": "card-l59",
             "link": "card-l58",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 9.45,
@@ -1974,7 +2396,11 @@
             },
             "id": "card-l60",
             "link": "card-l60",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": [
+              "square",
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "square": {
                 "x": 18,
@@ -2017,7 +2443,9 @@
             },
             "id": "card-l61",
             "link": "card-l60",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 9.45,
@@ -2111,7 +2539,11 @@
             },
             "id": "card-l64",
             "link": "card-l64",
-            "sizes": ["square", "portrait", "story"],
+            "sizes": [
+              "square",
+              "portrait",
+              "story"
+            ],
             "geometry": {
               "square": {
                 "x": 82.73,
@@ -2149,7 +2581,9 @@
             },
             "id": "card-l65",
             "link": "card-l64",
-            "sizes": ["landscape"],
+            "sizes": [
+              "landscape"
+            ],
             "geometry": {
               "landscape": {
                 "x": 90.93,
@@ -2163,6 +2597,8 @@
         ]
       }
     },
-    "palettes": ["club-kit"]
+    "palettes": [
+      "club-kit"
+    ]
   }
 }

@@ -85,7 +85,7 @@ import { elementSaveContext } from "@/components/studio-editor/element-save";
 import { ElementPropsEditor } from "@/components/studio-editor/element-library";
 import { moveLayerNear } from "@/components/studio-editor/layers-drawer";
 import { FieldsPanel, type SponsorShowControl } from "@/components/studio-editor/fields-panel";
-import { SPONSOR_SHOW_KINDS } from "@workspace/scorecard/card-sponsors";
+import { sponsorShowOffered } from "@workspace/scorecard/card-sponsors";
 import {
   isJuniorRule,
   juniorSafeAddedLayers,
@@ -1241,11 +1241,13 @@ export function TemplateEditorV2<T extends EditorTemplate>({
       },
     };
   };
-  // The sponsor Logo / Text switch (Fields panel): one premiership or player
-  // card draft's choice, kept on its document (`sponsorShow`). Nothing saved
-  // is the logo, so a draft nobody switched draws exactly as before.
+  // The sponsor Logo / Text switch (Fields panel): one single card draft's
+  // choice, kept on its document (`sponsorShow`). Offered where the design has
+  // the sponsor's name line to show instead (`sponsorShowOffered`: per look
+  // for the club kinds). Nothing saved is the logo, so a draft nobody switched
+  // draws exactly as before.
   const sponsorShowControl: SponsorShowControl | undefined =
-    singleCard && SPONSOR_SHOW_KINDS.has(pageKind)
+    singleCard && sponsorShowOffered(pageKind, full)
       ? {
           value: full.sponsorShow === "text" ? "text" : "logo",
           // The card's resolved sponsor (the strip's first): none at all, or none with a logo.

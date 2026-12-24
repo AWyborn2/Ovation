@@ -242,15 +242,24 @@ describe("club templates", () => {
     });
     expect(renamed.status).toBe(200);
     expect(renamed.body).toMatchObject({ name: "Our match day", edited: false, version: 2 });
+    // The library's own document sent back unchanged (key order aside) isn't an edit.
+    const same = await me().get(`/club-templates/${id}`);
+    const resent = await me().put(`/club-templates/${id}`, {
+      baseVersion: 2,
+      document: JSON.parse(JSON.stringify(same.body.document)),
+    });
+    expect(resent.status).toBe(200);
+    expect(resent.body).toMatchObject({ edited: false, version: 3 });
     const doc = placeholderDocument("matchDay");
-    const saved = await me().put(`/club-templates/${id}`, { baseVersion: 2, document: doc });
+    doc.layers[0]!.geometry.portrait!.y = 12;
+    const saved = await me().put(`/club-templates/${id}`, { baseVersion: 3, document: doc });
     expect(saved.status).toBe(200);
-    expect(saved.body).toMatchObject({ edited: true, version: 3, fitStatus: "pass" });
-    const stale = await me().put(`/club-templates/${id}`, { baseVersion: 2, name: "Late" });
+    expect(saved.body).toMatchObject({ edited: true, version: 4, fitStatus: "pass" });
+    const stale = await me().put(`/club-templates/${id}`, { baseVersion: 3, name: "Late" });
     expect(stale.status).toBe(409);
-    expect(stale.body.currentVersion).toBe(3);
+    expect(stale.body.currentVersion).toBe(4);
     const bad = await me().put(`/club-templates/${id}`, {
-      baseVersion: 3,
+      baseVersion: 4,
       document: { layers: "no" },
     });
     expect(bad.status).toBe(400);

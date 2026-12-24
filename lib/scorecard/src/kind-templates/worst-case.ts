@@ -358,8 +358,9 @@ function cardInput(
         playerName: p,
         tierLabel: "Ten Thousand Club",
         tierIndex: 2,
-        // A games milestone, so the career stats line (games only) is drawn
-        // at its longest: five-figure runs, a keeper's dismissals, both bests.
+        // A games milestone, so the stats row (games only) is drawn at its
+        // longest: five-figure runs, a keeper's stumpings, a high score (the
+        // crowded row drops best bowling), and a premierships line.
         milestoneLabel: "Career Games Across All Grades",
         currentValue: 10000,
         threshold: 10000,
@@ -372,6 +373,8 @@ function cardInput(
         careerStumpings: 78,
         careerHighScore: "287*",
         careerBestBowling: "10/100",
+        careerPremierships: 12,
+        careerPremiershipList: "A Grade 2019/20 · A Grade 2018/19 · B Grade 2015/16",
       };
     case "player":
       return {

@@ -121,6 +121,7 @@ const PLAYERS = [
   "player",
   "signing",
   "moment",
+  "debutant",
 ] as const;
 
 beforeAll(async () => {
@@ -167,6 +168,8 @@ beforeAll(async () => {
     photoTypes: ["bowling"],
     tagged: ["fiveFor"],
   });
+  // "debutant": a tagged photo of them and a headshot the tag outranks.
+  await libraryPhoto("debutant-own", { takenAt: "2026-03-01", tagged: ["debutant"] });
   await libraryPhoto("moment-celebrating", {
     takenAt: "2026-02-01",
     photoTypes: ["celebrating"],
@@ -198,7 +201,7 @@ beforeAll(async () => {
   });
 
   await db.insert(playerImagesTable).values(
-    (["tagged", "headshot", "debut"] as const).map((key) => ({
+    (["tagged", "headshot", "debut", "debutant"] as const).map((key) => ({
       tenantId,
       playerId: playerIds[key],
       imageUrl: HEADSHOT(key),
@@ -497,6 +500,36 @@ describe("every Create player card picks a photo", () => {
       "debut",
     );
     expect(draft.photoUrl).toBe(HEADSHOT("debut"));
+  });
+
+  // Create's Match prefill links the match's debutant (Ash, 23 Dec 2026): the
+  // body it sends keeps the match's fields and names the debutant as the player.
+  it("debut (Match prefill, debutant linked): the debutant's tagged photo", async () => {
+    const draft = await create(
+      {
+        kind: "debut",
+        playerName: "Cameron Hill",
+        grade: "Fourths",
+        capNumber: 412,
+        season: "2026/27",
+        opponent: "Rivals",
+        round: 5,
+        headline: "DEBUT",
+      },
+      "debutant",
+    );
+    expect(draft.photoUrl).toBe(urlOf("debutant-own"));
+    const row = await stored(draft.id);
+    expect(row.subjectPlayerId).toBe(playerIds.debutant);
+    expect(row.cardInput).toMatchObject({
+      kind: "debut",
+      playerName: "Cameron Hill",
+      grade: "Fourths",
+      capNumber: 412,
+      season: "2026/27",
+      opponent: "Rivals",
+      round: 5,
+    });
   });
 
   it("player profile (Match prefill): a photo of its grades played", async () => {

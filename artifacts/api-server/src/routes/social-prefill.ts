@@ -7,6 +7,7 @@ import { getRequestCentralClubId } from "../lib/tenant";
 import { inClubGradeOrder, loadClubGradeOrder } from "../lib/club-grade-order";
 import { sortByGradeOrder } from "@workspace/scorecard";
 import { taggedPlayerPhotoUrls } from "../lib/club-photo-library";
+import { latestCompletedRound } from "../lib/ladder-round";
 import {
   db,
   fixturesTable,
@@ -68,6 +69,29 @@ router.get(
     const clubId = await getRequestCentralClubId(req);
     const { centralLadder } = await import("@workspace/db/central-queries");
     res.json(await centralLadder(clubId, season, grade));
+  },
+);
+
+/**
+ * The Ladder card's "AFTER ROUND n": the grade's latest completed round that
+ * season, from the club's central matches (`latestCompletedRound`). Null when
+ * none is known, so the card leaves the line out rather than print a sample.
+ */
+router.get(
+  "/social-prefill/ladder-round",
+  requireAdmin,
+  requireEntitlement("socialStudio"),
+  async (req, res): Promise<void> => {
+    const grade = firstValue(req.query.grade);
+    const season = parseIntParam(req.query.season);
+    if (grade === undefined || season === undefined) {
+      res.status(400).json({ error: "grade and season are required" });
+      return;
+    }
+    const clubId = await getRequestCentralClubId(req);
+    const { centralClubMatches } = await import("@workspace/db/central-queries");
+    const matches = await centralClubMatches(clubId, { grade, season });
+    res.json({ round: latestCompletedRound(matches) });
   },
 );
 

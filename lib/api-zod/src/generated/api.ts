@@ -902,8 +902,13 @@ export const GetMilestonesBoardResponse = zod.object({
   "catches": zod.number(),
   "stumpings": zod.number(),
   "highScore": zod.string().nullable().describe('e.g. \"142\*\" (asterisk = not out); null with no innings of a run or more.'),
-  "bestBowling": zod.string().nullable().describe('e.g. \"6\/23\"; null with no wicket.')
-}).describe('A player\'s senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings).'),zod.null()]).optional().describe('Games career crossings on a central-data club only: the player\'s senior club career up to and including the milestone match, for the games milestone card\'s career stats line. Absent otherwise.')
+  "bestBowling": zod.string().nullable().describe('e.g. \"6\/23\"; null with no wicket.'),
+  "premierships": zod.number().describe('The player\'s premierships on the club\'s own premiership team lists, linked by central GUID or by the club\'s player id, each premiership once: the count the player profile shows (`premiershipsWon`).'),
+  "premiershipList": zod.array(zod.object({
+  "grade": zod.string().describe('e.g. \"A Grade\".'),
+  "season": zod.string().describe('e.g. \"2019\/20\" (a final in January to June closes the season before).')
+})).describe('The same premierships, newest first.')
+}).describe('A player\'s senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings). Also the player\'s premierships, as their player profile counts them, for the card\'s premierships line.'),zod.null()]).optional().describe('Games career crossings on a central-data club only: the player\'s senior club career up to and including the milestone match, for the games milestone card\'s career stats line. Absent otherwise.')
 }))
 })
 
@@ -13048,8 +13053,11 @@ export const ListClubTemplatesResponse = zod.object({
 }),zod.null()]),
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
-  "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+  "version": zod.number(),
+  "templateId": zod.number().optional().describe('The library template the update is from.'),
+  "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -13345,8 +13353,11 @@ export const GetClubTemplateResponse = zod.object({
 }),zod.null()]),
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
-  "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+  "version": zod.number(),
+  "templateId": zod.number().optional().describe('The library template the update is from.'),
+  "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -13399,8 +13410,11 @@ export const SaveClubTemplateResponse = zod.object({
 }),zod.null()]),
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
-  "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+  "version": zod.number(),
+  "templateId": zod.number().optional().describe('The library template the update is from.'),
+  "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -13458,8 +13472,11 @@ export const SetClubTemplateDefaultResponse = zod.object({
 }),zod.null()]),
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
-  "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+  "version": zod.number(),
+  "templateId": zod.number().optional().describe('The library template the update is from.'),
+  "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -13475,8 +13492,8 @@ export const SetClubTemplateDefaultResponse = zod.object({
 
 
 /**
- * Replaces the template's document with the library template's current version. The template stays unedited. Refused for a template the club has changed (it is the club's own) and when there is no newer version.
- * @summary Take the library's newer version into an unedited club template
+ * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. A kind default with no recorded origin is merged the same way against the library version it is closest to, then records that template as its origin and counts as the club's own. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
+ * @summary Take the library's newer version into a club template
  */
 export const TakeClubTemplateUpdateParams = zod.object({
   "id": zod.coerce.number()
@@ -13506,8 +13523,11 @@ export const TakeClubTemplateUpdateResponse = zod.object({
 }),zod.null()]),
   "edited": zod.boolean().describe('The club saved changes to it, so it is its own (no update prompts).'),
   "updateAvailable": zod.union([zod.object({
-  "version": zod.number()
-}),zod.null()]).describe('A newer version of the library template it came from, for a copy the club hasn\'t edited; null otherwise.'),
+  "version": zod.number(),
+  "templateId": zod.number().optional().describe('The library template the update is from.'),
+  "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+}),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -20467,6 +20487,20 @@ export const GetSocialLadderPrefillResponseItem = zod.object({
   "isClub": zod.boolean()
 }).describe('One ladder standings row for the Ladder card (A7). `points` and `pos` are derived (the central ladder table stores neither); `isClub` marks the tenant\'s own club.')
 export const GetSocialLadderPrefillResponse = zod.array(GetSocialLadderPrefillResponseItem)
+
+
+/**
+ * The highest numbered regular-season round in which the tenant's club has a finished (or abandoned) match in the grade that season, from the central matches (`centralClubMatches`). Finals are not numbered rounds. `round` is null when none is known; the card then leaves the line out.
+ * @summary Ladder card (A7) prefill: the grade's latest completed round that season, for the card's "AFTER ROUND n" line. Admin + socialStudio entitlement.
+ */
+export const GetSocialLadderRoundQueryParams = zod.object({
+  "grade": zod.coerce.string().describe('App grade (e.g. \"A Grade\").'),
+  "season": zod.coerce.number().describe('Season start year (e.g. 2026 for 2026\/27).')
+})
+
+export const GetSocialLadderRoundResponse = zod.object({
+  "round": zod.number().nullable()
+}).describe('The grade\'s latest completed round that season (Ladder card, \"AFTER ROUND n\"); null when none is known.')
 
 
 /**

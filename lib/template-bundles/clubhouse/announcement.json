@@ -1,6 +1,6 @@
 {
   "name": "Clubhouse announcement",
-  "version": 4,
+  "version": 5,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -399,7 +399,26 @@
                 "y": 91.6,
                 "w": 43.63,
                 "h": 4.4
-              },
+              }
+            },
+            "sizes": ["square"],
+            "sig": "text:0j7fluv0v0kxug"
+          },
+          {
+            "id": "card-sponsor-text-ps",
+            "kind": "text",
+            "name": "Sponsor",
+            "content": "{{sponsorPresentedBy}}",
+            "style": {
+              "fontFamily": "'Barlow Condensed','Arial Narrow',sans-serif",
+              "fontSize": 2.4,
+              "fontWeight": 700,
+              "letterSpacing": 0.08,
+              "uppercase": true,
+              "color": "rgba(255,255,255,.74)",
+              "align": "left"
+            },
+            "geometry": {
               "portrait": {
                 "x": 13.41,
                 "y": 93.28,
@@ -413,8 +432,102 @@
                 "h": 2.47
               }
             },
-            "sizes": ["square", "portrait", "story"],
-            "sig": "text:0j7fluv0v0kxug"
+            "sizes": ["portrait", "story"],
+            "sig": "text:0j7fluv0v0kxug",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
+          },
+          {
+            "kind": "text",
+            "content": "Proudly supported by",
+            "style": {
+              "fontFamily": "'Barlow Condensed','Arial Narrow',sans-serif",
+              "fontSize": 2.4,
+              "fontWeight": 700,
+              "letterSpacing": 0.08,
+              "uppercase": true,
+              "color": "rgba(255,255,255,.74)",
+              "align": "left"
+            },
+            "id": "card-sponsor-label",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "field": "sponsor1",
+              "noField": "playerSponsorLogo"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 13.41,
+                "y": 93.28,
+                "w": 24.5,
+                "h": 3.52
+              },
+              "story": {
+                "x": 13.4,
+                "y": 95.28,
+                "w": 24.5,
+                "h": 2.47
+              }
+            },
+            "sig": "text:1nekps81vvek1n"
+          },
+          {
+            "kind": "shape",
+            "style": {
+              "fill": "var(--accent-ink)",
+              "radius": 6.48,
+              "opacity": 0.92
+            },
+            "showWhen": {
+              "field": "sponsor1",
+              "noField": "playerSponsorLogo"
+            },
+            "id": "card-sponsor-plate",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 39.5,
+                "y": 93.04,
+                "w": 14,
+                "h": 4
+              },
+              "story": {
+                "x": 39.5,
+                "y": 95.11,
+                "w": 14,
+                "h": 2.81
+              }
+            },
+            "sig": "shape:0940kyt12rml8w"
+          },
+          {
+            "kind": "image",
+            "content": "{{sponsor1}}",
+            "style": {
+              "radius": 6.48
+            },
+            "showWhen": {
+              "field": "sponsor1",
+              "noField": "playerSponsorLogo"
+            },
+            "id": "card-sponsor-logo",
+            "sizes": ["portrait", "story"],
+            "geometry": {
+              "portrait": {
+                "x": 39.5,
+                "y": 93.04,
+                "w": 14,
+                "h": 4
+              },
+              "story": {
+                "x": 39.5,
+                "y": 95.11,
+                "w": 14,
+                "h": 2.81
+              }
+            },
+            "sig": "image:047j3h50otvmqq"
           },
           {
             "id": "sponsor-2",

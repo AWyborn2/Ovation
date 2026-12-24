@@ -369,5 +369,20 @@ describe("card-forms: prefill mappers", () => {
     expect(patch.homeAway).toBe("HOME");
     expect(patch.roundLabel).toBe("ROUND 8");
     expect(patch.oppositionLogoUrl).toBe("https://logo");
+    // The fixture's grade, and a blank note for the admin to write (never the sample's).
+    expect(patch.grade).toBe("A Grade");
+    expect(patch.noteTitle).toBe("");
+    expect(patch.noteBody).toBe("");
+  });
+
+  it("ladderRowsToState says the latest completed round, or nothing", () => {
+    const rows = [
+      { pos: 1, team: "Halls Head", played: 9, won: 8, lost: 1, points: 48, isClub: true },
+    ];
+    expect(ladderRowsToState("A Grade", rows, 9).asOfLabel).toBe("AFTER ROUND 9");
+    // No round known: blank, so the design drops the line (never "AFTER ROUND 8").
+    expect(ladderRowsToState("A Grade", rows, null).asOfLabel).toBe("");
+    expect(ladderRowsToState("A Grade", rows).asOfLabel).toBe("");
+    expect(ladderRowsToState("A Grade", rows, 0).asOfLabel).toBe("");
   });
 });

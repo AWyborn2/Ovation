@@ -30,9 +30,15 @@ import {
 import {
   centuryCardFeat,
   centuryCardText,
+  isGamesMilestone,
   milestoneCardHeading,
   milestoneCareerLines,
+  milestonePremierships,
+  milestoneStatsLine,
+  milestoneStatsRow,
+  milestoneTierRepeats,
   thousands,
+  type StatsColumnKey,
 } from "@workspace/scorecard";
 import {
   MATCH_CONTEXT_KINDS,
@@ -40,6 +46,16 @@ import {
   performanceEntries,
   strikeRateText,
 } from "@workspace/scorecard/kind-templates";
+
+/** The milestone stats row's column tokens (`milestoneStatsRow`). */
+const STATS_ROW_TOKENS: Record<StatsColumnKey, string> = {
+  runs: "statRuns",
+  wickets: "statWickets",
+  catches: "statCatches",
+  stumpings: "statStumpings",
+  highScore: "statHighScore",
+  bestBowling: "statBestBowling",
+};
 
 export function set(
   target: Record<string, string>,
@@ -319,6 +335,26 @@ export function bindInput(
         values["careerStumpings"] = field(input.careerStumpings);
         values["careerHighScore"] = field(input.careerHighScore);
         values["careerBestBowling"] = field(input.careerBestBowling);
+        // The stats row under the name (games milestones only): one value per
+        // column, empty when that column drops (no value, ST with no
+        // stumpings, HS and BB when the row is crowded), so its column takes
+        // no room and the rest spread evenly. `careerStatsRow` is the row as
+        // one line, empty when there is no row.
+        const cols = milestoneStatsRow(input);
+        for (const [key, token] of Object.entries(STATS_ROW_TOKENS))
+          values[token] = cols.find((c) => c.key === key)?.value ?? "";
+        values["careerStatsRow"] = milestoneStatsLine(cols);
+        // Senior games milestone, and a tier label that only repeats the
+        // milestone: Portrait and Story leave that label out.
+        values["gamesMilestone"] =
+          isGamesMilestone(input.milestoneLabel) && !input.junior ? "1" : "";
+        values["tierRepeats"] = milestoneTierRepeats(input) ? "1" : "";
+        const prems = milestonePremierships(input);
+        values["careerPremierships"] = prems.count;
+        values["careerPremiershipList"] = prems.list;
+        // The stats block (the row, the premierships line or both) shows: the
+        // tribute line gives way to it (moved under the badge, or dropped).
+        values["careerStatsBlock"] = values["careerStatsRow"] || prems.count ? "1" : "";
       }
       if (input.photoUrl) images["photo"] = input.photoUrl;
       break;
@@ -1002,6 +1038,20 @@ export const KIND_PHOTO_SLOT: Readonly<Record<string, string>> = {
   tradingCard: "cardPhoto",
 };
 
+/**
+ * A Big Moment's lines a moment may not have (S6 in {@link applyPackData}).
+ * Not the innings label: its sample speaks as the tenant ("MANDURAH · 2ND
+ * INNINGS"), and a prefilled moment names its grade and round there.
+ */
+const BIG_MOMENT_OPTIONAL = [
+  "runs",
+  "balls",
+  "boundaryDetail",
+  "liveScore",
+  "oversChaseLine",
+  "equation",
+] as const;
+
 /** Kinds whose pack designs carry a sample headline that must never reach a real card. */
 const HEADLINE_SAMPLE_KINDS: ReadonlySet<string> = new Set(["milestone", "player", "newSigning"]);
 
@@ -1083,6 +1133,13 @@ export function applyPackData(bound: BoundInput, data: PackCardData, kind: strin
   // "…Let's go, Sam!") printed on real cards whose input has no headline, a
   // sweep's career milestone among them.
   if (HEADLINE_SAMPLE_KINDS.has(kind)) values["headline"] ??= "";
+
+  // S6: a Big Moment's optional lines (the boundary count, the live score, the
+  // chase, the equation) are the card's own or nothing. A moment prefilled in
+  // Create (a century or a five-for) has none of the live ones, and the pack
+  // samples ("12 FOURS · 4 SIXES", a made-up chase) printed on it (kind × look
+  // matrix, Dec 2026).
+  if (kind === "bigMoment") for (const key of BIG_MOMENT_OPTIONAL) values[key] ??= "";
 
   // A4 — uploaded / selected photo overrides the input's own photoUrl.
   //

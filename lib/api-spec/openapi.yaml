@@ -7875,11 +7875,18 @@ paths:
     post:
       operationId: takeClubTemplateUpdate
       tags: [socialCards]
-      summary: Take the library's newer version into an unedited club template
+      summary: Take the library's newer version into a club template
       description: >-
-        Replaces the template's document with the library template's current
-        version. The template stays unedited. Refused for a template the club has
-        changed (it is the club's own) and when there is no newer version.
+        An unedited template takes the library template's current version as it
+        is and stays unedited. A template with the club's own changes merges it:
+        every layer the club changed keeps the club's version, layers the club
+        left as the library made them take the new version, new library layers
+        are added, and layers the club deleted stay deleted; it stays the club's
+        own and gets its own layout check. A kind default with no recorded origin
+        is merged the same way against the library version it is closest to, then
+        records that template as its origin and counts as the club's own. Refused
+        when there is no newer version, or when an edited template's changes
+        can't be matched to the library version it came from.
       requestBody:
         required: true
         content:
@@ -7896,7 +7903,7 @@ paths:
         "404":
           description: Not one of this club's templates
         "409":
-          description: Edited, no newer version, or saved since `baseVersion`
+          description: No newer version, an edited template that can't be merged, or saved since `baseVersion`
 
   /club-templates/{id}/apply:
     parameters:
@@ -13404,6 +13411,42 @@ paths:
                 items:
                   $ref: "#/components/schemas/LadderCardRow"
 
+  /social-prefill/ladder-round:
+    get:
+      operationId: getSocialLadderRound
+      tags: [socialCards]
+      summary: >-
+        Ladder card (A7) prefill: the grade's latest completed round that
+        season, for the card's "AFTER ROUND n" line. Admin + socialStudio
+        entitlement.
+      description: >-
+        The highest numbered regular-season round in which the tenant's club
+        has a finished (or abandoned) match in the grade that season, from the
+        central matches (`centralClubMatches`). Finals are not numbered rounds.
+        `round` is null when none is known; the card then leaves the line out.
+      parameters:
+        - name: grade
+          in: query
+          required: true
+          schema:
+            type: string
+          description: App grade (e.g. "A Grade").
+        - name: season
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Season start year (e.g. 2026 for 2026/27).
+      responses:
+        "200":
+          description: The latest completed round, or null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LadderRound"
+        "400":
+          description: grade or season missing.
+
   /social-prefill/club-season-totals:
     get:
       operationId: getSocialClubSeasonTotals
@@ -14614,6 +14657,17 @@ components:
           type: integer
         isClub:
           type: boolean
+
+    LadderRound:
+      type: object
+      description: >-
+        The grade's latest completed round that season (Ladder card, "AFTER
+        ROUND n"); null when none is known.
+      required: [round]
+      properties:
+        round:
+          type: integer
+          nullable: true
 
     CardLeader:
       type: object
@@ -25389,8 +25443,10 @@ components:
       description: >-
         A player's senior club career up to and including one match (fill-ins
         and private players never have one). With any stumpings the card counts
-        dismissals (catches + stumpings).
-      required: [runs, wickets, catches, stumpings, highScore, bestBowling]
+        dismissals (catches + stumpings). Also the player's premierships, as
+        their player profile counts them, for the card's premierships line.
+      required:
+        [runs, wickets, catches, stumpings, highScore, bestBowling, premierships, premiershipList]
       properties:
         runs:
           type: integer
@@ -25406,6 +25462,28 @@ components:
         bestBowling:
           type: ["string", "null"]
           description: e.g. "6/23"; null with no wicket.
+        premierships:
+          type: integer
+          description: >-
+            The player's premierships on the club's own premiership team lists,
+            linked by central GUID or by the club's player id, each premiership
+            once: the count the player profile shows (`premiershipsWon`).
+        premiershipList:
+          type: array
+          description: The same premierships, newest first.
+          items:
+            $ref: "#/components/schemas/MilestonePremiership"
+
+    MilestonePremiership:
+      type: object
+      required: [grade, season]
+      properties:
+        grade:
+          type: string
+          description: e.g. "A Grade".
+        season:
+          type: string
+          description: e.g. "2019/20" (a final in January to June closes the season before).
 
     MilestonesBoard:
       type: object
@@ -27406,13 +27484,27 @@ components:
           description: The club saved changes to it, so it is its own (no update prompts).
         updateAvailable:
           description: >-
-            A newer version of the library template it came from, for a copy the
-            club hasn't edited; null otherwise.
+            A newer version of the library template it came from; null otherwise.
+            An unedited copy takes it as it is; a copy with the club's own changes
+            merges it (takeClubTemplateUpdate keeps the club's changes). A kind
+            default that recorded no origin is offered the library template it is
+            closest to (`suggested`), merged the same way.
           oneOf:
             - type: object
               required: [version]
               properties:
                 version: { type: integer }
+                templateId:
+                  type: integer
+                  description: The library template the update is from.
+                lookName:
+                  type: [string, "null"]
+                  description: Its look's name, for "Update available (from <look>)".
+                suggested:
+                  type: boolean
+                  description: >-
+                    The template recorded no origin and this is the library template
+                    it is closest to; taking it merges, keeping the club's changes.
             - type: "null"
         fitStatus:
           $ref: "#/components/schemas/TemplateFitStatus"

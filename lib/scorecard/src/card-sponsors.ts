@@ -33,6 +33,17 @@ export const PLAYER_SPONSOR_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The cards about one player that carry exactly one sponsor (Ash, 23 Dec
+ * 2026: "one sponsor spot, no duplicates"): the player's own sponsor when they
+ * have one, else the club's presenting sponsor, never both. An announcement
+ * keeps its strip: it follows a player only when one is picked by hand.
+ * Junior cards keep their own rule (`resolveCardSponsors`).
+ */
+export const SINGLE_SPONSOR_PLAYER_KINDS: ReadonlySet<string> = new Set(
+  [...PLAYER_SPONSOR_KINDS].filter((kind) => kind !== "announcement"),
+);
+
+/**
  * The template fields a player-sponsor card offers: the player's first and
  * second sponsor (name and logo), empty when the card's player has none.
  */
@@ -42,14 +53,13 @@ export const PLAYER_SPONSOR_IMAGES = ["playerSponsorLogo", "playerSponsor2Logo"]
 /**
  * Card kinds whose sponsor can show as its name instead of its logo, per
  * draft (the editor's Fields panel, Logo / Text, the document's
- * `sponsorShow`): the kinds whose Portrait and Story footer has a name line
- * made for it (shown when the logo isn't). The premiership footer had one
- * first; the player cards (`PLAYER_SPONSOR_KINDS` but an announcement, whose
- * footer has no logo tile yet) joined it in Dec 2026. A match result and a
- * team list draw their one logo in the sponsor strip with no name line to
- * fall back to.
+ * `sponsorShow`), in every look: the kinds whose Portrait and Story footer
+ * has a name line made for it (shown when the logo isn't) in every look. The
+ * premiership footer had one first; the player cards (`PLAYER_SPONSOR_KINDS`)
+ * joined it in Dec 2026, the announcement last once its footers had the logo
+ * tile and name line too (kind × look matrix, `docs/testing/kind-look-matrix.md`).
  */
-export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set([
+const SPONSOR_SHOW_EVERY_LOOK: ReadonlySet<string> = new Set([
   "premiership",
   "milestone",
   "century",
@@ -58,15 +68,83 @@ export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set([
   "player",
   "newSigning",
   "bigMoment",
+  "announcement",
 ]);
 
 /**
- * Whether a card of `kind` drops its sponsor logos for the sponsor's name: the
- * draft chose Text (`sponsorShow: "text"`). Absent or "logo" keeps the logos,
- * exactly as before the choice existed.
+ * The club kinds whose switch is offered per look (`sponsorShowOffered`):
+ * offered where the look's design has the name line. The classic looks
+ * (Dec 2026) and the strip looks (Bold Type, Broadcast Dark, Club Kit, Gold
+ * Foil, Neon Night, Sunset; the kind × look matrix follow-up) have one;
+ * Duotone's match day, match result and team list draw a lone logo with no
+ * room for a name, so they keep the logo. Per look rather than per kind so
+ * Text never leaves a card with no sponsor at all.
  */
-export function sponsorShowsName(kind: string, sponsorShow: unknown): boolean {
-  return sponsorShow === "text" && SPONSOR_SHOW_KINDS.has(kind);
+export const SPONSOR_SHOW_PER_LOOK_KINDS: ReadonlySet<string> = new Set([
+  "clubLeaderboard",
+  "countdown",
+  "gradeLeader",
+  "juniorHighlights",
+  "ladder",
+  "matchDay",
+  "matchSummary",
+  "record",
+  "sponsor",
+  "teamList",
+  "teamOfWeek",
+  "tradingCard",
+  "awardWinner",
+]);
+
+/** Every single-card kind whose sponsor can show as Text, in some look or all. */
+export const SPONSOR_SHOW_KINDS: ReadonlySet<string> = new Set([
+  ...SPONSOR_SHOW_EVERY_LOOK,
+  ...SPONSOR_SHOW_PER_LOOK_KINDS,
+]);
+
+/**
+ * Whether a document draws the sponsor's name line: a layer shown only with
+ * no `sponsor1` (`showWhen.noField`), on any page, groups' children too.
+ */
+export function hasSponsorNameLine(doc: unknown): boolean {
+  const pages = (doc as { pages?: Record<string, { layers?: unknown[] } | undefined> } | null)
+    ?.pages;
+  if (!pages || typeof pages !== "object") return false;
+  const named = (layers: unknown[] | undefined): boolean =>
+    (Array.isArray(layers) ? layers : []).some((raw) => {
+      const layer = raw as { showWhen?: { noField?: unknown }; children?: unknown[] } | null;
+      return layer?.showWhen?.noField === "sponsor1" || named(layer?.children);
+    });
+  return Object.values(pages).some((page) => named(page?.layers));
+}
+
+/**
+ * Whether the Logo / Text switch is offered for a card of `kind` drawn with
+ * `doc`: always for `SPONSOR_SHOW_EVERY_LOOK`, and for a club kind
+ * (`SPONSOR_SHOW_PER_LOOK_KINDS`) when its design has the name line.
+ */
+export function sponsorShowOffered(kind: string, doc: unknown): boolean {
+  if (SPONSOR_SHOW_EVERY_LOOK.has(kind)) return true;
+  return SPONSOR_SHOW_PER_LOOK_KINDS.has(kind) && hasSponsorNameLine(doc);
+}
+
+/**
+ * Whether a card of `kind` drops its sponsor logos for the sponsor's name: the
+ * draft chose Text (`sponsorShow: "text"`) and the switch is offered for its
+ * design (`sponsorShowOffered`). A club kind's name line is drawn at Portrait
+ * and Story, so at Square and Landscape (`size`) it keeps its logos, as
+ * before the choice existed. Absent or "logo" keeps the logos, exactly as
+ * before the choice existed.
+ */
+export function sponsorShowsName(
+  kind: string,
+  sponsorShow: unknown,
+  doc?: unknown,
+  size?: string,
+): boolean {
+  if (sponsorShow !== "text" || !sponsorShowOffered(kind, doc)) return false;
+  const nameLineSize = size === undefined || size === "portrait" || size === "story";
+  return nameLineSize || !SPONSOR_SHOW_PER_LOOK_KINDS.has(kind);
 }
 
 /** The most sponsor logos a card of `kind` shows; undefined = the renderer's own cap. */
@@ -173,29 +251,54 @@ function teamSponsors<S extends SponsorLike>(
  *     shows wherever its name does. Never on a junior card, and never where
  *     step 3 leaves it out (another team's sponsor on a team list, a player
  *     sponsor on a player card).
+ *
+ * A senior player card (`SINGLE_SPONSOR_PLAYER_KINDS`) carries one sponsor:
+ * the first of the player's own, else the presenting sponsor (ticked for the
+ * kind or not), else the first club sponsor of step 3. Junior cards and every
+ * other kind keep the steps above.
  */
 export function resolveCardSponsors<S extends SponsorLike>(
   sponsors: readonly S[],
   ctx: CardSponsorContext,
 ): { sponsors: S[]; source: CardSponsorSource } {
+  const { sponsors: strip, source } = resolveWithOwn(sponsors, ctx);
+  return { sponsors: strip, source };
+}
+
+/**
+ * `resolveCardSponsors`, plus every sponsor of the card's player's own (the
+ * `{{playerSponsor…}}` fields name the first two, even where the strip keeps
+ * one).
+ */
+function resolveWithOwn<S extends SponsorLike>(
+  sponsors: readonly S[],
+  ctx: CardSponsorContext,
+): { sponsors: S[]; source: CardSponsorSource; own: S[] } {
   const { kind } = ctx;
   const junior = ctx.junior === true;
+  // A senior player card has one sponsor spot (SINGLE_SPONSOR_PLAYER_KINDS).
+  const single = !junior && SINGLE_SPONSOR_PLAYER_KINDS.has(kind);
   const playerId = sponsoredPlayer(ctx);
   if (playerId !== null) {
     const own = sponsors.filter((sp) => (sp.players ?? []).some((p) => p.id === playerId));
-    if (own.length > 0) return { sponsors: own, source: "player" };
+    if (own.length > 0) return { sponsors: single ? own.slice(0, 1) : own, source: "player", own };
   }
   if (TEAM_SPONSOR_KINDS.has(kind) && (!junior || kind === "teamList")) {
     const own = teamSponsors(sponsors, ctx.grade);
-    if (own.length > 0) return { sponsors: own, source: "team" };
+    if (own.length > 0) return { sponsors: own, source: "team", own: [] };
   }
   const leaveOut =
     kind === "teamList" ? hasTeams : PLAYER_SPONSOR_KINDS.has(kind) ? hasPlayers : () => false;
-  const club = presentingFirst(sponsors.filter((sp) => !leaveOut(sp) && clubWide(sp, kind)));
-  if (club.length > 0) return { sponsors: club, source: "club" };
   const presenting = junior ? undefined : sponsors.find((sp) => sp.isPresenting);
-  if (presenting && !leaveOut(presenting)) return { sponsors: [presenting], source: "presenting" };
-  return { sponsors: [], source: "none" };
+  const presentingShows = presenting !== undefined && !leaveOut(presenting);
+  // One spot, the player's own sponsor aside: the presenting sponsor, else the
+  // first club sponsor ticked for the kind.
+  if (single && presentingShows) return { sponsors: [presenting], source: "presenting", own: [] };
+  const club = presentingFirst(sponsors.filter((sp) => !leaveOut(sp) && clubWide(sp, kind)));
+  if (club.length > 0)
+    return { sponsors: single ? club.slice(0, 1) : club, source: "club", own: [] };
+  if (presentingShows) return { sponsors: [presenting], source: "presenting", own: [] };
+  return { sponsors: [], source: "none", own: [] };
 }
 
 /** The sponsors a card carries, in strip order (`resolveCardSponsors`). */
@@ -218,12 +321,12 @@ export function cardSponsors<S extends SponsorLike>(
   sponsors: readonly S[],
   ctx: CardSponsorContext,
 ): { sponsors: S[]; presentingName: string | null; playerSponsors: S[] } {
-  const { sponsors: strip, source } = resolveCardSponsors(sponsors, ctx);
+  const { sponsors: strip, source, own } = resolveWithOwn(sponsors, ctx);
   const first = strip[0];
   const named = (source === "player" || source === "team") && first !== undefined;
   return {
     sponsors: strip,
     presentingName: named ? first.name : (sponsors.find((sp) => sp.isPresenting)?.name ?? null),
-    playerSponsors: source === "player" ? strip : [],
+    playerSponsors: source === "player" ? own : [],
   };
 }

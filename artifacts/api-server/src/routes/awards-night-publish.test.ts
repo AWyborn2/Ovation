@@ -216,6 +216,8 @@ describe("publish an awards night", () => {
       status: "awaiting_review",
       autoReadyAt: null,
       family: "achievements",
+      // Linked to the winner's page, which a later photo re-pick reads.
+      appPath: `/players/${scenario.playerIds[0]}`,
     });
     expect(rows[0].cardInput).toMatchObject({
       kind: "awardWinner",
@@ -269,7 +271,7 @@ describe("publish an awards night", () => {
         },
         2026,
       ),
-    ).toMatchObject({ line: "41 wickets", photoUrl: "/objects/a.jpg" });
+    ).toMatchObject({ line: "41 wickets", photoUrl: null });
   });
 
   it("never brings back a post the admin dismissed", async () => {
@@ -320,5 +322,30 @@ describe("publish an awards night", () => {
       await db.delete(awardWinnersTable).where(eq(awardWinnersTable.awardId, junior.id));
       await db.delete(awardsTable).where(eq(awardsTable.id, junior.id));
     }
+  });
+
+  it("keeps the award's chosen photo as a manual choice", async () => {
+    const [w] = await db
+      .insert(awardWinnersTable)
+      .values({
+        awardId: scenario.awardId,
+        season: SEASON,
+        name: "Photo Winner",
+        published: false,
+        displayOrder: 5,
+        photoUrl: "/objects/club-photos/winner.jpg",
+      })
+      .returning();
+    const res = await publish();
+    expect(res.body.draftsCreated).toBe(1);
+    const row = (await drafts()).find((d) => d.sourceKey?.endsWith(`:winner:${w.id}`));
+    expect(row).toMatchObject({
+      photoUrl: "/objects/club-photos/winner.jpg",
+      photoSource: "manual",
+      // No linked player: the post links to the awards board.
+      appPath: "/honour-boards?tab=awards",
+    });
+    // The card input never carries the photo itself.
+    expect((row!.cardInput as { photoUrl?: string | null }).photoUrl ?? null).toBeNull();
   });
 });

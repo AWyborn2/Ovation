@@ -346,8 +346,11 @@ Built (where it differs from the plan above):
   Publishing now drafts this card, with the award's chosen photo, else the usual automatic photo
   pick for the winner's linked player. It lives in the "achievements" family and keeps the club's
   sponsors. It is a Club Kit card type (like Team of the Week): other looks fall back to Club Kit.
-  Its template-library bundle is a raw conversion (86 to 95% pixel match, no fit warnings): unlisted
-  in the Club Kit look, listed as the Club Kit classic starter, both worth a designer's polish.
+  Its template-library bundle is a converted design (86 to 95% pixel match, fit check passes) with
+  the polished footer and name-fit: unlisted in the Club Kit look, listed as the Club Kit classic
+  starter; clubs on other looks fall back to that starter. Most layers are still unnamed, so a
+  designer's pass is still worthwhile. Posts link to the winner's player page when one is linked;
+  an award's chosen photo is kept as a manual choice.
 - The "presented" status is never set by the app yet.
 
 ### Phase 7: junior awards (later)

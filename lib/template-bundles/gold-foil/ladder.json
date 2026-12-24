@@ -1,6 +1,6 @@
 {
   "name": "Gold Foil ladder",
-  "version": 3,
+  "version": 4,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -624,7 +624,10 @@
                 "h": 0.99
               }
             },
-            "sig": "text:0kgmz1i1fa6nbn"
+            "sig": "text:0kgmz1i1fa6nbn",
+            "showWhen": {
+              "field": "asOfLabel"
+            }
           },
           {
             "kind": "text",
@@ -663,7 +666,10 @@
                 "h": 1.75
               }
             },
-            "sig": "text:1i69hd21f0zd7t"
+            "sig": "text:1i69hd21f0zd7t",
+            "showWhen": {
+              "field": "asOfLabel"
+            }
           },
           {
             "kind": "text",
@@ -2096,6 +2102,47 @@
               }
             },
             "sig": "text:03xnozt0i06mh0"
+          },
+          {
+            "kind": "text",
+            "content": "LADDER VIA {{sponsorPresentedBy}}",
+            "style": {
+              "color": "#F5EACF9E",
+              "fontFamily": "'IBM Plex Mono',monospace",
+              "fontSize": 1.5,
+              "fontWeight": 500,
+              "letterSpacing": 0.18,
+              "align": "left",
+              "lineHeight": 1.5
+            },
+            "fit": {
+              "minScale": 0.8,
+              "maxLines": 1,
+              "ellipsis": true
+            },
+            "id": "card-sponsor-text-ps",
+            "name": "Sponsor",
+            "sizes": ["portrait", "story"],
+            "showWhen": {
+              "noField": "sponsor1",
+              "sponsors": false,
+              "field": "sponsorPresentedBy"
+            },
+            "geometry": {
+              "portrait": {
+                "x": 6,
+                "y": 92.61,
+                "w": 46.58,
+                "h": 1.56
+              },
+              "story": {
+                "x": 6,
+                "y": 94.81,
+                "w": 46.58,
+                "h": 1.09
+              }
+            },
+            "sig": "text:0c6gdvo09yonbj"
           },
           {
             "kind": "text",

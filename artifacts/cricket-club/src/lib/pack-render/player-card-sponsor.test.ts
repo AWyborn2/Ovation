@@ -273,11 +273,11 @@ describe("the player cards' sponsor switch (Logo / Text), every look", () => {
     expect(footerSponsor(html("text"), "portrait").named).toBe(1);
   });
 
-  it("leaves the team list's sponsor logo alone", () => {
-    const html = (sponsorShow?: "text") =>
+  it("switches a team list per look: its strip name line at Portrait and Story only", () => {
+    const html = (look: string, size: CardSize, sponsorShow?: "text") =>
       renderPackCard(
         { ...previewSample("teamList", "Sample CC"), kind: "teamList" } as never,
-        "portrait",
+        size,
         true,
         tokens,
         false,
@@ -287,12 +287,19 @@ describe("the player cards' sponsor switch (Logo / Text), every look", () => {
           presentingSponsorName: NAME,
         } as Partial<PackCardData> as never,
         BLANK_PACK_ID,
-        sponsorShow
-          ? { ...doc("broadcast-dark", "teamList"), sponsorShow }
-          : doc("broadcast-dark", "teamList"),
+        sponsorShow ? { ...doc(look, "teamList"), sponsorShow } : doc(look, "teamList"),
       );
-    expect(html()).toContain(LOGO);
-    expect(html("text")).toBe(html());
+    // Broadcast Dark has the name line (kind × look matrix follow-up): Text names it once.
+    expect(html("broadcast-dark", "portrait")).toContain(LOGO);
+    expect(footerSponsor(html("broadcast-dark", "portrait", "text"), "portrait")).toEqual({
+      logo: false,
+      named: 1,
+    });
+    // Square keeps its logo, as before the switch.
+    expect(html("broadcast-dark", "square", "text")).toBe(html("broadcast-dark", "square"));
+    // Duotone draws a lone logo with no name line: Text leaves it alone.
+    expect(html("duotone", "portrait")).toContain(LOGO);
+    expect(html("duotone", "portrait", "text")).toBe(html("duotone", "portrait"));
   });
 });
 

@@ -71,6 +71,9 @@ export function lazyDefaultSlugs(packId: string | null | undefined, kind: string
       lookTemplateSlug(lookForPack(packId, kind), kind),
       lookTemplateSlug(CLUB_KIT_LOOK, kind),
       lookTemplateSlug(starterLookForPack(packId), kind),
+      // A Club Kit-only kind has no template in some packs' starter looks:
+      // Club Kit's classic starter, so the copy still follows its updates.
+      lookTemplateSlug(starterLookForPack(null), kind),
     ]),
   ];
 }

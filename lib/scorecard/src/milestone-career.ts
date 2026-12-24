@@ -109,3 +109,133 @@ export function milestoneCareerLines(input: MilestoneCareerFields): MilestoneCar
   );
   return { statsLine: stats.join(SEP), bestLine: best.join(SEP) };
 }
+
+// ── The stats row (Ash, Dec 2026) ──────────────────────────────────────────
+
+/**
+ * The stats row under the player's name on a GAMES milestone card, at Portrait
+ * and Story: small accent labels over the values, spread evenly across the
+ * card.
+ *
+ *   RUNS   WKTS  CTS  ST  HS    BB
+ *   2,454  4     140  14  107*  3/49
+ *
+ * It replaces the career line's two lines in the library looks (the old
+ * `careerLine` / `careerBestLine` tokens stay bound for club copies that still
+ * draw them). Unlike that line, catches and stumpings are separate columns:
+ * CTS is the catches, ST shows only when the player has a stumping.
+ *
+ * Drop rules: a column with no value (blank or 0) is left out, and the design's
+ * row closes up so the rest spread evenly. When the row is crowded (more value
+ * characters than `STATS_ROW_TIGHT_CHARS`), BB goes first, then HS: the career
+ * totals always stay. A junior card or any other milestone has no row.
+ */
+export type StatsColumnKey =
+  "runs" | "wickets" | "catches" | "stumpings" | "highScore" | "bestBowling";
+
+export type StatsColumn = { key: StatsColumnKey; label: string; value: string };
+
+/** The row's columns in the order they draw, with their labels. */
+export const STATS_ROW_COLUMNS: readonly { key: StatsColumnKey; label: string }[] = [
+  { key: "runs", label: "RUNS" },
+  { key: "wickets", label: "WKTS" },
+  { key: "catches", label: "CTS" },
+  { key: "stumpings", label: "ST" },
+  { key: "highScore", label: "HS" },
+  { key: "bestBowling", label: "BB" },
+];
+
+/**
+ * The most value characters the row holds before it drops the bests: "2,454 4
+ * 140 14 107* 3/49" is 19; a keeper's five-figure career ("12,345 1,234 456
+ * 78 287* 10/100", 26) loses BB and keeps HS (20).
+ */
+export const STATS_ROW_TIGHT_CHARS = 20;
+
+/** The stats row's columns, in order; empty for anything but a senior games milestone. */
+export function milestoneStatsRow(input: MilestoneCareerFields): StatsColumn[] {
+  if (input.junior || !isGamesMilestone(input.milestoneLabel)) return [];
+  const n = (v: unknown) => {
+    const c = count(v);
+    return c === null || c === 0 ? null : thousands(c);
+  };
+  const values: Record<StatsColumnKey, string | null> = {
+    runs: n(input.careerRuns),
+    wickets: n(input.careerWickets),
+    catches: n(input.careerCatches),
+    stumpings: n(input.careerStumpings),
+    highScore: highScore(input.careerHighScore),
+    bestBowling: bestBowling(input.careerBestBowling),
+  };
+  let cols = STATS_ROW_COLUMNS.filter((c) => values[c.key] !== null).map((c) => ({
+    ...c,
+    value: values[c.key]!,
+  }));
+  const chars = () => cols.reduce((sum, c) => sum + c.value.length, 0);
+  for (const drop of ["bestBowling", "highScore"] as const)
+    if (chars() > STATS_ROW_TIGHT_CHARS) cols = cols.filter((c) => c.key !== drop);
+  return cols;
+}
+
+/**
+ * The stats row as one plain line ("RUNS 2,454 · WKTS 4 · CTS 140"), empty when
+ * the row has nothing: what a design that draws the row shows it by, and a
+ * one-line fallback for a design that has no row.
+ */
+export function milestoneStatsLine(cols: readonly StatsColumn[]): string {
+  return cols.map((c) => `${c.label} ${c.value}`).join(SEP);
+}
+
+/**
+ * Whether a milestone card's small tier label above the big number only repeats
+ * the milestone, so Portrait and Story leave it out (Ash, Dec 2026: the
+ * milestone shows at most twice, the big number with its label and the tribute
+ * line). Every senior games milestone ("200 Games", "Club Milestone"); a runs
+ * or wickets milestone when its tier names the milestone's own number ("5000
+ * Runs", "10K Runs" over 10,000). A named tier ("Ten Thousand Club") and every
+ * junior card keep theirs.
+ */
+export function milestoneTierRepeats(
+  input: MilestoneCareerFields & {
+    tierLabel?: string | null;
+    currentValue?: number | string | null;
+    threshold?: number | string | null;
+  },
+): boolean {
+  if (input.junior) return false;
+  if (isGamesMilestone(input.milestoneLabel)) return true;
+  const m = /^\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/i.exec(input.tierLabel ?? "");
+  if (!m) return false;
+  const tier = Number(m[1]!.replace(/,/g, "")) * (m[2] ? 1000 : 1);
+  return [input.threshold, input.currentValue].some((v) => {
+    const c = count(v);
+    return c !== null && c > 0 && c === tier;
+  });
+}
+
+/** The premierships line's fields on a games milestone card. */
+export type MilestonePremierships = {
+  /** "3", empty at 0 or with no count (the line then hides). */
+  count: string;
+  /** "A Grade 2019/20 · B Grade 2015/16", empty with no list. */
+  list: string;
+};
+
+/**
+ * The player's premierships on a senior games milestone card: the count the
+ * player's profile shows (`careerPremierships`) and the optional list. Empty
+ * (so the line hides) at 0, with no count, on a junior card or any other
+ * milestone.
+ */
+export function milestonePremierships(
+  input: MilestoneCareerFields & {
+    careerPremierships?: number | string | null;
+    careerPremiershipList?: string | null;
+  },
+): MilestonePremierships {
+  const none = { count: "", list: "" };
+  if (input.junior || !isGamesMilestone(input.milestoneLabel)) return none;
+  const c = count(input.careerPremierships);
+  if (c === null || c === 0) return none;
+  return { count: String(c), list: String(input.careerPremiershipList ?? "").trim() };
+}

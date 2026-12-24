@@ -1,6 +1,6 @@
 {
   "name": "Sunset matchSummary",
-  "version": 6,
+  "version": 7,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -2286,7 +2286,10 @@
                 "h": 1.57
               }
             },
-            "sig": "text:1i4rcre0jmgxjl"
+            "sig": "text:1i4rcre0jmgxjl",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2323,7 +2326,10 @@
                 "h": 2.09
               }
             },
-            "sig": "text:15wtizc15nnzuf"
+            "sig": "text:15wtizc15nnzuf",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2354,7 +2360,10 @@
                 "h": 1.59
               }
             },
-            "sig": "text:0ultqep08xgst2"
+            "sig": "text:0ultqep08xgst2",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "shape",
@@ -3749,7 +3758,7 @@
                 {
                   "field": "grade",
                   "x": 9.87,
-                  "w": 56.0,
+                  "w": 56,
                   "y": 17.27,
                   "h": 19.42,
                   "style": {

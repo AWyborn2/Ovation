@@ -162,8 +162,15 @@ export function matchContextPatch(
 // Fixture-derived (matchDay / teamList / countdown)
 // --------------------------------------------------------------------------
 
+/**
+ * A Match Day card from a fixture: the fixture's grade, round, opposition,
+ * venue and start. The note is the admin's to write: it starts blank, so the
+ * sample's note never reaches the card (a design with a note box draws it
+ * only once one is written; kind × look matrix, Dec 2026).
+ */
 export function fixtureToMatchDayState(fixture: Fixture): CardFormState {
   return {
+    grade: fixture.grade,
     roundLabel: roundLabelOf(fixture),
     oppositionName: fixture.opponentName,
     oppositionLogoUrl: fixture.opponentLogoUrl ?? null,
@@ -171,6 +178,8 @@ export function fixtureToMatchDayState(fixture: Fixture): CardFormState {
     venue: fixture.venue ?? "",
     date: formatFixtureDate(fixture.startAt),
     startTime: formatFixtureTime(fixture.startAt),
+    noteTitle: "",
+    noteBody: "",
   };
 }
 
@@ -405,14 +414,29 @@ export function fixtureRoundTeamsToState(
 // Stats-derived (ladder / clubLeaderboard / weekendWrap)
 // --------------------------------------------------------------------------
 
+/** "AFTER ROUND 9" for the latest completed round, or "" when none is known. */
+export function ladderAsOfLabel(round: number | null | undefined): string {
+  return typeof round === "number" && Number.isInteger(round) && round > 0
+    ? `AFTER ROUND ${round}`
+    : "";
+}
+
+/**
+ * A Ladder card from the grade's standings. `round` is the grade's latest
+ * completed round that season (`GET /social-prefill/ladder-round`): the card
+ * says "AFTER ROUND n", and with no round known the line is left blank, so
+ * the design drops it rather than print the sample's round.
+ */
 export function ladderRowsToState(
   grade: string,
   rows: LadderCardRow[],
-): { competitionName: string; gradeLabel: string; rows: LadderRow[] } {
+  round?: number | null,
+): { competitionName: string; gradeLabel: string; asOfLabel: string; rows: LadderRow[] } {
   const gradeLabel = grade.toUpperCase();
   return {
     competitionName: gradeLabel,
     gradeLabel,
+    asOfLabel: ladderAsOfLabel(round),
     rows: rows.map((r) => ({
       pos: r.pos,
       team: r.team,
@@ -532,9 +556,10 @@ export function milestoneItemToState(item: MilestoneItem): CardFormState {
   const key = item.boardKey ?? "games";
   const label = BOARD_LABEL[key] ?? key;
   const threshold = item.threshold ?? item.value;
-  // A games milestone's career line: the player's club career up to and
-  // including the milestone match (the feed's `career`). Every other milestone
-  // clears the fields, so a previous pick's figures never carry over.
+  // A games milestone's stats row and premierships line: the player's club
+  // career up to and including the milestone match (the feed's `career`).
+  // Every other milestone clears the fields, so a previous pick's figures
+  // never carry over.
   const career = key === "games" ? (item.career ?? null) : null;
   return {
     playerName: item.playerName,
@@ -550,6 +575,12 @@ export function milestoneItemToState(item: MilestoneItem): CardFormState {
     careerStumpings: career?.stumpings ?? null,
     careerHighScore: career?.highScore ?? null,
     careerBestBowling: career?.bestBowling ?? null,
+    // The premierships line: the count the player's profile shows.
+    careerPremierships: career?.premierships ?? null,
+    careerPremiershipList:
+      career?.premiershipList && career.premiershipList.length > 0
+        ? career.premiershipList.map((p) => `${p.grade} ${p.season}`).join(" · ")
+        : null,
   };
 }
 

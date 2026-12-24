@@ -1,6 +1,6 @@
 {
   "name": "Bold Type matchSummary",
-  "version": 5,
+  "version": 6,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -1819,7 +1819,10 @@
                 "h": 1.85
               }
             },
-            "sig": "text:0egxxlr0ax56rs"
+            "sig": "text:0egxxlr0ax56rs",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -1857,7 +1860,10 @@
                 "h": 2.82
               }
             },
-            "sig": "text:0tdfr551y2qpxe"
+            "sig": "text:0tdfr551y2qpxe",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -1889,7 +1895,10 @@
                 "h": 1.9
               }
             },
-            "sig": "text:1r82iwg1ldcyy3"
+            "sig": "text:1r82iwg1ldcyy3",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "shape",
@@ -3442,7 +3451,7 @@
                 {
                   "field": "word",
                   "x": 1.96,
-                  "w": 7.0,
+                  "w": 7,
                   "y": 11.88,
                   "h": 26.72,
                   "show": "backdrop",
@@ -3453,7 +3462,7 @@
                 {
                   "field": "word",
                   "x": 1.96,
-                  "w": 7.0,
+                  "w": 7,
                   "y": 11.88,
                   "h": 26.72,
                   "style": {

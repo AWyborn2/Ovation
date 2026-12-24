@@ -38,6 +38,8 @@ import { getTenantId } from "../middlewares/tenant-context";
 import { awardsNightShowRateLimiter } from "../middlewares/rate-limit";
 import { getTenantBrand } from "../lib/tenant-brand";
 import { upsertDraftByKey } from "../lib/draft-upsert";
+import { playerPath } from "../lib/roundup";
+import { FILL_IN_ID_FLOOR } from "../lib/club-overlay";
 import { getRequestEntitlements } from "../lib/tenant";
 import { perthDate } from "../lib/availability-grades";
 import { isJuniorGradeLabel } from "@workspace/scorecard";
@@ -547,7 +549,9 @@ export function winnerCard(
     playerName: winner.name,
     category: award.category ?? null,
     line: line || null,
-    photoUrl: winner.photoUrl ?? null,
+    // The photo travels on the draft (`photo`), not in the card input: clearing
+    // it in the queue must really clear it.
+    photoUrl: null,
   };
 }
 
@@ -684,6 +688,8 @@ router.post(
       if (!award || isJuniorGradeLabel(award.grade)) continue;
       const sourceKey = `awards-night:${deck.id}:winner:${w.id}`;
       if (dismissed.has(sourceKey)) continue;
+      // The winner's own player (never a fill-in), if one is linked.
+      const playerId = winnerPlayerIds(w).find((id) => id < FILL_IN_ID_FLOOR) ?? null;
       try {
         const result = await upsertDraftByKey({
           tenantId,
@@ -691,15 +697,13 @@ router.post(
           family: "achievements",
           sourceKey,
           cardInput: winnerCard(award, w, deck.season),
-          appPath: "/honour-boards?tab=awards",
-          // The winner's linked player, for the automatic photo pick when the
-          // award has no photo of its own. The award winner card keeps the
-          // club's sponsors (it isn't a player-sponsor kind).
-          playerId: winnerPlayerIds(w)[0] ?? null,
-          // The photo chosen for the award (one of the club's own images).
-          ...(w.photoUrl
-            ? { photo: { url: w.photoUrl, source: "auto:library-player" as const } }
-            : {}),
+          // The post links to the winner's page when there is one. The link is
+          // also how a later photo re-pick finds the player again.
+          appPath: playerId != null ? playerPath(playerId) : "/honour-boards?tab=awards",
+          playerId,
+          // The photo the admin chose for the award: a manual choice, so no
+          // automatic re-pick ever replaces it.
+          ...(w.photoUrl ? { photo: { url: w.photoUrl, source: "manual" as const } } : {}),
           season: deck.season,
           // Never posts by itself: an admin approves every one.
           autoReady: false,

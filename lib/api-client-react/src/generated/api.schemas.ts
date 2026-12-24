@@ -811,6 +811,13 @@ export interface LadderCardRow {
 }
 
 /**
+ * The grade's latest completed round that season (Ladder card, "AFTER ROUND n"); null when none is known.
+ */
+export interface LadderRound {
+  round: number | null;
+}
+
+/**
  * A single leader entry for the Club Leaderboard card (name + tally).
  */
 export interface CardLeader {
@@ -9029,8 +9036,15 @@ export const MilestoneItemKind = {
   career: 'career',
 } as const;
 
+export interface MilestonePremiership {
+  /** e.g. "A Grade". */
+  grade: string;
+  /** e.g. "2019/20" (a final in January to June closes the season before). */
+  season: string;
+}
+
 /**
- * A player's senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings).
+ * A player's senior club career up to and including one match (fill-ins and private players never have one). With any stumpings the card counts dismissals (catches + stumpings). Also the player's premierships, as their player profile counts them, for the card's premierships line.
  */
 export interface MilestoneCareerTotals {
   runs: number;
@@ -9047,6 +9061,10 @@ export interface MilestoneCareerTotals {
      * @nullable
      */
   bestBowling: string | null;
+  /** The player's premierships on the club's own premiership team lists, linked by central GUID or by the club's player id, each premiership once: the count the player profile shows (`premiershipsWon`). */
+  premierships: number;
+  /** The same premierships, newest first. */
+  premiershipList: MilestonePremiership[];
 }
 
 export interface MilestoneItem {
@@ -10342,10 +10360,19 @@ export interface ClubTemplateOrigin {
 }
 
 /**
- * A newer version of the library template it came from, for a copy the club hasn't edited; null otherwise.
+ * A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.
  */
 export type ClubTemplateSummaryUpdateAvailable = {
   version: number;
+  /** The library template the update is from. */
+  templateId?: number;
+  /**
+     * Its look's name, for "Update available (from <look>)".
+     * @nullable
+     */
+  lookName?: string | null;
+  /** The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club's changes. */
+  suggested?: boolean;
 } | null;
 
 export interface ClubTemplateSummary {
@@ -10359,7 +10386,7 @@ export interface ClubTemplateSummary {
   basedOn: ClubTemplateOrigin | null;
   /** The club saved changes to it, so it is its own (no update prompts). */
   edited: boolean;
-  /** A newer version of the library template it came from, for a copy the club hasn't edited; null otherwise. */
+  /** A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way. */
   updateAvailable: ClubTemplateSummaryUpdateAvailable;
   fitStatus: TemplateFitStatus;
   fitReport: TemplateFitReport | null;
@@ -14303,6 +14330,17 @@ grade: string;
  * Season start year. Accepted for symmetry/forward-compat; the all-time ladder table does not filter on it today.
  */
 season?: number;
+};
+
+export type GetSocialLadderRoundParams = {
+/**
+ * App grade (e.g. "A Grade").
+ */
+grade: string;
+/**
+ * Season start year (e.g. 2026 for 2026/27).
+ */
+season: number;
 };
 
 export type GetSocialClubSeasonTotalsParams = {

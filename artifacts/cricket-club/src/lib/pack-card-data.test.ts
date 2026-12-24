@@ -141,6 +141,7 @@ describe("kindSponsors", () => {
       { name: "All", logoUrl: "a.png", cardKinds: null },
       { name: "MatchOnly", logoUrl: "m.png", cardKinds: ["matchSummary"] },
       { name: "PlayerOnly", logoUrl: "p.png", cardKinds: ["player"] },
+      { name: "LadderOnly", logoUrl: "l.png", cardKinds: ["ladder"] },
     ],
   };
 
@@ -150,8 +151,14 @@ describe("kindSponsors", () => {
   });
 
   it("excludes sponsors scoped to other kinds", () => {
+    const names = kindSponsors(bundle, "ladder" as CardKind, true).map((s) => s.name);
+    expect(names).toEqual(["All", "LadderOnly"]);
+  });
+
+  it("gives a senior player card one sponsor, the first ticked for it (no presenting sponsor)", () => {
+    // One sponsor spot on a player card (Ash, 23 Dec 2026): never a row.
     const names = kindSponsors(bundle, "player" as CardKind, true).map((s) => s.name);
-    expect(names).toEqual(["All", "PlayerOnly"]);
+    expect(names).toEqual(["All"]);
   });
 
   it("returns nothing when the sponsor strip is off", () => {

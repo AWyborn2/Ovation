@@ -430,6 +430,9 @@ Converter notes (from the raw conversion):
 
 Added on 2026-12-24 (awards night plan, Phase 6) as a **raw conversion, unlisted**: drafts start
 from it, but it is not offered in the template library until it is polished and signed off.
+Light polish on 2026-12-24: the footer band (sponsor tiles, hashtag plate, sponsor name line) is
+copied from the polished New Signing, and the award, the winner's name and the line shrink then
+wrap to two lines (fit 0.6 / 0.85, two lines) with named layers. The other layers are still unnamed.
 
 ### card
 

@@ -1,6 +1,6 @@
 {
   "name": "Neon Night matchSummary",
-  "version": 7,
+  "version": 8,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -2337,7 +2337,10 @@
                 "h": 1.85
               }
             },
-            "sig": "text:1qc9etl0u40nqq"
+            "sig": "text:1qc9etl0u40nqq",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2374,7 +2377,10 @@
                 "h": 2.82
               }
             },
-            "sig": "text:00vpgxj15rn7eg"
+            "sig": "text:00vpgxj15rn7eg",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2405,7 +2411,10 @@
                 "h": 1.9
               }
             },
-            "sig": "text:0e707421c5qkad"
+            "sig": "text:0e707421c5qkad",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "shape",
@@ -4276,7 +4285,7 @@
                 {
                   "field": "word",
                   "x": 1.96,
-                  "w": 7.0,
+                  "w": 7,
                   "y": 11.88,
                   "h": 26.72,
                   "show": "backdrop",
@@ -4288,7 +4297,7 @@
                 {
                   "field": "word",
                   "x": 1.96,
-                  "w": 7.0,
+                  "w": 7,
                   "y": 11.88,
                   "h": 26.72,
                   "style": {

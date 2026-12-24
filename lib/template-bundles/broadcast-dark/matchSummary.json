@@ -1,6 +1,6 @@
 {
   "name": "Broadcast Dark matchSummary",
-  "version": 7,
+  "version": 8,
   "listed": true,
   "document": {
     "formatVersion": 2,
@@ -2043,7 +2043,10 @@
               }
             },
             "sig": "text:0va0hyf0eh4myg",
-            "link": "result-l53"
+            "link": "result-l53",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2083,7 +2086,10 @@
               }
             },
             "sig": "text:0jjye4t0relfea",
-            "link": "result-l53"
+            "link": "result-l53",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "text",
@@ -2117,7 +2123,10 @@
               }
             },
             "sig": "text:0abafbj0rzicmg",
-            "link": "result-l53"
+            "link": "result-l53",
+            "showWhen": {
+              "noField": "sponsor1"
+            }
           },
           {
             "kind": "shape",
@@ -3682,7 +3691,7 @@
                 {
                   "field": "word",
                   "x": 1.96,
-                  "w": 7.0,
+                  "w": 7,
                   "y": 11.88,
                   "h": 26.72,
                   "show": "backdrop",
@@ -3694,7 +3703,7 @@
                 {
                   "field": "word",
                   "x": 1.96,
-                  "w": 7.0,
+                  "w": 7,
                   "y": 11.88,
                   "h": 26.72,
                   "style": {
