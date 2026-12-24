@@ -15,7 +15,7 @@ import { saveFiles } from "@/lib/save-files";
 import { titleSublineFor } from "./labels";
 import { exportDeck, exportSteps, type ExportKind } from "./export-deck";
 import type { SlideAward, SlideNominee } from "./slide-input";
-import { fetchDeckNominees, useDeckKind } from "./deck-source";
+import { fetchDeckDownloadData, useDeckKind } from "./deck-source";
 
 const KIND_LABEL: Record<ExportKind, string> = {
   pptx: "PowerPoint",
@@ -74,15 +74,22 @@ export function DownloadPanel({
             .filter((id) => awards.some((a) => a.id === id)),
         ),
       ];
-      // No runners-up list is better than no download.
-      const nominees = await fetchDeckNominees(kind_, qc, ids).catch(
-        () => new Map<number, SlideNominee[]>(),
-      );
+      // A junior night reads its awards fresh (today's privacy and photo consent);
+      // it must not fall back to the builder's list. A senior night carries on
+      // without runners-up rather than fail.
+      const fresh =
+        kind_ === "junior"
+          ? await fetchDeckDownloadData(kind_, qc, ids)
+          : await fetchDeckDownloadData(kind_, qc, ids).catch(() => ({
+              awards: undefined,
+              nominees: new Map<number, SlideNominee[]>(),
+            }));
+      const nominees = fresh.nominees;
       const file = await exportDeck({
         kind,
         title: deck.title,
         slides: deck.slides,
-        awards,
+        awards: fresh.awards ?? awards,
         season: deck.season,
         titleSubline: titleSublineFor(deck.venue, deck.eventDate),
         nomineesFor: (id) => nominees.get(id) ?? [],

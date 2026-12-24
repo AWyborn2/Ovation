@@ -355,7 +355,8 @@ Built (where it differs from the plan above):
 
 ### Phase 7: junior awards
 
-**Status (24/12/2026): decisions made (see "Phase 7 decisions" below); building.** Branch `wyborn21/junior-awards-night`, based on the senior awards branch (PR #715).
+**Status (24/12/2026): BUILT (7a to 7e).** Needs migration 0087 in production before
+republishing. Branch `wyborn21/junior-awards-night`, based on the senior awards branch (PR #715).
 
 **In plain words:** a club can run a junior presentation night the same way as the senior one:
 junior awards with winners and runners-up, a slide show built from them, the live presenter and
@@ -378,7 +379,7 @@ junior rules that already exist (club name style, "Private Player", photo consen
         ┌────────────────────┼───────────────────────┐
         ▼                    ▼                       ▼
   Present live        Downloads (admin)       After the night
-  /present/junior/:t  same files              publish winners (decision 3)
+  /juniors/present/:t  same files              publish winners (decision 3)
 ```
 
 **What exists to build on (research, 24/12/2026):**
@@ -446,9 +447,31 @@ score_label`.
   junior participant picker and a consented photo picker.
 - **7c. Junior decks.** The deck table routes, auto-build with the shared builder, the builder
   page reused through a data-source seam.
-- **7d. Present and download.** Rehearsal, presenter link and `/present/junior/{token}`, downloads,
+- **7d. Present and download.** Rehearsal, presenter link and `/juniors/present/{token}`, downloads,
   all through the shared player and export code.
 - **7e. After the night.** Publish results to the public junior awards honour board (no posts).
+
+**Built (where it differs from the plan above):**
+
+- **7a.** Migration `0087_junior_awards.sql` (four tables). Routes `routes/juniors-awards.ts`,
+  privacy rules in one place: `lib/junior-awards.ts`. A typed name with no linked player shows
+  on the night but is "Private Player" in public (nothing says that child isn't private). A
+  linked id that is no longer one of the club's juniors fails closed to "Private Player". A
+  participant merge moves award winners and runners-up to the keeper.
+- **7b.** Admin → Honours & Records → Junior awards. Private players can be picked (they show
+  as "Private Player"). The photo picker hides a private player's photos and greys out photos
+  that can't be shown (the admin photo list now says `canShow`).
+- **7c.** `routes/juniors-awards-nights.ts`: the junior twin of the senior decks, in
+  `junior_award_presentations`, answering in the same deck and show shapes. Its own presenter
+  link and rate limit; a senior code never opens a junior show, nor the reverse. Slides group
+  by the award's category, else its age group.
+- **7d.** Admin → Honours & Records → Junior awards night: the same builder, rehearsal,
+  presenter and downloads, through `components/awards-night/deck-source.tsx` (a junior deck
+  calls only junior endpoints). Junior slides are drawn as junior cards, so the junior photo
+  rule applies and downloads get today's privacy from the server. Live link:
+  `/juniors/present/<code>`.
+- **7e.** Publish puts revealed winners on the new public page Juniors → Awards
+  (`/juniors/awards`), with no posts.
 
 **Out of scope for Phase 7:** voted (3-2-1) and points awards for juniors (manual winners only;
 junior stat suggestions can come later), one combined senior + junior deck (a club runs two decks

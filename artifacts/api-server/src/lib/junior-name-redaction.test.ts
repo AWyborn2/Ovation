@@ -121,4 +121,19 @@ describe("withheld junior names", () => {
     const input = teamList(true);
     expect(redactWithheldJuniorNames(input, none, true)).toBe(input);
   });
+
+  it("redacts a junior list of plain names (an awards night runners-up slide), not its URLs", () => {
+    const input = {
+      kind: "awardSlide",
+      junior: true,
+      names: ["Cohen Buller", "Sam Public"],
+      photoUrls: ["/objects/cohen-buller.jpg"],
+    };
+    const out = redactWithheldJuniorNames(input, W, false);
+    expect(out.names).toEqual(["Private Player", "Sam Public"]);
+    expect(out.photoUrls).toEqual(["/objects/cohen-buller.jpg"]);
+    // A senior card's list is untouched.
+    const senior = { kind: "awardSlide", names: ["Cohen Buller"] };
+    expect(redactWithheldJuniorNames(senior, W, false)).toBe(senior);
+  });
 });

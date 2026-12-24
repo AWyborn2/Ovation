@@ -143,19 +143,35 @@ export function useDeckNominees(kind: DeckKind, awardId: number, enabled: boolea
   return senior.data;
 }
 
-/** Runners-up for the downloads, fetched once per award. */
-export async function fetchDeckNominees(
+/**
+ * What a download needs, read fresh: runners-up per award and, for a junior
+ * night, the awards themselves (a child made private or a photo withdrawn since
+ * the builder loaded must not reach the file). `awards` is undefined for a
+ * senior night: the builder's list is used as before.
+ */
+export async function fetchDeckDownloadData(
   kind: DeckKind,
   qc: QueryClient,
   awardIds: readonly number[],
-): Promise<Map<number, SlideNominee[]>> {
+): Promise<{ awards?: SlideAward[]; nominees: Map<number, SlideNominee[]> }> {
   if (kind === "junior") {
     const all = await qc.fetchQuery({
       queryKey: getListAllJuniorAwardsQueryKey(),
       queryFn: () => listAllJuniorAwards(),
+      staleTime: 0,
     });
-    return new Map(awardIds.map((id) => [id, juniorNominees(all.find((a) => a.id === id))]));
+    return {
+      awards: all.map(juniorSlideAward),
+      nominees: new Map(awardIds.map((id) => [id, juniorNominees(all.find((a) => a.id === id))])),
+    };
   }
+  return { nominees: await fetchSeniorNominees(qc, awardIds) };
+}
+
+async function fetchSeniorNominees(
+  qc: QueryClient,
+  awardIds: readonly number[],
+): Promise<Map<number, SlideNominee[]>> {
   const lists = await Promise.all(
     awardIds.map((id) =>
       qc.fetchQuery({

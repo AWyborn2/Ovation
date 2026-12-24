@@ -65,8 +65,15 @@ export function awardSlideRender(args: SlideRenderArgs): {
     args.revealed,
   );
   const junior = args.junior === true;
+  // The only photo an award slide carries is the winner's, which for a junior
+  // night the server has already checked; any other slide gets no marker.
+  const hasWinnerPhoto = !!(base as { photoUrl?: string | null }).photoUrl;
   const input = junior
-    ? ({ ...base, junior: true, juniorPhotoAllowed: true } as ShareCardInput)
+    ? ({
+        ...base,
+        junior: true,
+        ...(hasWinnerPhoto ? { juniorPhotoAllowed: true } : {}),
+      } as ShareCardInput)
     : base;
   const award = awards.find((a) => a.id === slide.awardId);
   const own =

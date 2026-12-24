@@ -39,7 +39,8 @@ export function PresentPanel({
   const token = deck.presenterToken;
   const link = useMemo(
     () => (token ? `${window.location.origin}${appBase()}${paths.present(token)}` : null),
-    [token, paths],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- paths follow kind
+    [token, kind],
   );
   const done = {
     onSuccess: (next: AwardsNight) => {
