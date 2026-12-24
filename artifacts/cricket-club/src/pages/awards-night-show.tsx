@@ -6,7 +6,12 @@ import {
   useGetAwardsNightShow,
   useGetAwardsNightShowByToken,
   type AwardsNightShow,
+  getGetJuniorAwardsNightShowByTokenQueryKey,
+  getGetJuniorAwardsNightShowQueryKey,
+  useGetJuniorAwardsNightShow,
+  useGetJuniorAwardsNightShowByToken,
 } from "@workspace/api-client-react";
+import { DeckKindProvider, deckPaths, type DeckKind } from "@/components/awards-night/deck-source";
 import { AwardSlideCard } from "@/components/awards-night/award-slide-card";
 import { SLIDE_TYPE_LABEL, titleSublineFor } from "@/components/awards-night/labels";
 import {
@@ -44,8 +49,17 @@ import {
 export default function AwardsNightShowPage() {
   const [isLive, liveParams] = useRoute("/present/:token");
   const [, rehearseParams] = useRoute("/admin/awards-night/:id/rehearse");
-  const token = isLive ? (liveParams?.token ?? "") : "";
-  const id = Number(rehearseParams?.id ?? 0);
+  // A junior night (Phase 7) has its own link and rehearsal, served only by the
+  // junior endpoints: a senior link never opens a junior show.
+  const [isJuniorLive, juniorLiveParams] = useRoute("/juniors/present/:token");
+  const [, juniorRehearseParams] = useRoute("/admin/junior-awards-night/:id/rehearse");
+  const kind: DeckKind = isJuniorLive || juniorRehearseParams ? "junior" : "senior";
+  const token = isLive
+    ? (liveParams?.token ?? "")
+    : isJuniorLive
+      ? (juniorLiveParams?.token ?? "")
+      : "";
+  const id = Number((kind === "junior" ? juniorRehearseParams?.id : rehearseParams?.id) ?? 0);
   const presenter = new URLSearchParams(useSearch()).get("view") === "presenter";
   useNoReferrer();
 
@@ -59,21 +73,36 @@ export default function AwardsNightShowPage() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   } as const;
+  const senior = kind === "senior";
   const live = useGetAwardsNightShowByToken(token, {
     query: {
       ...steady,
-      enabled: token !== "",
+      enabled: senior && token !== "",
       queryKey: getGetAwardsNightShowByTokenQueryKey(token),
     },
   });
   const rehearsal = useGetAwardsNightShow(id, {
     query: {
       ...steady,
-      enabled: token === "" && id > 0,
+      enabled: senior && token === "" && id > 0,
       queryKey: getGetAwardsNightShowQueryKey(id),
     },
   });
-  const q = token ? live : rehearsal;
+  const juniorLive = useGetJuniorAwardsNightShowByToken(token, {
+    query: {
+      ...steady,
+      enabled: !senior && token !== "",
+      queryKey: getGetJuniorAwardsNightShowByTokenQueryKey(token),
+    },
+  });
+  const juniorRehearsal = useGetJuniorAwardsNightShow(id, {
+    query: {
+      ...steady,
+      enabled: !senior && token === "" && id > 0,
+      queryKey: getGetJuniorAwardsNightShowQueryKey(id),
+    },
+  });
+  const q = senior ? (token ? live : rehearsal) : token ? juniorLive : juniorRehearsal;
   useShowTitle(q.data?.title);
 
   if (q.isLoading) return <Message text="Loading the show…" />;
@@ -93,17 +122,18 @@ export default function AwardsNightShowPage() {
     );
   }
 
-  const base = token
-    ? `/present/${encodeURIComponent(token)}`
-    : `/admin/awards-night/${id}/rehearse`;
+  const paths = deckPaths(kind);
+  const base = token ? paths.present(token) : paths.rehearse(id);
   return (
-    <Show
-      show={q.data}
-      rehearsal={token === ""}
-      presenter={presenter}
-      channelName={`ovation-awards-night:${token || `rehearse-${id}`}`}
-      audiencePath={base}
-    />
+    <DeckKindProvider value={kind}>
+      <Show
+        show={q.data}
+        rehearsal={token === ""}
+        presenter={presenter}
+        channelName={`ovation-${kind === "junior" ? "junior-" : ""}awards-night:${token || `rehearse-${id}`}`}
+        audiencePath={base}
+      />
+    </DeckKindProvider>
   );
 }
 

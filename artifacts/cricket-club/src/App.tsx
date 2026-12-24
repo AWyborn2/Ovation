@@ -36,6 +36,7 @@ const Records = lazy(() => import("@/pages/records"));
 const Premierships = lazy(() => import("@/pages/premierships"));
 const Compare = lazy(() => import("@/pages/compare"));
 const StatDetail = lazy(() => import("@/pages/stat-detail"));
+const JuniorsAwards = lazy(() => import("@/pages/juniors-awards"));
 const JuniorsDashboard = lazy(() => import("@/pages/juniors-dashboard"));
 const JuniorsMatches = lazy(() => import("@/pages/juniors-matches"));
 const JuniorsMatchDetail = lazy(() => import("@/pages/juniors-match-detail"));
@@ -142,6 +143,7 @@ function PublicRoutes() {
           <Route path="/juniors/players" component={JuniorsPlayers} />
           <Route path="/juniors/players/:id" component={JuniorsPlayerDetail} />
           <Route path="/juniors/office-bearers" component={JuniorsOfficeBearers} />
+          <Route path="/juniors/awards" component={JuniorsAwards} />
           <Route component={NotFound} />
         </Switch>
       </RouteSuspense>
@@ -378,6 +380,15 @@ export function Router() {
           <AwardsNightShow />
         </Route>
         <Route path="/admin/awards-night/:id/rehearse">
+          <AdminOnly>
+            <AwardsNightShow />
+          </AdminOnly>
+        </Route>
+        {/* The junior awards night (Phase 7): its own link and rehearsal. */}
+        <Route path="/juniors/present/:token">
+          <AwardsNightShow />
+        </Route>
+        <Route path="/admin/junior-awards-night/:id/rehearse">
           <AdminOnly>
             <AwardsNightShow />
           </AdminOnly>

@@ -5274,6 +5274,495 @@ paths:
         "404":
           description: Not found
 
+  /juniors/awards-nights:
+    get:
+      operationId: listJuniorAwardsNights
+      tags: [juniors]
+      summary: The club's awards night slide shows, newest season first (admin) (junior)
+      responses:
+        "200":
+          description: Slide shows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwardsNightSummary"
+    post:
+      operationId: createJuniorAwardsNight
+      tags: [juniors]
+      summary: Start a slide show for a season, built from the club's awards (admin) (junior)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightInput"
+      responses:
+        "201":
+          description: Created, with slides built from the season's awards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+
+  /juniors/awards-nights/{id}:
+    get:
+      operationId: getJuniorAwardsNight
+      tags: [juniors]
+      summary: One slide show with its slides and warnings (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The slide show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateJuniorAwardsNight
+      tags: [juniors]
+      summary: Update a slide show's details or slides (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteJuniorAwardsNight
+      tags: [juniors]
+      summary: Delete a slide show (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /juniors/awards-nights/{id}/rebuild:
+    post:
+      operationId: rebuildJuniorAwardsNight
+      tags: [juniors]
+      summary: Rebuild the slides from the season's awards, replacing the current slides (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rebuilt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+
+  /juniors/awards-nights/{id}/presenter-link:
+    post:
+      operationId: createJuniorAwardsNightPresenterLink
+      tags: [juniors]
+      summary: Make a new secret presenter link, replacing any earlier one (admin) (junior)
+      description: >-
+        The link opens the full-screen show with no sign-in, winners included,
+        while the deck is ready or presented. A new link stops the old one at once.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with its new link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: revokeJuniorAwardsNightPresenterLink
+      tags: [juniors]
+      summary: Turn the presenter link off (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with no link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+
+  /juniors/awards-nights/{id}/publish:
+    post:
+      operationId: publishJuniorAwardsNight
+      tags: [juniors]
+      summary: After the night, publish the junior winners to the honour board (admin) (junior)
+      description: >-
+        Puts the winners of every junior award revealed on the night (and those
+        awards) on the public junior awards honour board, with public names
+        (the club's junior name style, "Private Player" for a private child),
+        and marks the night published, which stops the presenter link. No
+        Social Studio posts are drafted for junior awards (draftsCreated is
+        always 0). Only a night marked ready, on or after its date. Safe to
+        repeat.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightPublishResult"
+        "404":
+          description: Not found
+        "409":
+          description: The night is still a draft, or its date hasn't come yet
+
+  /juniors/awards-nights/{id}/show:
+    get:
+      operationId: getJuniorAwardsNightShow
+      tags: [juniors]
+      summary: Everything the full-screen show needs, for a rehearsal at any status (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
+  /juniors/awards-night-show/{token}:
+    get:
+      operationId: getJuniorAwardsNightShowByToken
+      tags: [juniors]
+      summary: The full-screen junior show from its secret presenter link (no sign-in)
+      description: >-
+        A junior deck's own link: a senior link never opens it, nor the reverse.
+        Winners show with their full name, a private child as "Private
+        Player", and only photos that pass the junior photo consent rule.
+        Served only while the deck is ready or presented, and only to the club
+        the link belongs to. Any other code, a turned-off link or a draft deck
+        answers 404, so a guess learns nothing.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
+  /juniors/awards:
+    get:
+      operationId: listJuniorAwards
+      tags: [juniors]
+      summary: Public junior awards honour board
+      description: |
+        Published junior awards with their published winners (newest season
+        first). Junior awards are kept completely separate from the senior
+        awards. Names follow the club's junior name style; a private child is
+        "Private Player". No participant ids are returned.
+      responses:
+        "200":
+          description: Junior awards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JuniorAward"
+    post:
+      operationId: createJuniorAward
+      tags: [juniors]
+      summary: Create a junior award (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JuniorAwardInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JuniorAdminAward"
+        "409":
+          description: Another junior award already uses that key
+        "422":
+          description: The sponsor is not one of the club's own
+
+  /juniors/awards/all:
+    get:
+      operationId: listAllJuniorAwards
+      tags: [juniors]
+      summary: Every junior award with every winner and runner-up (admin)
+      responses:
+        "200":
+          description: Junior awards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JuniorAdminAward"
+
+  /juniors/awards/{id}:
+    patch:
+      operationId: updateJuniorAward
+      tags: [juniors]
+      summary: Update a junior award (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JuniorAwardUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JuniorAdminAward"
+        "404":
+          description: Not found
+        "409":
+          description: Another junior award already uses that key
+        "422":
+          description: The sponsor is not one of the club's own
+    delete:
+      operationId: deleteJuniorAward
+      tags: [juniors]
+      summary: Delete a junior award with its winners and runners-up (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /juniors/awards/{id}/winners:
+    post:
+      operationId: createJuniorAwardWinner
+      tags: [juniors]
+      summary: Add a winner to a junior award (admin)
+      description: |
+        A winner is saved unpublished unless `published` is sent: junior
+        winners stay secret until the admin publishes results.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JuniorAwardWinnerInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JuniorAdminAwardWinner"
+        "404":
+          description: Award not found
+        "422":
+          description: A linked player or photo is not one of the club's own, or the photo is not allowed
+
+  /juniors/award-winners/{id}:
+    patch:
+      operationId: updateJuniorAwardWinner
+      tags: [juniors]
+      summary: Update a junior award winner (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JuniorAwardWinnerUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JuniorAdminAwardWinner"
+        "404":
+          description: Not found
+        "422":
+          description: A linked player or photo is not one of the club's own, or the photo is not allowed
+    delete:
+      operationId: deleteJuniorAwardWinner
+      tags: [juniors]
+      summary: Remove a junior award winner (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /juniors/awards/{id}/nominees:
+    post:
+      operationId: createJuniorAwardNominee
+      tags: [juniors]
+      summary: Add a runner-up to a junior award's season (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JuniorAwardNomineeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JuniorAdminAwardNominee"
+        "404":
+          description: Award not found
+        "422":
+          description: The linked player is not one of the club's own
+
+  /juniors/award-nominees/{id}:
+    patch:
+      operationId: updateJuniorAwardNominee
+      tags: [juniors]
+      summary: Update a junior award runner-up (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JuniorAwardNomineeUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JuniorAdminAwardNominee"
+        "404":
+          description: Not found
+        "422":
+          description: The linked player is not one of the club's own
+    delete:
+      operationId: deleteJuniorAwardNominee
+      tags: [juniors]
+      summary: Remove a junior award runner-up (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
   /records-leaderboards:
     get:
       operationId: getRecordsLeaderboards
@@ -20883,6 +21372,374 @@ components:
         published:
           type: boolean
 
+    JuniorAward:
+      type: object
+      description: A published junior award on the public honour board (no participant ids).
+      required: [id, title, description, ageGroup, category, displayOrder, winners]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        ageGroup:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        displayOrder:
+          type: integer
+        winners:
+          type: array
+          items:
+            $ref: "#/components/schemas/JuniorAwardWinner"
+
+    JuniorAwardWinner:
+      type: object
+      required: [id, season, name, displayOrder]
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+        name:
+          type: string
+          description: The public name (club name style; "Private Player" for a private child).
+        displayOrder:
+          type: integer
+
+    JuniorAdminAward:
+      type: object
+      required:
+        [
+          id,
+          key,
+          title,
+          description,
+          ageGroup,
+          category,
+          sponsorId,
+          presenterName,
+          displayOrder,
+          published,
+          winners,
+          nominees,
+        ]
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        ageGroup:
+          type: ["string", "null"]
+          description: A school-year band such as "Year 6"; null means all juniors.
+        category:
+          type: ["string", "null"]
+        sponsorId:
+          type: ["integer", "null"]
+        presenterName:
+          type: ["string", "null"]
+        displayOrder:
+          type: integer
+        published:
+          type: boolean
+        winners:
+          type: array
+          items:
+            $ref: "#/components/schemas/JuniorAdminAwardWinner"
+        nominees:
+          type: array
+          items:
+            $ref: "#/components/schemas/JuniorAdminAwardNominee"
+
+    JuniorAwardPerson:
+      type: object
+      description: A linked junior player, as the admin sees them.
+      required: [participantId, name, known, isPrivate, photoWithheld]
+      properties:
+        participantId:
+          type: string
+        name:
+          type: string
+          description: The full name (admin only).
+        known:
+          type: boolean
+          description: False when the id no longer matches one of the club's juniors.
+        isPrivate:
+          type: boolean
+          description: Private with no admin override, so shown as "Private Player" outside admin.
+        photoWithheld:
+          type: boolean
+
+    JuniorAdminAwardWinner:
+      type: object
+      required:
+        [
+          id,
+          awardId,
+          season,
+          participantIds,
+          people,
+          name,
+          roomName,
+          publicName,
+          citation,
+          photoId,
+          stockPhotoId,
+          photoUrl,
+          photoAllowed,
+          statLineOverride,
+          displayOrder,
+          published,
+        ]
+      properties:
+        id:
+          type: integer
+        awardId:
+          type: integer
+        season:
+          type: integer
+        participantIds:
+          type: array
+          items:
+            type: string
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/JuniorAwardPerson"
+        name:
+          type: string
+          description: The stored name, used only for a winner with no linked player.
+        roomName:
+          type: string
+          description: The name shown on the night (full name; "Private Player" for a private child).
+        publicName:
+          type: string
+          description: The name shown publicly (club name style; "Private Player" for a private child).
+        citation:
+          type: string
+        photoId:
+          type: ["integer", "null"]
+          description: One of the club's junior photos showing this winner.
+        stockPhotoId:
+          type: ["integer", "null"]
+          description: One of the club's approved junior stock photos.
+        photoUrl:
+          type: ["string", "null"]
+          description: The photo the slide would show right now (null when none is allowed).
+        photoAllowed:
+          type: boolean
+          description: False when a chosen photo can't be shown (a child is withheld or private).
+        statLineOverride:
+          type: ["string", "null"]
+        displayOrder:
+          type: integer
+        published:
+          type: boolean
+
+    JuniorAdminAwardNominee:
+      type: object
+      required: [id, awardId, season, placing, participantId, name, roomName, scoreLabel]
+      properties:
+        id:
+          type: integer
+        awardId:
+          type: integer
+        season:
+          type: integer
+        placing:
+          type: integer
+        participantId:
+          type: ["string", "null"]
+        name:
+          type: string
+          description: The stored name, used only when no player is linked.
+        roomName:
+          type: string
+          description: The name shown on the night ("Private Player" for a private child).
+        scoreLabel:
+          type: ["string", "null"]
+
+    JuniorAwardInput:
+      type: object
+      required: [title]
+      properties:
+        key:
+          type: string
+          maxLength: 80
+          description: Made from the title when left out.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        ageGroup:
+          type: ["string", "null"]
+          maxLength: 60
+        category:
+          type: ["string", "null"]
+          maxLength: 60
+        sponsorId:
+          type: ["integer", "null"]
+          minimum: 1
+        presenterName:
+          type: ["string", "null"]
+          maxLength: 120
+        displayOrder:
+          type: integer
+        published:
+          type: boolean
+
+    JuniorAwardUpdate:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 80
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        ageGroup:
+          type: ["string", "null"]
+          maxLength: 60
+        category:
+          type: ["string", "null"]
+          maxLength: 60
+        sponsorId:
+          type: ["integer", "null"]
+          minimum: 1
+        presenterName:
+          type: ["string", "null"]
+          maxLength: 120
+        displayOrder:
+          type: integer
+        published:
+          type: boolean
+
+    JuniorAwardWinnerInput:
+      type: object
+      required: [season]
+      properties:
+        season:
+          type: integer
+          minimum: 1900
+          maximum: 2200
+        participantIds:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+        name:
+          type: string
+          maxLength: 120
+          description: Needed when no player is linked.
+        citation:
+          type: string
+          maxLength: 600
+        photoId:
+          type: ["integer", "null"]
+          minimum: 1
+        stockPhotoId:
+          type: ["integer", "null"]
+          minimum: 1
+        statLineOverride:
+          type: ["string", "null"]
+          maxLength: 120
+        displayOrder:
+          type: integer
+        published:
+          type: boolean
+
+    JuniorAwardWinnerUpdate:
+      type: object
+      properties:
+        season:
+          type: integer
+          minimum: 1900
+          maximum: 2200
+        participantIds:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+        name:
+          type: string
+          maxLength: 120
+        citation:
+          type: string
+          maxLength: 600
+        photoId:
+          type: ["integer", "null"]
+          minimum: 1
+        stockPhotoId:
+          type: ["integer", "null"]
+          minimum: 1
+        statLineOverride:
+          type: ["string", "null"]
+          maxLength: 120
+        displayOrder:
+          type: integer
+        published:
+          type: boolean
+
+    JuniorAwardNomineeInput:
+      type: object
+      required: [season, placing]
+      properties:
+        season:
+          type: integer
+          minimum: 1900
+          maximum: 2200
+        placing:
+          type: integer
+          minimum: 2
+          maximum: 20
+        participantId:
+          type: ["string", "null"]
+          maxLength: 80
+        name:
+          type: string
+          maxLength: 120
+        scoreLabel:
+          type: ["string", "null"]
+          maxLength: 40
+
+    JuniorAwardNomineeUpdate:
+      type: object
+      properties:
+        season:
+          type: integer
+          minimum: 1900
+          maximum: 2200
+        placing:
+          type: integer
+          minimum: 2
+          maximum: 20
+        participantId:
+          type: ["string", "null"]
+          maxLength: 80
+        name:
+          type: string
+          maxLength: 120
+        scoreLabel:
+          type: ["string", "null"]
+          maxLength: 40
+
     RecordsLeaderboards:
       type: object
       required: [roleRecords, awardRecords]
@@ -30294,6 +31151,12 @@ components:
         createdAt:
           type: string
           format: date-time
+        canShow:
+          type: boolean
+          description: >-
+            Whether the photo may be shown outside admin right now (every child
+            tagged on it passes the junior photo consent rule). Set by the
+            player's photo list.
 
     AddJuniorPhotoBody:
       type: object

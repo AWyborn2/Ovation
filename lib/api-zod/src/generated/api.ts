@@ -7590,6 +7590,861 @@ export const DeleteJuniorOfficeBearerParams = zod.object({
 
 
 /**
+ * @summary The club's awards night slide shows, newest season first (admin) (junior)
+ */
+export const ListJuniorAwardsNightsResponseItem = zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "eventDate": zod.coerce.date().nullable(),
+  "slideCount": zod.number(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListJuniorAwardsNightsResponse = zod.array(ListJuniorAwardsNightsResponseItem)
+
+
+/**
+ * @summary Start a slide show for a season, built from the club's awards (admin) (junior)
+ */
+export const createJuniorAwardsNightBodySeasonMin = 1900;
+export const createJuniorAwardsNightBodySeasonMax = 2100;
+
+export const createJuniorAwardsNightBodyTitleMax = 120;
+
+
+
+export const CreateJuniorAwardsNightBody = zod.object({
+  "season": zod.number().min(createJuniorAwardsNightBodySeasonMin).max(createJuniorAwardsNightBodySeasonMax),
+  "title": zod.string().min(1).max(createJuniorAwardsNightBodyTitleMax).optional()
+})
+
+
+/**
+ * @summary One slide show with its slides and warnings (admin) (junior)
+ */
+export const GetJuniorAwardsNightParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const getJuniorAwardsNightResponseSlidesItemIdMax = 40;
+
+export const getJuniorAwardsNightResponseSlidesItemHeadingMax = 120;
+
+export const getJuniorAwardsNightResponseSlidesItemBodyMax = 1000;
+
+export const getJuniorAwardsNightResponseSlidesItemNotesMax = 2000;
+
+
+
+export const GetJuniorAwardsNightResponse = zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(getJuniorAwardsNightResponseSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(getJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(getJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(getJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
+  "awardId": zod.number().nullable(),
+  "message": zod.string()
+})).describe('Things to fix before the night (computed, not stored).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a slide show's details or slides (admin) (junior)
+ */
+export const UpdateJuniorAwardsNightParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateJuniorAwardsNightBodyTitleMax = 120;
+
+export const updateJuniorAwardsNightBodyVenueMax = 120;
+
+export const updateJuniorAwardsNightBodyPackIdMax = 60;
+
+export const updateJuniorAwardsNightBodySlidesItemIdMax = 40;
+
+export const updateJuniorAwardsNightBodySlidesItemHeadingMax = 120;
+
+export const updateJuniorAwardsNightBodySlidesItemBodyMax = 1000;
+
+export const updateJuniorAwardsNightBodySlidesItemNotesMax = 2000;
+
+export const updateJuniorAwardsNightBodySlidesMax = 150;
+
+
+
+export const UpdateJuniorAwardsNightBody = zod.object({
+  "title": zod.string().min(1).max(updateJuniorAwardsNightBodyTitleMax).optional(),
+  "eventDate": zod.coerce.date().nullish(),
+  "venue": zod.string().max(updateJuniorAwardsNightBodyVenueMax).nullish(),
+  "status": zod.enum(['draft', 'ready']).optional().describe('Presenting and publishing are their own steps (later phases).'),
+  "packId": zod.string().max(updateJuniorAwardsNightBodyPackIdMax).nullish(),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateJuniorAwardsNightBodySlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(updateJuniorAwardsNightBodySlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(updateJuniorAwardsNightBodySlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(updateJuniorAwardsNightBodySlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')).max(updateJuniorAwardsNightBodySlidesMax).optional()
+})
+
+export const updateJuniorAwardsNightResponseSlidesItemIdMax = 40;
+
+export const updateJuniorAwardsNightResponseSlidesItemHeadingMax = 120;
+
+export const updateJuniorAwardsNightResponseSlidesItemBodyMax = 1000;
+
+export const updateJuniorAwardsNightResponseSlidesItemNotesMax = 2000;
+
+
+
+export const UpdateJuniorAwardsNightResponse = zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateJuniorAwardsNightResponseSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(updateJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(updateJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(updateJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
+  "awardId": zod.number().nullable(),
+  "message": zod.string()
+})).describe('Things to fix before the night (computed, not stored).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a slide show (admin) (junior)
+ */
+export const DeleteJuniorAwardsNightParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Rebuild the slides from the season's awards, replacing the current slides (admin) (junior)
+ */
+export const RebuildJuniorAwardsNightParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const rebuildJuniorAwardsNightResponseSlidesItemIdMax = 40;
+
+export const rebuildJuniorAwardsNightResponseSlidesItemHeadingMax = 120;
+
+export const rebuildJuniorAwardsNightResponseSlidesItemBodyMax = 1000;
+
+export const rebuildJuniorAwardsNightResponseSlidesItemNotesMax = 2000;
+
+
+
+export const RebuildJuniorAwardsNightResponse = zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(rebuildJuniorAwardsNightResponseSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
+  "awardId": zod.number().nullable(),
+  "message": zod.string()
+})).describe('Things to fix before the night (computed, not stored).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * The link opens the full-screen show with no sign-in, winners included, while the deck is ready or presented. A new link stops the old one at once.
+ * @summary Make a new secret presenter link, replacing any earlier one (admin) (junior)
+ */
+export const CreateJuniorAwardsNightPresenterLinkParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const createJuniorAwardsNightPresenterLinkResponseSlidesItemIdMax = 40;
+
+export const createJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax = 120;
+
+export const createJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax = 1000;
+
+export const createJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax = 2000;
+
+
+
+export const CreateJuniorAwardsNightPresenterLinkResponse = zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(createJuniorAwardsNightPresenterLinkResponseSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
+  "awardId": zod.number().nullable(),
+  "message": zod.string()
+})).describe('Things to fix before the night (computed, not stored).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Turn the presenter link off (admin) (junior)
+ */
+export const RevokeJuniorAwardsNightPresenterLinkParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const revokeJuniorAwardsNightPresenterLinkResponseSlidesItemIdMax = 40;
+
+export const revokeJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax = 120;
+
+export const revokeJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax = 1000;
+
+export const revokeJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax = 2000;
+
+
+
+export const RevokeJuniorAwardsNightPresenterLinkResponse = zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
+  "awardId": zod.number().nullable(),
+  "message": zod.string()
+})).describe('Things to fix before the night (computed, not stored).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * Puts the winners of every junior award revealed on the night (and those awards) on the public junior awards honour board, with public names (the club's junior name style, "Private Player" for a private child), and marks the night published, which stops the presenter link. No Social Studio posts are drafted for junior awards (draftsCreated is always 0). Only a night marked ready, on or after its date. Safe to repeat.
+ * @summary After the night, publish the junior winners to the honour board (admin) (junior)
+ */
+export const PublishJuniorAwardsNightParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const publishJuniorAwardsNightResponseNightSlidesItemIdMax = 40;
+
+export const publishJuniorAwardsNightResponseNightSlidesItemHeadingMax = 120;
+
+export const publishJuniorAwardsNightResponseNightSlidesItemBodyMax = 1000;
+
+export const publishJuniorAwardsNightResponseNightSlidesItemNotesMax = 2000;
+
+
+
+export const PublishJuniorAwardsNightResponse = zod.object({
+  "night": zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(publishJuniorAwardsNightResponseNightSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
+  "awardId": zod.number().nullable(),
+  "message": zod.string()
+})).describe('Things to fix before the night (computed, not stored).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "winnersPublished": zod.number().describe('Winners put on the website by this run (already public ones not counted).'),
+  "awardsPublished": zod.number().describe('Awards put on the website by this run.'),
+  "draftsCreated": zod.number().describe('New announcement drafts in the Social Studio queue.')
+})
+
+
+/**
+ * @summary Everything the full-screen show needs, for a rehearsal at any status (admin) (junior)
+ */
+export const GetJuniorAwardsNightShowParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const getJuniorAwardsNightShowResponseSlidesItemIdMax = 40;
+
+export const getJuniorAwardsNightShowResponseSlidesItemHeadingMax = 120;
+
+export const getJuniorAwardsNightShowResponseSlidesItemBodyMax = 1000;
+
+export const getJuniorAwardsNightShowResponseSlidesItemNotesMax = 2000;
+
+
+
+export const GetJuniorAwardsNightShowResponse = zod.object({
+  "title": zod.string(),
+  "season": zod.number(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(getJuniorAwardsNightShowResponseSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "awards": zod.array(zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "category": zod.string().nullable(),
+  "sponsorId": zod.number().nullable(),
+  "presenterName": zod.string().nullable(),
+  "winners": zod.array(zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "name": zod.string(),
+  "displayOrder": zod.number(),
+  "citation": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "statLineOverride": zod.string().nullable()
+})),
+  "nominees": zod.array(zod.object({
+  "season": zod.number(),
+  "placing": zod.number(),
+  "name": zod.string()
+}))
+}))
+}).describe('What the full-screen show draws: the slides to show (skipped ones left out) and, for the awards on them, only what the slides print.')
+
+
+/**
+ * A junior deck's own link: a senior link never opens it, nor the reverse. Winners show with their full name, a private child as "Private Player", and only photos that pass the junior photo consent rule. Served only while the deck is ready or presented, and only to the club the link belongs to. Any other code, a turned-off link or a draft deck answers 404, so a guess learns nothing.
+ * @summary The full-screen junior show from its secret presenter link (no sign-in)
+ */
+export const getJuniorAwardsNightShowByTokenPathTokenMax = 128;
+
+
+
+export const GetJuniorAwardsNightShowByTokenParams = zod.object({
+  "token": zod.coerce.string().max(getJuniorAwardsNightShowByTokenPathTokenMax)
+})
+
+export const getJuniorAwardsNightShowByTokenResponseSlidesItemIdMax = 40;
+
+export const getJuniorAwardsNightShowByTokenResponseSlidesItemHeadingMax = 120;
+
+export const getJuniorAwardsNightShowByTokenResponseSlidesItemBodyMax = 1000;
+
+export const getJuniorAwardsNightShowByTokenResponseSlidesItemNotesMax = 2000;
+
+
+
+export const GetJuniorAwardsNightShowByTokenResponse = zod.object({
+  "title": zod.string(),
+  "season": zod.number(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(getJuniorAwardsNightShowByTokenResponseSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "awards": zod.array(zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "category": zod.string().nullable(),
+  "sponsorId": zod.number().nullable(),
+  "presenterName": zod.string().nullable(),
+  "winners": zod.array(zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "name": zod.string(),
+  "displayOrder": zod.number(),
+  "citation": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "statLineOverride": zod.string().nullable()
+})),
+  "nominees": zod.array(zod.object({
+  "season": zod.number(),
+  "placing": zod.number(),
+  "name": zod.string()
+}))
+}))
+}).describe('What the full-screen show draws: the slides to show (skipped ones left out) and, for the awards on them, only what the slides print.')
+
+
+/**
+ * Published junior awards with their published winners (newest season
+first). Junior awards are kept completely separate from the senior
+awards. Names follow the club's junior name style; a private child is
+"Private Player". No participant ids are returned.
+
+ * @summary Public junior awards honour board
+ */
+export const ListJuniorAwardsResponseItem = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "ageGroup": zod.string().nullable(),
+  "category": zod.string().nullable(),
+  "displayOrder": zod.number(),
+  "winners": zod.array(zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "name": zod.string().describe('The public name (club name style; \"Private Player\" for a private child).'),
+  "displayOrder": zod.number()
+}))
+}).describe('A published junior award on the public honour board (no participant ids).')
+export const ListJuniorAwardsResponse = zod.array(ListJuniorAwardsResponseItem)
+
+
+/**
+ * @summary Create a junior award (admin)
+ */
+export const createJuniorAwardBodyKeyMax = 80;
+
+export const createJuniorAwardBodyTitleMax = 120;
+
+export const createJuniorAwardBodyDescriptionMax = 1000;
+
+export const createJuniorAwardBodyAgeGroupMax = 60;
+
+export const createJuniorAwardBodyCategoryMax = 60;
+
+
+export const createJuniorAwardBodyPresenterNameMax = 120;
+
+
+
+export const CreateJuniorAwardBody = zod.object({
+  "key": zod.string().max(createJuniorAwardBodyKeyMax).optional().describe('Made from the title when left out.'),
+  "title": zod.string().min(1).max(createJuniorAwardBodyTitleMax),
+  "description": zod.string().max(createJuniorAwardBodyDescriptionMax).optional(),
+  "ageGroup": zod.string().max(createJuniorAwardBodyAgeGroupMax).nullish(),
+  "category": zod.string().max(createJuniorAwardBodyCategoryMax).nullish(),
+  "sponsorId": zod.number().min(1).nullish(),
+  "presenterName": zod.string().max(createJuniorAwardBodyPresenterNameMax).nullish(),
+  "displayOrder": zod.number().optional(),
+  "published": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Every junior award with every winner and runner-up (admin)
+ */
+export const ListAllJuniorAwardsResponseItem = zod.object({
+  "id": zod.number(),
+  "key": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "ageGroup": zod.string().nullable().describe('A school-year band such as \"Year 6\"; null means all juniors.'),
+  "category": zod.string().nullable(),
+  "sponsorId": zod.number().nullable(),
+  "presenterName": zod.string().nullable(),
+  "displayOrder": zod.number(),
+  "published": zod.boolean(),
+  "winners": zod.array(zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "participantIds": zod.array(zod.string()),
+  "people": zod.array(zod.object({
+  "participantId": zod.string(),
+  "name": zod.string().describe('The full name (admin only).'),
+  "known": zod.boolean().describe('False when the id no longer matches one of the club\'s juniors.'),
+  "isPrivate": zod.boolean().describe('Private with no admin override, so shown as \"Private Player\" outside admin.'),
+  "photoWithheld": zod.boolean()
+}).describe('A linked junior player, as the admin sees them.')),
+  "name": zod.string().describe('The stored name, used only for a winner with no linked player.'),
+  "roomName": zod.string().describe('The name shown on the night (full name; \"Private Player\" for a private child).'),
+  "publicName": zod.string().describe('The name shown publicly (club name style; \"Private Player\" for a private child).'),
+  "citation": zod.string(),
+  "photoId": zod.number().nullable().describe('One of the club\'s junior photos showing this winner.'),
+  "stockPhotoId": zod.number().nullable().describe('One of the club\'s approved junior stock photos.'),
+  "photoUrl": zod.string().nullable().describe('The photo the slide would show right now (null when none is allowed).'),
+  "photoAllowed": zod.boolean().describe('False when a chosen photo can\'t be shown (a child is withheld or private).'),
+  "statLineOverride": zod.string().nullable(),
+  "displayOrder": zod.number(),
+  "published": zod.boolean()
+})),
+  "nominees": zod.array(zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "placing": zod.number(),
+  "participantId": zod.string().nullable(),
+  "name": zod.string().describe('The stored name, used only when no player is linked.'),
+  "roomName": zod.string().describe('The name shown on the night (\"Private Player\" for a private child).'),
+  "scoreLabel": zod.string().nullable()
+}))
+})
+export const ListAllJuniorAwardsResponse = zod.array(ListAllJuniorAwardsResponseItem)
+
+
+/**
+ * @summary Update a junior award (admin)
+ */
+export const UpdateJuniorAwardParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateJuniorAwardBodyKeyMax = 80;
+
+export const updateJuniorAwardBodyTitleMax = 120;
+
+export const updateJuniorAwardBodyDescriptionMax = 1000;
+
+export const updateJuniorAwardBodyAgeGroupMax = 60;
+
+export const updateJuniorAwardBodyCategoryMax = 60;
+
+
+export const updateJuniorAwardBodyPresenterNameMax = 120;
+
+
+
+export const UpdateJuniorAwardBody = zod.object({
+  "key": zod.string().min(1).max(updateJuniorAwardBodyKeyMax).optional(),
+  "title": zod.string().min(1).max(updateJuniorAwardBodyTitleMax).optional(),
+  "description": zod.string().max(updateJuniorAwardBodyDescriptionMax).optional(),
+  "ageGroup": zod.string().max(updateJuniorAwardBodyAgeGroupMax).nullish(),
+  "category": zod.string().max(updateJuniorAwardBodyCategoryMax).nullish(),
+  "sponsorId": zod.number().min(1).nullish(),
+  "presenterName": zod.string().max(updateJuniorAwardBodyPresenterNameMax).nullish(),
+  "displayOrder": zod.number().optional(),
+  "published": zod.boolean().optional()
+})
+
+export const UpdateJuniorAwardResponse = zod.object({
+  "id": zod.number(),
+  "key": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "ageGroup": zod.string().nullable().describe('A school-year band such as \"Year 6\"; null means all juniors.'),
+  "category": zod.string().nullable(),
+  "sponsorId": zod.number().nullable(),
+  "presenterName": zod.string().nullable(),
+  "displayOrder": zod.number(),
+  "published": zod.boolean(),
+  "winners": zod.array(zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "participantIds": zod.array(zod.string()),
+  "people": zod.array(zod.object({
+  "participantId": zod.string(),
+  "name": zod.string().describe('The full name (admin only).'),
+  "known": zod.boolean().describe('False when the id no longer matches one of the club\'s juniors.'),
+  "isPrivate": zod.boolean().describe('Private with no admin override, so shown as \"Private Player\" outside admin.'),
+  "photoWithheld": zod.boolean()
+}).describe('A linked junior player, as the admin sees them.')),
+  "name": zod.string().describe('The stored name, used only for a winner with no linked player.'),
+  "roomName": zod.string().describe('The name shown on the night (full name; \"Private Player\" for a private child).'),
+  "publicName": zod.string().describe('The name shown publicly (club name style; \"Private Player\" for a private child).'),
+  "citation": zod.string(),
+  "photoId": zod.number().nullable().describe('One of the club\'s junior photos showing this winner.'),
+  "stockPhotoId": zod.number().nullable().describe('One of the club\'s approved junior stock photos.'),
+  "photoUrl": zod.string().nullable().describe('The photo the slide would show right now (null when none is allowed).'),
+  "photoAllowed": zod.boolean().describe('False when a chosen photo can\'t be shown (a child is withheld or private).'),
+  "statLineOverride": zod.string().nullable(),
+  "displayOrder": zod.number(),
+  "published": zod.boolean()
+})),
+  "nominees": zod.array(zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "placing": zod.number(),
+  "participantId": zod.string().nullable(),
+  "name": zod.string().describe('The stored name, used only when no player is linked.'),
+  "roomName": zod.string().describe('The name shown on the night (\"Private Player\" for a private child).'),
+  "scoreLabel": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Delete a junior award with its winners and runners-up (admin)
+ */
+export const DeleteJuniorAwardParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * A winner is saved unpublished unless `published` is sent: junior
+winners stay secret until the admin publishes results.
+
+ * @summary Add a winner to a junior award (admin)
+ */
+export const CreateJuniorAwardWinnerParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const createJuniorAwardWinnerBodySeasonMin = 1900;
+export const createJuniorAwardWinnerBodySeasonMax = 2200;
+
+export const createJuniorAwardWinnerBodyParticipantIdsItemMax = 80;
+
+export const createJuniorAwardWinnerBodyParticipantIdsMax = 6;
+
+export const createJuniorAwardWinnerBodyNameMax = 120;
+
+export const createJuniorAwardWinnerBodyCitationMax = 600;
+
+
+
+export const createJuniorAwardWinnerBodyStatLineOverrideMax = 120;
+
+
+
+export const CreateJuniorAwardWinnerBody = zod.object({
+  "season": zod.number().min(createJuniorAwardWinnerBodySeasonMin).max(createJuniorAwardWinnerBodySeasonMax),
+  "participantIds": zod.array(zod.string().min(1).max(createJuniorAwardWinnerBodyParticipantIdsItemMax)).max(createJuniorAwardWinnerBodyParticipantIdsMax).optional(),
+  "name": zod.string().max(createJuniorAwardWinnerBodyNameMax).optional().describe('Needed when no player is linked.'),
+  "citation": zod.string().max(createJuniorAwardWinnerBodyCitationMax).optional(),
+  "photoId": zod.number().min(1).nullish(),
+  "stockPhotoId": zod.number().min(1).nullish(),
+  "statLineOverride": zod.string().max(createJuniorAwardWinnerBodyStatLineOverrideMax).nullish(),
+  "displayOrder": zod.number().optional(),
+  "published": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Update a junior award winner (admin)
+ */
+export const UpdateJuniorAwardWinnerParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateJuniorAwardWinnerBodySeasonMin = 1900;
+export const updateJuniorAwardWinnerBodySeasonMax = 2200;
+
+export const updateJuniorAwardWinnerBodyParticipantIdsItemMax = 80;
+
+export const updateJuniorAwardWinnerBodyParticipantIdsMax = 6;
+
+export const updateJuniorAwardWinnerBodyNameMax = 120;
+
+export const updateJuniorAwardWinnerBodyCitationMax = 600;
+
+
+
+export const updateJuniorAwardWinnerBodyStatLineOverrideMax = 120;
+
+
+
+export const UpdateJuniorAwardWinnerBody = zod.object({
+  "season": zod.number().min(updateJuniorAwardWinnerBodySeasonMin).max(updateJuniorAwardWinnerBodySeasonMax).optional(),
+  "participantIds": zod.array(zod.string().min(1).max(updateJuniorAwardWinnerBodyParticipantIdsItemMax)).max(updateJuniorAwardWinnerBodyParticipantIdsMax).optional(),
+  "name": zod.string().max(updateJuniorAwardWinnerBodyNameMax).optional(),
+  "citation": zod.string().max(updateJuniorAwardWinnerBodyCitationMax).optional(),
+  "photoId": zod.number().min(1).nullish(),
+  "stockPhotoId": zod.number().min(1).nullish(),
+  "statLineOverride": zod.string().max(updateJuniorAwardWinnerBodyStatLineOverrideMax).nullish(),
+  "displayOrder": zod.number().optional(),
+  "published": zod.boolean().optional()
+})
+
+export const UpdateJuniorAwardWinnerResponse = zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "participantIds": zod.array(zod.string()),
+  "people": zod.array(zod.object({
+  "participantId": zod.string(),
+  "name": zod.string().describe('The full name (admin only).'),
+  "known": zod.boolean().describe('False when the id no longer matches one of the club\'s juniors.'),
+  "isPrivate": zod.boolean().describe('Private with no admin override, so shown as \"Private Player\" outside admin.'),
+  "photoWithheld": zod.boolean()
+}).describe('A linked junior player, as the admin sees them.')),
+  "name": zod.string().describe('The stored name, used only for a winner with no linked player.'),
+  "roomName": zod.string().describe('The name shown on the night (full name; \"Private Player\" for a private child).'),
+  "publicName": zod.string().describe('The name shown publicly (club name style; \"Private Player\" for a private child).'),
+  "citation": zod.string(),
+  "photoId": zod.number().nullable().describe('One of the club\'s junior photos showing this winner.'),
+  "stockPhotoId": zod.number().nullable().describe('One of the club\'s approved junior stock photos.'),
+  "photoUrl": zod.string().nullable().describe('The photo the slide would show right now (null when none is allowed).'),
+  "photoAllowed": zod.boolean().describe('False when a chosen photo can\'t be shown (a child is withheld or private).'),
+  "statLineOverride": zod.string().nullable(),
+  "displayOrder": zod.number(),
+  "published": zod.boolean()
+})
+
+
+/**
+ * @summary Remove a junior award winner (admin)
+ */
+export const DeleteJuniorAwardWinnerParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Add a runner-up to a junior award's season (admin)
+ */
+export const CreateJuniorAwardNomineeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const createJuniorAwardNomineeBodySeasonMin = 1900;
+export const createJuniorAwardNomineeBodySeasonMax = 2200;
+
+export const createJuniorAwardNomineeBodyPlacingMin = 2;
+export const createJuniorAwardNomineeBodyPlacingMax = 20;
+
+export const createJuniorAwardNomineeBodyParticipantIdMax = 80;
+
+export const createJuniorAwardNomineeBodyNameMax = 120;
+
+export const createJuniorAwardNomineeBodyScoreLabelMax = 40;
+
+
+
+export const CreateJuniorAwardNomineeBody = zod.object({
+  "season": zod.number().min(createJuniorAwardNomineeBodySeasonMin).max(createJuniorAwardNomineeBodySeasonMax),
+  "placing": zod.number().min(createJuniorAwardNomineeBodyPlacingMin).max(createJuniorAwardNomineeBodyPlacingMax),
+  "participantId": zod.string().max(createJuniorAwardNomineeBodyParticipantIdMax).nullish(),
+  "name": zod.string().max(createJuniorAwardNomineeBodyNameMax).optional(),
+  "scoreLabel": zod.string().max(createJuniorAwardNomineeBodyScoreLabelMax).nullish()
+})
+
+
+/**
+ * @summary Update a junior award runner-up (admin)
+ */
+export const UpdateJuniorAwardNomineeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateJuniorAwardNomineeBodySeasonMin = 1900;
+export const updateJuniorAwardNomineeBodySeasonMax = 2200;
+
+export const updateJuniorAwardNomineeBodyPlacingMin = 2;
+export const updateJuniorAwardNomineeBodyPlacingMax = 20;
+
+export const updateJuniorAwardNomineeBodyParticipantIdMax = 80;
+
+export const updateJuniorAwardNomineeBodyNameMax = 120;
+
+export const updateJuniorAwardNomineeBodyScoreLabelMax = 40;
+
+
+
+export const UpdateJuniorAwardNomineeBody = zod.object({
+  "season": zod.number().min(updateJuniorAwardNomineeBodySeasonMin).max(updateJuniorAwardNomineeBodySeasonMax).optional(),
+  "placing": zod.number().min(updateJuniorAwardNomineeBodyPlacingMin).max(updateJuniorAwardNomineeBodyPlacingMax).optional(),
+  "participantId": zod.string().max(updateJuniorAwardNomineeBodyParticipantIdMax).nullish(),
+  "name": zod.string().max(updateJuniorAwardNomineeBodyNameMax).optional(),
+  "scoreLabel": zod.string().max(updateJuniorAwardNomineeBodyScoreLabelMax).nullish()
+})
+
+export const UpdateJuniorAwardNomineeResponse = zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "placing": zod.number(),
+  "participantId": zod.string().nullable(),
+  "name": zod.string().describe('The stored name, used only when no player is linked.'),
+  "roomName": zod.string().describe('The name shown on the night (\"Private Player\" for a private child).'),
+  "scoreLabel": zod.string().nullable()
+})
+
+
+/**
+ * @summary Remove a junior award runner-up (admin)
+ */
+export const DeleteJuniorAwardNomineeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
  * Public, auto-derived "Notable Honour Board Records": ranked
 leaderboards for most seasons in each club office-bearer role and most
 wins of each club award. Derived only from PUBLISHED club roles and
@@ -17559,7 +18414,8 @@ export const ListJuniorPhotosResponseItem = zod.object({
   "url": zod.string(),
   "thumbUrl": zod.string().nullable(),
   "isDefault": zod.boolean(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "canShow": zod.boolean().optional().describe('Whether the photo may be shown outside admin right now (every child tagged on it passes the junior photo consent rule). Set by the player\'s photo list.')
 }).describe('A junior player\'s photo the club\'s admin uploaded. `url` and `thumbUrl` are gated: they serve the image only while the player is allowed a photo (not withheld, not private) or to a signed-in admin.')
 export const ListJuniorPhotosResponse = zod.array(ListJuniorPhotosResponseItem)
 
@@ -17600,7 +18456,8 @@ export const SetDefaultJuniorPhotoResponse = zod.object({
   "url": zod.string(),
   "thumbUrl": zod.string().nullable(),
   "isDefault": zod.boolean(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "canShow": zod.boolean().optional().describe('Whether the photo may be shown outside admin right now (every child tagged on it passes the junior photo consent rule). Set by the player\'s photo list.')
 }).describe('A junior player\'s photo the club\'s admin uploaded. `url` and `thumbUrl` are gated: they serve the image only while the player is allowed a photo (not withheld, not private) or to a signed-in admin.')
 
 

@@ -5,6 +5,8 @@ import photoLibraryRouter from "./juniors-photo-library";
 import matchesRouter from "./juniors-matches";
 import leaderboardsRouter from "./juniors-leaderboards";
 import honoursRouter from "./juniors-honours";
+import awardsRouter from "./juniors-awards";
+import awardsNightsRouter from "./juniors-awards-nights";
 
 /**
  * JUNIORS read API. This data is kept COMPLETELY SEPARATE from the senior
@@ -31,6 +33,8 @@ import honoursRouter from "./juniors-honours";
  *  - `juniors-leaderboards.ts` overview, top performers, leaderboards,
  *                              social milestones
  *  - `juniors-honours.ts`      premierships, office bearers
+ *  - `juniors-awards.ts`       junior awards, winners, runners-up (awards night Phase 7)
+ *  - `juniors-awards-nights.ts` junior awards night decks, show, publish (Phase 7c)
  *
  * Sub-routers are mounted in the order their routes were originally
  * registered (leaderboards first: overview/top-performers led the file).
@@ -43,5 +47,7 @@ router.use(playersRouter);
 router.use(photosRouter);
 router.use(photoLibraryRouter);
 router.use(honoursRouter);
+router.use(awardsRouter);
+router.use(awardsNightsRouter);
 
 export default router;

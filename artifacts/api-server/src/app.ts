@@ -136,6 +136,8 @@ app.use("/api/club-templates", clubTemplateBodies);
 const awardsNightBodies = express.Router();
 awardsNightBodies.patch("/:id", tenantContext, requireAdmin, express.json({ limit: "1mb" }));
 app.use("/api/awards-nights", awardsNightBodies);
+// The junior awards night (Phase 7) saves the same deck shape.
+app.use("/api/juniors/awards-nights", awardsNightBodies);
 
 // Explicit body ceilings, pinned at body-parser's own default rather than left
 // implicit. Bodies here are small JSON (settings patches, import reconcile

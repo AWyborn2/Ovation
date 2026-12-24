@@ -108,8 +108,33 @@ function redactText(value: string, w: WithheldNames): string {
 /** Keys that never hold a person's name (identifiers, styling, URLs). */
 const SKIP_KEYS = new Set(["kind", "id", "key", "grade", "ageGroup", "teamName", "opponent"]);
 
-function walk(node: unknown, w: WithheldNames, junior: boolean, hits: { n: number }): unknown {
-  if (Array.isArray(node)) return node.map((x) => walk(x, w, junior, hits));
+/**
+ * Lists of plain names, redacted item by item (an awards night runners-up
+ * slide's `names`, a scorecard's `didNotBat`). Other string lists (layer keys,
+ * grades, logos) are never touched.
+ */
+const NAME_LIST_KEYS = new Set(["names", "didNotBat"]);
+const nameField = (key: string | undefined) => key !== undefined && NAME_LIST_KEYS.has(key);
+
+function walk(
+  node: unknown,
+  w: WithheldNames,
+  junior: boolean,
+  hits: { n: number },
+  key?: string,
+): unknown {
+  if (Array.isArray(node)) {
+    // A list of plain names (an awards night runners-up slide's `names`) is
+    // redacted like a single name field.
+    return node.map((x) => {
+      if (junior && typeof x === "string" && nameField(key)) {
+        const next = redactText(x, w);
+        if (next !== x) hits.n++;
+        return next;
+      }
+      return walk(x, w, junior, hits, key);
+    });
+  }
   if (!node || typeof node !== "object") return node;
   const obj = node as Record<string, unknown>;
   const here = junior || obj.junior === true;
@@ -126,7 +151,7 @@ function walk(node: unknown, w: WithheldNames, junior: boolean, hits: { n: numbe
       if (next !== v) hits.n++;
       out[k] = next;
     } else {
-      out[k] = walk(v, w, here, hits);
+      out[k] = walk(v, w, here, hits, k);
     }
   }
   return out;

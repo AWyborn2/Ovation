@@ -272,7 +272,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     href: "/admin/honours",
     icon: Trophy,
     description:
-      "Premierships, awards, Team of the Decade, caps, life members, hat-tricks and junior premierships.",
+      "Premierships, awards, Team of the Decade, caps, life members, hat-tricks, junior premierships and junior awards.",
     tabs: [
       { value: "premierships", label: "Premierships", path: "/admin/honours", feature: "curation" },
       { value: "awards", label: "Awards", path: "/admin/honours/awards", feature: "curation" },
@@ -305,6 +305,18 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         value: "junior-premierships",
         label: "Junior premierships",
         path: "/admin/honours/junior-premierships",
+      },
+      {
+        value: "junior-awards",
+        label: "Junior awards",
+        path: "/admin/honours/junior-awards",
+        feature: "curation",
+      },
+      {
+        value: "junior-awards-night",
+        label: "Junior awards night",
+        path: "/admin/honours/junior-awards-night",
+        feature: "curation",
       },
     ],
   },

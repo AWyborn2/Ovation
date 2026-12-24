@@ -3,16 +3,27 @@ import { useListJuniorPlayers, getListJuniorPlayersQueryKey } from "@workspace/a
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-export type SelectedJuniorPlayer = { participantId: string; displayName: string };
+export type SelectedJuniorPlayer = {
+  participantId: string;
+  displayName: string;
+  /** Private with no admin override (shown as "Private Player" in public); admin pickers only. */
+  isPrivate?: boolean;
+};
 
 export function JuniorPlayerTypeahead({
   value,
   onChange,
   placeholder = "Search junior players…",
+  includePrivate = false,
+  inputId,
 }: {
   value: SelectedJuniorPlayer | null;
   onChange: (p: SelectedJuniorPlayer | null) => void;
   placeholder?: string;
+  /** Admin pickers: also find private players (marked "private" in the list). */
+  includePrivate?: boolean;
+  /** The search box's id, for a <Label htmlFor>. */
+  inputId?: string;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -28,7 +39,10 @@ export function JuniorPlayerTypeahead({
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  const params = useMemo(() => ({ search: query }), [query]);
+  const params = useMemo(
+    () => (includePrivate ? { search: query, includePrivate: true } : { search: query }),
+    [query, includePrivate],
+  );
   const { data } = useListJuniorPlayers(params, {
     query: {
       enabled: open && query.trim().length > 0,
@@ -62,6 +76,7 @@ export function JuniorPlayerTypeahead({
   return (
     <div ref={containerRef} className="relative">
       <Input
+        id={inputId}
         placeholder={placeholder}
         value={query}
         onChange={(e) => {
@@ -86,12 +101,16 @@ export function JuniorPlayerTypeahead({
                   onChange({
                     participantId: p.participantId,
                     displayName: p.displayName,
+                    ...(includePrivate ? { isPrivate: !!p.isPrivate && !p.privacyOverride } : {}),
                   });
                   setQuery("");
                   setOpen(false);
                 }}
               >
                 <span className="font-semibold">{p.displayName}</span>
+                {includePrivate && p.isPrivate && !p.privacyOverride && (
+                  <span className="ml-2 text-xs text-muted-foreground">private</span>
+                )}
               </button>
             ))
           )}

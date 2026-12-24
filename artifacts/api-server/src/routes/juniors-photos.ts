@@ -24,6 +24,7 @@ import { IngestError, ingestImage, withTenantSlot } from "../lib/image-ingest";
 import { JUNIOR_PHOTO_PREFIX, photoStore } from "../lib/photo-store";
 import {
   juniorLibraryPhotoAllowed,
+  loadJuniorPhotoConsent,
   juniorPhotoThumbUrl,
   juniorPhotoUrl,
 } from "../lib/junior-photos";
@@ -90,10 +91,18 @@ router.get(
       res.status(404).json({ error: "Participant not found" });
       return;
     }
+    const photos = await photosOf(tenantId, participant.participantId);
+    // Whether each may be shown outside admin now, so pickers (junior awards) can
+    // grey out a photo the server would refuse.
+    const consent = await loadJuniorPhotoConsent(
+      tenantId,
+      photos.map((p) => p.id),
+    );
     res.json(
-      (await photosOf(tenantId, participant.participantId)).map((p) =>
-        present(p, participant.participantId),
-      ),
+      photos.map((p) => ({
+        ...present(p, participant.participantId),
+        canShow: consent.get(p.id) === true,
+      })),
     );
   },
 );

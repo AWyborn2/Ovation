@@ -4,10 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   createCardRenderStill,
   getGetSocialSettingsQueryKey,
-  getListAwardNomineesQueryKey,
-  listAwardNominees,
   useGetSocialSettings,
-  type AwardNominee,
   type AwardsNight,
   type CardRenderStillInput,
   type SocialSettingsBundle,
@@ -17,7 +14,8 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { saveFiles } from "@/lib/save-files";
 import { titleSublineFor } from "./labels";
 import { exportDeck, exportSteps, type ExportKind } from "./export-deck";
-import type { SlideAward } from "./slide-input";
+import type { SlideAward, SlideNominee } from "./slide-input";
+import { fetchDeckDownloadData, useDeckKind } from "./deck-source";
 
 const KIND_LABEL: Record<ExportKind, string> = {
   pptx: "PowerPoint",
@@ -43,6 +41,7 @@ export function DownloadPanel({
 }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
+  const kind_ = useDeckKind();
   const bundleQ = useGetSocialSettings({ query: { queryKey: getGetSocialSettingsQueryKey() } });
   const [busy, setBusy] = useState<{ kind: ExportKind; done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,27 +74,27 @@ export function DownloadPanel({
             .filter((id) => awards.some((a) => a.id === id)),
         ),
       ];
-      const lists = await Promise.all(
-        ids.map((id) =>
-          qc
-            .fetchQuery<AwardNominee[]>({
-              queryKey: getListAwardNomineesQueryKey(id),
-              queryFn: () => listAwardNominees(id),
-            })
-            // No runners-up list is better than no download.
-            .catch(() => [] as AwardNominee[]),
-        ),
-      );
-      const nominees = new Map(ids.map((id, i) => [id, lists[i]]));
+      // A junior night reads its awards fresh (today's privacy and photo consent);
+      // it must not fall back to the builder's list. A senior night carries on
+      // without runners-up rather than fail.
+      const fresh =
+        kind_ === "junior"
+          ? await fetchDeckDownloadData(kind_, qc, ids)
+          : await fetchDeckDownloadData(kind_, qc, ids).catch(() => ({
+              awards: undefined,
+              nominees: new Map<number, SlideNominee[]>(),
+            }));
+      const nominees = fresh.nominees;
       const file = await exportDeck({
         kind,
         title: deck.title,
         slides: deck.slides,
-        awards,
+        awards: fresh.awards ?? awards,
         season: deck.season,
         titleSubline: titleSublineFor(deck.venue, deck.eventDate),
         nomineesFor: (id) => nominees.get(id) ?? [],
         bundle: bundleQ.data as SocialSettingsBundle | undefined,
+        junior: kind_ === "junior",
         render: async (body, signal) => {
           const blob = await createCardRenderStill(body as CardRenderStillInput, { signal });
           return new Uint8Array(await blob.arrayBuffer());

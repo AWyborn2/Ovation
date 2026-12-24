@@ -27,7 +27,8 @@ import { tenantsTable } from "./tenants";
  *   partnership_records, partnerships_50plus, centuries, club_records,
  *   five_wicket_hauls, hat_tricks, honour_board_records, tour_content, nav_items,
  *   player_images, sponsors, card_themes, junior_participants, junior_matches,
- *   junior_premierships, junior_office_bearers.
+ *   junior_premierships, junior_office_bearers, junior_awards, junior_award_winners,
+ *   junior_award_nominees, junior_award_presentations (plan 2026-12-23-001 Phase 7).
  *
  * APPLIED (Phase 3 — isolation gaps):
  *   - Auth: captains (mirrors admins.ts: `(tenant_id, username)` unique;

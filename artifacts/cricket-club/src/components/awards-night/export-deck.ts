@@ -107,6 +107,8 @@ export async function exportDeck(args: {
   titleSubline: string;
   nomineesFor: (awardId: number) => readonly SlideNominee[];
   bundle: SocialSettingsBundle | undefined;
+  /** A junior awards night: slides are drawn as junior cards (see awardSlideRender). */
+  junior?: boolean;
   render: RenderStill;
   signal: AbortSignal;
   onProgress?: (done: number, total: number) => void;
@@ -128,7 +130,7 @@ export async function exportDeck(args: {
   args.onProgress?.(0, steps.length);
 
   for (const [i, step] of steps.entries()) {
-    const { input, data, sponsorsOn } = awardSlideRender({
+    const { input, data, sponsorsOn, junior } = awardSlideRender({
       slide: step.slide,
       awards: args.awards,
       season: args.season,
@@ -138,6 +140,7 @@ export async function exportDeck(args: {
       titleSubline: args.titleSubline,
       nominees: step.slide.awardId != null ? args.nomineesFor(step.slide.awardId) : [],
       bundle: args.bundle,
+      junior: args.junior,
     });
     const body = {
       input,
@@ -145,7 +148,7 @@ export async function exportDeck(args: {
         size: "landscape",
         frame: WIDESCREEN_FRAME,
         sponsorsOn,
-        junior: false,
+        junior,
         data,
         packId: AWARDS_NIGHT_PACK_ID,
         strictImages: true,

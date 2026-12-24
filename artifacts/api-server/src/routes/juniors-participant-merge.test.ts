@@ -17,6 +17,9 @@ import {
   juniorPremiershipsTable,
   juniorPremiershipPlayersTable,
   juniorOfficeBearersTable,
+  juniorAwardsTable,
+  juniorAwardWinnersTable,
+  juniorAwardNomineesTable,
   juniorStatCorrectionsTable,
   juniorParticipantMergesTable,
 } from "@workspace/db";
@@ -51,6 +54,7 @@ describe("junior duplicate-profile merge", () => {
   let adminBCookie: string;
   let seniorId: number;
   let officeBearerId: number;
+  let juniorAwardId: number;
 
   beforeAll(async () => {
     process.env.SESSION_SECRET = process.env.SESSION_SECRET ?? "test-secret-junior-merge";
@@ -213,6 +217,21 @@ describe("junior duplicate-profile merge", () => {
       .returning();
     officeBearerId = bearer.id;
 
+    // A junior award won jointly by both profiles, and a runner-up on the duplicate.
+    const [award] = await db
+      .insert(juniorAwardsTable)
+      .values({ key: `test-jm-award-${STAMP}`, title: "Jm Award" })
+      .returning();
+    juniorAwardId = award.id;
+    await db.insert(juniorAwardWinnersTable).values({
+      awardId: award.id,
+      season: 2097,
+      participantIds: [DUP.toUpperCase(), KEEP],
+    });
+    await db
+      .insert(juniorAwardNomineesTable)
+      .values({ awardId: award.id, season: 2097, placing: 2, participantId: DUP });
+
     // A correction anchored to the duplicate GUID — merge must leave it as
     // history, never rewrite it.
     await db.insert(juniorStatCorrectionsTable).values({
@@ -234,6 +253,7 @@ describe("junior duplicate-profile merge", () => {
     await db
       .delete(juniorOfficeBearersTable)
       .where(eq(juniorOfficeBearersTable.id, officeBearerId));
+    await db.delete(juniorAwardsTable).where(eq(juniorAwardsTable.id, juniorAwardId));
     await db
       .delete(juniorParticipantsTable)
       .where(like(juniorParticipantsTable.participantId, `test-jm-%-${STAMP}`));
@@ -344,6 +364,18 @@ describe("junior duplicate-profile merge", () => {
       .from(juniorParticipantsTable)
       .where(eq(juniorParticipantsTable.participantId, DUP));
     expect(dupRow).toBeUndefined();
+
+    // Junior award links follow the keeper (a joint winner keeps them once).
+    const [winner] = await db
+      .select()
+      .from(juniorAwardWinnersTable)
+      .where(eq(juniorAwardWinnersTable.awardId, juniorAwardId));
+    expect(winner.participantIds).toEqual([KEEP]);
+    const [nominee] = await db
+      .select()
+      .from(juniorAwardNomineesTable)
+      .where(eq(juniorAwardNomineesTable.awardId, juniorAwardId));
+    expect(nominee.participantId).toBe(KEEP);
     const [mergeRow] = await db
       .select()
       .from(juniorParticipantMergesTable)
