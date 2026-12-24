@@ -144,6 +144,7 @@ import type {
   ClubTemplate,
   ClubTemplateGeneration,
   ClubTemplateList,
+  ClubTemplateUpdatePreview,
   ClubUpload,
   CommitImportInput,
   CommitImportResult,
@@ -27182,6 +27183,84 @@ export const useSetClubTemplateDefault = <TError = ErrorType<void>,
       > => {
       return useMutation(getSetClubTemplateDefaultMutationOptions(options));
     }
+
+export const getGetClubTemplateUpdatePreviewUrl = (id: number,) => {
+
+
+
+
+  return `/api/club-templates/${id}/update-preview`
+}
+
+/**
+ * The same update takeClubTemplateUpdate makes, worked out the same way and written nowhere: the library template it is from (the recorded origin or, for a kind default that recorded none, the one suggested for it, resolved on the server), its new version as it is, and the document taking it would save (merged, keeping the club's changes, when the template has them or its origin was suggested).
+ * @summary What taking the library's newer version would save, without saving it
+ */
+export const getClubTemplateUpdatePreview = async (id: number, options?: RequestInit): Promise<ClubTemplateUpdatePreview> => {
+
+  return customFetch<ClubTemplateUpdatePreview>(getGetClubTemplateUpdatePreviewUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetClubTemplateUpdatePreviewQueryKey = (id: number,) => {
+    return [
+    `/api/club-templates/${id}/update-preview`
+    ] as const;
+    }
+
+
+export const getGetClubTemplateUpdatePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetClubTemplateUpdatePreviewQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>> = ({ signal }) => getClubTemplateUpdatePreview(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetClubTemplateUpdatePreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>>
+export type GetClubTemplateUpdatePreviewQueryError = ErrorType<void>
+
+
+/**
+ * @summary What taking the library's newer version would save, without saving it
+ */
+
+export function useGetClubTemplateUpdatePreview<TData = Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetClubTemplateUpdatePreviewQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getTakeClubTemplateUpdateUrl = (id: number,) => {
 

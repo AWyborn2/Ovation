@@ -6,7 +6,8 @@
  * has a newer version offers it side by side (ADR-011 T6.3); one with the
  * club's own changes ("Your design") merges it, keeping those changes. A
  * default that recorded no origin is offered the library template it is
- * closest to: "Update available (from <look>)". "New
+ * closest to: "Update available (from <look>)". See update shows what Take
+ * update saves (the merge, for a copy with changes), from the server's plan. "New
  * design" starts a blank template for a card and opens it in the editor
  * (release 2, ADR-012 TB.1); Generate (ADR-012 R2-D) sits beside it when
  * Ovation offers it. Import from Figma makes a private template from the
@@ -20,13 +21,13 @@ import {
   deleteClubTemplate,
   duplicateClubTemplate,
   getGetClubTemplateQueryKey,
-  getGetLibraryTemplateQueryKey,
+  getGetClubTemplateUpdatePreviewQueryKey,
   getListClubTemplatesQueryKey,
   getListSocialDraftsQueryKey,
   setClubTemplateDefault,
   takeClubTemplateUpdate,
   useGetClubTemplate,
-  useGetLibraryTemplate,
+  useGetClubTemplateUpdatePreview,
   useListClubTemplates,
   type ClubTemplateSummary,
 } from "@workspace/api-client-react";
@@ -69,10 +70,12 @@ export function updateBadgeLabel(t: ClubTemplateSummary): string {
 }
 
 /**
- * The copy as it is and the library's newer version, side by side, and Take
- * update. A copy with the club's own changes, or one that recorded no origin,
- * merges it, keeping those changes. Taking it for the kind's default offers to
- * update the cards already waiting (as a save in the editor does).
+ * The copy as it is and what taking the update saves, side by side, and Take
+ * update. Both come from the server's own plan for this copy
+ * (`getClubTemplateUpdatePreview`): the library template it is from (its
+ * recorded origin or, when it recorded none, the one suggested for it), and
+ * the document Take update saves, merged to keep the club's changes when it
+ * has them. "Library version" shows the new version as the library made it.
  */
 function UpdateDialog({
   template,
@@ -87,20 +90,31 @@ function UpdateDialog({
   preview: Preview;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onTaken: (message: string) => void;
+  onTaken: (message: string, taken: { version: number; waiting: number } | null) => void;
 }) {
-  const originId = template.updateAvailable?.templateId ?? template.basedOn?.templateId ?? 0;
-  const q = useGetLibraryTemplate(originId, {
-    query: { queryKey: getGetLibraryTemplateQueryKey(originId), enabled: open && originId > 0 },
+  const p = useGetClubTemplateUpdatePreview(template.id, {
+    query: {
+      queryKey: getGetClubTemplateUpdatePreviewQueryKey(template.id),
+      enabled: open,
+      staleTime: 0,
+    },
   });
+  const plan = p.data;
   const input = usePreviewInput(template.kind, preview.clubName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [applyFor, setApplyFor] = useState<{ version: number; waiting: number } | null>(null);
-  const qc = useQueryClient();
-  const suggested = template.updateAvailable?.suggested === true;
-  const merges = template.edited || suggested;
-  const from = template.basedOn?.name ?? q.data?.name ?? "The library template";
+  const [showLibrary, setShowLibrary] = useState(false);
+  const suggested = plan?.suggested ?? template.updateAvailable?.suggested === true;
+  const merges = plan?.merges ?? (template.edited || suggested);
+  const version = plan?.version ?? template.updateAvailable?.version;
+  const from = plan?.name ?? template.basedOn?.name ?? "The library template";
+  const after = showLibrary || !merges ? plan?.libraryDocument : plan?.document;
+  const caption = !merges
+    ? `Version ${version}`
+    : showLibrary
+      ? `Library version ${version}, before your changes`
+      : "After update (your changes kept)";
+  const blocked = p.isLoading ? "Loading the update…" : (plan?.error ?? null);
   const take = async () => {
     setBusy(true);
     setError(null);
@@ -108,13 +122,13 @@ function UpdateDialog({
       const taken = await takeClubTemplateUpdate(template.id, { baseVersion: template.version });
       onTaken(
         merges
-          ? `"${template.name}" now includes version ${template.updateAvailable?.version}, with your changes kept.`
-          : `"${template.name}" now uses version ${template.updateAvailable?.version}.`,
+          ? `"${template.name}" now includes version ${version}, with your changes kept.`
+          : `"${template.name}" now uses version ${version}.`,
+        taken.isDefault && taken.waitingDrafts > 0
+          ? { version: taken.version, waiting: taken.waitingDrafts }
+          : null,
       );
       onOpenChange(false);
-      if (taken.isDefault && taken.waitingDrafts > 0) {
-        setApplyFor({ version: taken.version, waiting: taken.waitingDrafts });
-      }
     } catch (e) {
       setError(handleAdminMutationError(e) ?? "Couldn't take the update. Try again.");
     } finally {
@@ -122,87 +136,100 @@ function UpdateDialog({
     }
   };
   return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Update for {template.name}</DialogTitle>
-            <DialogDescription>
-              {suggested ? (
-                <>
-                  This template is based on {from}, which has a newer version. Taking it keeps your
-                  changes: the parts you changed stay as they are, the parts you haven&apos;t
-                  changed take the new version, and new elements are added. Elements you deleted
-                  stay deleted. Cards already made keep theirs.
-                </>
-              ) : merges ? (
-                <>
-                  {from} has a newer version. Taking it keeps your changes: the parts you changed
-                  stay as they are, the parts you haven&apos;t changed take the new version, and new
-                  elements are added. Elements you deleted stay deleted. Cards already made keep
-                  theirs.
-                </>
-              ) : (
-                <>
-                  {from} has a newer version. Taking it replaces this template&apos;s design; cards
-                  already made keep theirs.
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-4">
-            <figure>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Update for {template.name}</DialogTitle>
+          <DialogDescription>
+            {suggested ? (
+              <>
+                This template is based on {from}, which has a newer version. Taking it keeps your
+                changes: the parts you changed stay as they are, the parts you haven&apos;t changed
+                take the new version, and new elements are added. Elements you deleted stay deleted.
+                Cards already made keep theirs.
+              </>
+            ) : merges ? (
+              <>
+                {from} has a newer version. Taking it keeps your changes: the parts you changed stay
+                as they are, the parts you haven&apos;t changed take the new version, and new
+                elements are added. Elements you deleted stay deleted. Cards already made keep
+                theirs.
+              </>
+            ) : (
+              <>
+                {from} has a newer version. Taking it replaces this template&apos;s design; cards
+                already made keep theirs.
+              </>
+            )}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-4">
+          <figure data-testid="update-yours">
+            <TemplateThumb
+              document={document}
+              kind={template.kind}
+              input={input}
+              data={preview.dataFor(template.kind)}
+            />
+            <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+              {template.basedOn ? `Yours now (version ${template.basedOn.version})` : "Yours now"}
+            </figcaption>
+          </figure>
+          <figure data-testid="update-after">
+            {after ? (
               <TemplateThumb
-                document={document}
+                document={after}
                 kind={template.kind}
                 input={input}
                 data={preview.dataFor(template.kind)}
               />
-              <figcaption className="mt-1 text-center text-xs text-muted-foreground">
-                {template.basedOn ? `Yours now (version ${template.basedOn.version})` : "Yours now"}
-              </figcaption>
-            </figure>
-            <figure>
-              {q.data ? (
-                <TemplateThumb
-                  document={q.data.document}
-                  kind={template.kind}
-                  input={input}
-                  data={preview.dataFor(template.kind)}
-                />
-              ) : (
-                <div className="aspect-square rounded-md bg-muted" />
-              )}
-              <figcaption className="mt-1 text-center text-xs text-muted-foreground">
-                Version {template.updateAvailable?.version}
-              </figcaption>
-            </figure>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button disabled={busy || !q.data} onClick={take}>
-              Take update
-            </Button>
-            {error && (
-              <span role="alert" className="text-sm text-destructive">
-                {error}
-              </span>
+            ) : (
+              <div className="flex aspect-square items-center justify-center rounded-md bg-muted p-3 text-center text-xs text-muted-foreground">
+                {p.isLoading
+                  ? "Loading the new version…"
+                  : p.isError
+                    ? "Couldn't load the new version."
+                    : "Your changes can't be merged with this version."}
+              </div>
             )}
-          </div>
-        </DialogContent>
-      </Dialog>
-      <ApplyTemplateDialog
-        copyId={template.id}
-        label={kindLabel(template.kind)}
-        version={applyFor?.version ?? template.version}
-        waiting={applyFor?.waiting ?? 0}
-        open={applyFor !== null}
-        onClose={() => setApplyFor(null)}
-        onApplied={() => {
-          qc.invalidateQueries({ queryKey: getListClubTemplatesQueryKey() });
-          qc.invalidateQueries({ queryKey: getListSocialDraftsQueryKey() });
-        }}
-      />
-    </>
+            <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+              {caption}
+            </figcaption>
+          </figure>
+        </div>
+        {merges && plan?.document != null && (
+          <Button
+            size="sm"
+            variant="link"
+            className="self-start px-0"
+            aria-pressed={showLibrary}
+            onClick={() => setShowLibrary((v) => !v)}
+          >
+            {showLibrary ? "Show after update" : `Show library version ${version}`}
+          </Button>
+        )}
+        {p.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            Couldn&apos;t load the update preview. You can still take the update.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button disabled={busy || blocked !== null} onClick={take}>
+            {busy ? "Taking update…" : "Take update"}
+          </Button>
+          {blocked && !error && (
+            <span className="text-sm text-muted-foreground" data-testid="take-blocked">
+              {blocked}
+            </span>
+          )}
+          {error && (
+            <span role="alert" className="text-sm text-destructive">
+              {error}
+            </span>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -220,6 +247,10 @@ function CopyRow({
   onUpdated: (message: string) => void;
 }) {
   const [updateOpen, setUpdateOpen] = useState(false);
+  // Outside the update dialog: the list refresh after Take update clears
+  // `updateAvailable`, which takes the dialog away, and this must stay.
+  const [applyFor, setApplyFor] = useState<{ version: number; waiting: number } | null>(null);
+  const qc = useQueryClient();
   const q = useGetClubTemplate(template.id, {
     query: { queryKey: getGetClubTemplateQueryKey(template.id), staleTime: 60_000 },
   });
@@ -267,10 +298,25 @@ function CopyRow({
               preview={preview}
               open={updateOpen}
               onOpenChange={setUpdateOpen}
-              onTaken={onUpdated}
+              onTaken={(message, taken) => {
+                setApplyFor(taken);
+                onUpdated(message);
+              }}
             />
           </>
         )}
+        <ApplyTemplateDialog
+          copyId={template.id}
+          label={kindLabel(template.kind)}
+          version={applyFor?.version ?? template.version}
+          waiting={applyFor?.waiting ?? 0}
+          open={applyFor !== null}
+          onClose={() => setApplyFor(null)}
+          onApplied={() => {
+            qc.invalidateQueries({ queryKey: getListClubTemplatesQueryKey() });
+            qc.invalidateQueries({ queryKey: getListSocialDraftsQueryKey() });
+          }}
+        />
         <Button size="sm" variant="outline" asChild>
           <Link href={`/admin/social/template/${template.id}`} aria-label={`Edit ${template.name}`}>
             Edit

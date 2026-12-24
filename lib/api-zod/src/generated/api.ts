@@ -14347,6 +14347,28 @@ export const SetClubTemplateDefaultResponse = zod.object({
 
 
 /**
+ * The same update takeClubTemplateUpdate makes, worked out the same way and written nowhere: the library template it is from (the recorded origin or, for a kind default that recorded none, the one suggested for it, resolved on the server), its new version as it is, and the document taking it would save (merged, keeping the club's changes, when the template has them or its origin was suggested).
+ * @summary What taking the library's newer version would save, without saving it
+ */
+export const GetClubTemplateUpdatePreviewParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetClubTemplateUpdatePreviewResponse = zod.object({
+  "templateId": zod.number().describe('The library template the update is from.'),
+  "version": zod.number().describe('Its new version.'),
+  "fromVersion": zod.number().nullable().describe('The library version the template came from or, suggested, is closest to.'),
+  "name": zod.string().describe('The library template\'s name (\"Broadcast Classic Milestone\").'),
+  "lookName": zod.string().nullable(),
+  "suggested": zod.boolean().describe('The template recorded no origin and this is the library template it is closest to.'),
+  "merges": zod.boolean().describe('Taking it merges, keeping the club\'s changes.'),
+  "document": zod.union([zod.record(zod.string(), zod.unknown()).describe('A template layer document, format v1 (`{ layers }`) or v2 (`{ formatVersion: 2, pages }`), ADR-011. The renderer and validator own the detailed shape; the server checks it on save.'),zod.null()]).describe('What Take update saves, or null when the club\'s changes can\'t be merged (see `error`).'),
+  "libraryDocument": zod.record(zod.string(), zod.unknown()).describe('A template layer document, format v1 (`{ layers }`) or v2 (`{ formatVersion: 2, pages }`), ADR-011. The renderer and validator own the detailed shape; the server checks it on save.'),
+  "error": zod.string().nullable().describe('Why Take update would be refused, when it would.')
+})
+
+
+/**
  * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. A kind default with no recorded origin is merged the same way against the library version it is closest to, then records that template as its origin and counts as the club's own. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
  * @summary Take the library's newer version into a club template
  */

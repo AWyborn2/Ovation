@@ -6,7 +6,6 @@
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import {
-  getGetClubTemplateQueryKey,
   getListClubTemplatesQueryKey,
   getListLibraryTemplatesQueryKey,
   useCreateSocialDraft,
@@ -39,6 +38,7 @@ import {
   usePreviewInput,
   type LibraryPreview,
 } from "@/components/template-library/previews";
+import { clubTemplateDocumentKey } from "@/lib/design-thumb";
 
 /**
  * The sizes a new design is started at (portrait and story sizes plan, Stage
@@ -77,6 +77,8 @@ const cardInputOf = (input: ShareCardInput) => input as unknown as Record<string
 
 function ClubTemplateOption({
   id,
+  version,
+  updatedAt,
   name,
   isDefault,
   kind,
@@ -88,6 +90,8 @@ function ClubTemplateOption({
   junior,
 }: {
   id: number;
+  version: number;
+  updatedAt: string | null;
   name: string;
   isDefault: boolean;
   kind: string;
@@ -99,7 +103,7 @@ function ClubTemplateOption({
   junior: boolean;
 }) {
   const q = useGetClubTemplate(id, {
-    query: { queryKey: getGetClubTemplateQueryKey(id), staleTime: 60_000 },
+    query: { queryKey: clubTemplateDocumentKey({ id, version, updatedAt }), staleTime: 60_000 },
   });
   return (
     <li>
@@ -204,6 +208,8 @@ export function TemplateStep({
                   <ClubTemplateOption
                     key={t.id}
                     id={t.id}
+                    version={t.version}
+                    updatedAt={t.updatedAt}
                     name={t.name}
                     isDefault={t.isDefault}
                     kind={kind}
