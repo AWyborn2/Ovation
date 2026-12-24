@@ -382,6 +382,15 @@ export function Router() {
             <AwardsNightShow />
           </AdminOnly>
         </Route>
+        {/* The junior awards night (Phase 7): its own link and rehearsal. */}
+        <Route path="/juniors/present/:token">
+          <AwardsNightShow />
+        </Route>
+        <Route path="/admin/junior-awards-night/:id/rehearse">
+          <AdminOnly>
+            <AwardsNightShow />
+          </AdminOnly>
+        </Route>
         <Route path="/honours-display/kiosk">
           <KioskGate />
         </Route>

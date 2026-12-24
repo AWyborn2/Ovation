@@ -312,6 +312,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         path: "/admin/honours/junior-awards",
         feature: "curation",
       },
+      {
+        value: "junior-awards-night",
+        label: "Junior awards night",
+        path: "/admin/honours/junior-awards-night",
+        feature: "curation",
+      },
     ],
   },
   {

@@ -20,6 +20,12 @@ export interface SlideRenderArgs {
   forAudience?: boolean;
   /** The club's Social Studio settings (brand, sponsors, hashtag). */
   bundle: SocialSettingsBundle | undefined;
+  /**
+   * A junior awards night (Phase 7). The card is marked junior, so the renderer
+   * applies the junior photo rule (ADR-007); the photo it carries is the one the
+   * server already allowed, so it is marked allowed.
+   */
+  junior?: boolean;
 }
 
 /**
@@ -37,12 +43,13 @@ export function awardSlideRender(args: SlideRenderArgs): {
   input: ShareCardInput;
   data: PackCardData;
   sponsorsOn: boolean;
+  junior: boolean;
 } {
   const { slide, awards, bundle } = args;
   const sponsorsEnabled = !!bundle?.settings?.sponsorsEnabled;
   const active = bundle?.activeSponsors ?? [];
   const clubSponsors = sponsorsEnabled ? cardSponsors(active, { kind: "awardSlide" }).sponsors : [];
-  const input = slideToCardInput(
+  const base = slideToCardInput(
     slide,
     {
       awards,
@@ -57,6 +64,10 @@ export function awardSlideRender(args: SlideRenderArgs): {
     },
     args.revealed,
   );
+  const junior = args.junior === true;
+  const input = junior
+    ? ({ ...base, junior: true, juniorPhotoAllowed: true } as ShareCardInput)
+    : base;
   const award = awards.find((a) => a.id === slide.awardId);
   const own =
     sponsorsEnabled && award?.sponsorId != null
@@ -73,5 +84,5 @@ export function awardSlideRender(args: SlideRenderArgs): {
     packColourModes: bundle?.settings?.packColourModes,
     names: bundle?.cardNames,
   });
-  return { input, data, sponsorsOn: (data.sponsors?.length ?? 0) !== 0 };
+  return { input, data, sponsorsOn: (data.sponsors?.length ?? 0) !== 0, junior };
 }

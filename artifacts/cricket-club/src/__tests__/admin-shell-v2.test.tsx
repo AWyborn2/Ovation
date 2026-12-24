@@ -109,6 +109,7 @@ describe("admin shell v2", () => {
       "hat-tricks",
       "junior-premierships",
       "junior-awards",
+      "junior-awards-night",
     ]);
   });
 

@@ -1,9 +1,7 @@
 import { useMemo } from "react";
 import {
   getGetSocialSettingsQueryKey,
-  getListAwardNomineesQueryKey,
   useGetSocialSettings,
-  useListAwardNominees,
   type AwardsNightSlide,
   type SocialSettingsBundle,
 } from "@workspace/api-client-react";
@@ -11,6 +9,7 @@ import { PackCard } from "@/components/pack-card";
 import { WIDESCREEN_FRAME } from "@/lib/pack-render/tokens";
 import type { SlideAward, SlideNominee } from "./slide-input";
 import { AWARDS_NIGHT_PACK_ID, awardSlideRender } from "./slide-render";
+import { useDeckKind, useDeckNominees } from "./deck-source";
 
 export { AWARDS_NIGHT_PACK_ID };
 
@@ -47,16 +46,12 @@ export function AwardSlideCard({
 }) {
   const settingsQ = useGetSocialSettings({ query: { queryKey: getGetSocialSettingsQueryKey() } });
   const bundle = settingsQ.data as SocialSettingsBundle | undefined;
+  const kind = useDeckKind();
   const awardId = slide.type === "nominees" ? (slide.awardId ?? 0) : 0;
-  const nominees = useListAwardNominees(awardId, {
-    query: {
-      enabled: awardId > 0 && givenNominees === undefined,
-      queryKey: getListAwardNomineesQueryKey(awardId),
-    },
-  });
-  const nomineeRows = givenNominees ?? nominees.data;
+  const fetched = useDeckNominees(kind, awardId, givenNominees === undefined);
+  const nomineeRows = givenNominees ?? fetched;
 
-  const { input, data, sponsorsOn } = useMemo(
+  const { input, data, sponsorsOn, junior } = useMemo(
     () =>
       awardSlideRender({
         slide,
@@ -67,8 +62,9 @@ export function AwardSlideCard({
         nominees: nomineeRows ?? [],
         forAudience,
         bundle,
+        junior: kind === "junior",
       }),
-    [slide, awards, season, revealed, titleSubline, nomineeRows, forAudience, bundle],
+    [slide, awards, season, revealed, titleSubline, nomineeRows, forAudience, bundle, kind],
   );
 
   return (
@@ -77,7 +73,7 @@ export function AwardSlideCard({
       size="landscape"
       frame={WIDESCREEN_FRAME}
       sponsorsOn={sponsorsOn}
-      junior={false}
+      junior={junior}
       data={data}
       packId={AWARDS_NIGHT_PACK_ID}
       width={width}
