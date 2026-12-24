@@ -353,11 +353,113 @@ Built (where it differs from the plan above):
   an award's chosen photo is kept as a manual choice.
 - The "presented" status is never set by the app yet.
 
-### Phase 7: junior awards (later)
+### Phase 7: junior awards
 
-- `junior_awards` and `junior_award_winners` tables, `/api/juniors/awards*` routes, keyed on
-  junior participant ids, approved junior photos only. Junior presentation decks stay separate
-  from senior decks (juniors isolation). Plan this once senior v1 is in use.
+**Status (24/12/2026): PLANNED, waiting on Ash's privacy decisions (see "Phase 7 decisions"
+below).** Branch `wyborn21/junior-awards-night`, based on the senior awards branch (PR #715).
+
+**In plain words:** a club can run a junior presentation night the same way as the senior one:
+junior awards with winners and runners-up, a slide show built from them, the live presenter and
+the downloads. Junior data never mixes with senior data: junior awards have their own tables,
+their own `/api/juniors/*` routes and their own decks. Children's names and photos follow the
+junior rules that already exist (club name style, "Private Player", photo consent).
+
+```
+ Junior awards admin (NEW)               Junior photos (existing, ADR-007)
+ junior_awards + winners + runners-up    consent: not withheld, not private
+ keyed on junior participant GUIDs       + approved junior stock
+            │                                        │
+            └────────────────┬───────────────────────┘
+                             ▼
+             Junior awards night deck (NEW table, own token)
+                             │
+     shared, data-free parts (existing): slide builder, Club Kit slides,
+     presenter state machine, PDF / PPTX / PNG export
+                             │
+        ┌────────────────────┼───────────────────────┐
+        ▼                    ▼                       ▼
+  Present live        Downloads (admin)       After the night
+  /present/junior/:t  same files              publish winners (decision 3)
+```
+
+**What exists to build on (research, 24/12/2026):**
+
+- `@workspace/scorecard/awards-night` (`buildAwardsNightSlides`, `awardsNightWarnings`) is pure and
+  takes awards as plain input, so juniors reuse it unchanged.
+- The web slide parts (`slide-input.ts`, `slide-render.ts`, `show-steps.ts`, `use-show-sync.ts`,
+  `export-deck.ts`, `export-files.ts`) are pure. The pages and panels import senior hooks
+  directly, so they need a small "data source" seam (props) before juniors can use them.
+- The senior route file and its helpers (`award-recipients.ts`, `award-presentation.ts`) are tied
+  to senior tables (`players`, `player_images`, `club_photos`). Juniors get their own route files.
+- Junior rules to follow: `juniorPublicName` (`lib/junior-names.ts`) for every public name;
+  `loadJuniorPhotos` / `juniorPhotoAllowed` (`lib/junior-photos.ts`) for consented photos; the
+  junior photo route already refuses a photo without consent, even through a direct link.
+- Gap found in the senior work: a senior award whose grade looks junior ("Under 14") still has its
+  winner published by "Publish results" (only the social post is skipped). Junior awards should
+  live in the new junior tables instead; see decision 5.
+
+**Data model: migration `0087_junior_awards.sql`** (additive, idempotent, tenant-scoped):
+
+- `junior_awards`: `id, tenant_id, key (unique per tenant), title, description, age_group`
+  (a school-year band such as "Year 6", or empty for all juniors)`, category, sponsor_id`
+  (club's own sponsor)`, presenter_name, display_order, published (default false)`.
+- `junior_award_winners`: `id, tenant_id, award_id (cascade), season (start year), participant_ids
+text[]` (junior PlayHQ GUIDs, each checked to be the club's own junior)`, name` (free text for an
+  unlinked winner)`, citation, photo_id` (a `junior_photos` id, optional)`, stat_line_override,
+display_order, published (default false)`.
+- `junior_award_nominees`: `id, tenant_id, award_id, season, placing (>= 2), participant_id, name,
+score_label`.
+- `junior_award_presentations`: the same shape as `award_presentations` (status, slides,
+  `presenter_token` unique), a separate table so a junior deck can never name a senior award and a
+  senior link can never open a junior show.
+- Add the new tables to the junior participant-join scan (`junior-participant-joins.test.ts`) and
+  the `_tenant.ts` inventory.
+
+**Routes (OpenAPI first, all under `/api/juniors/`):**
+
+- Admin (requireAdmin + `curation`): `GET /juniors/awards/all`, `POST /juniors/awards`,
+  `PATCH/DELETE /juniors/awards/{id}`, winners and runners-up CRUD, a participant picker read.
+- Decks (admin): `GET/POST /juniors/awards-nights`, `GET/PATCH/DELETE /juniors/awards-nights/{id}`,
+  `rebuild`, `presenter-link`, `show` (rehearsal), `publish`.
+- Show (no sign-in, token): `GET /juniors/awards-night-show/{token}`, same rules as senior (ready
+  or presented only, own club only, no-store, rate limited, token kept out of logs).
+- Public (if decision 3 allows): `GET /juniors/awards` lists published junior awards and winners.
+
+**Child privacy, built in:**
+
+- **Names are worked out when read, never trusted from storage.** A linked winner's name always
+  comes from `juniorPublicName` with the club's junior name style; a private child (no admin
+  override) is "Private Player" on every slide, file, public page and post. Admin screens show the
+  full name so the admin knows who it is.
+- **Photos:** only a photo tagged to that child that passes consent (`juniorPhotoAllowed`), or the
+  club's approved junior stock. A withheld or private child gets no photo, even if one was chosen
+  earlier; the check runs again every time the show is served or a file is made.
+- **The show carries no participant ids**, only what the slides print, like the senior show.
+- **Secret by default:** junior winners are saved unpublished; nothing appears publicly before
+  "Publish results".
+- **Social posts:** decided by Ash (decision 4). If allowed: drafts only, marked junior
+  (`sourceMatchIsJunior`, `juniorTeams`), so the ADR-006 per-team gate holds them and they never
+  auto-post.
+
+**Build phases (one commit each, reviewed and tested before the next):**
+
+- **7a. Data and admin API.** Migration 0087, schema, OpenAPI + codegen, junior awards / winners /
+  runners-up routes, isolation and privacy tests.
+- **7b. Admin page.** Admin → Honours & Records → Junior awards: awards list, winner form with a
+  junior participant picker and a consented photo picker.
+- **7c. Junior decks.** The deck table routes, auto-build with the shared builder, the builder
+  page reused through a data-source seam.
+- **7d. Present and download.** Rehearsal, presenter link and `/present/junior/{token}`, downloads,
+  all through the shared player and export code.
+- **7e. After the night.** Publish results (and drafts, if decision 4 allows).
+
+**Out of scope for Phase 7:** voted (3-2-1) and points awards for juniors (manual winners only;
+junior stat suggestions can come later), one combined senior + junior deck (a club runs two decks
+on the night), junior "Season in numbers" stats, MP4, nominee announcement posts.
+
+#### Phase 7 decisions (for Ash)
+
+Recorded here once Ash answers. Until then nothing that shows a child's name or photo is built.
 
 ## Risks and things to check
 
@@ -382,7 +484,7 @@ Built (where it differs from the plan above):
    PPTX / PDF downloads (Phase 5).
 2. **Secrecy rule:** hide winners automatically while a deck is in draft (KD5), or leave it to
    the admin to untick "published" per winner?
-3. **Juniors in v1?** The plan says no.
+3. **Juniors in v1?** The plan says no. Phase 7 now planned (24/12/2026); its own decisions are listed in Phase 7.
 4. **Placings:** how many nominees per award to show (default 3)?
 
 ## Verification
