@@ -628,6 +628,16 @@ function cardInput(
           bowl2Figure: "5/99 (20)",
         })),
       };
+    case "awardWinner":
+      return {
+        kind,
+        awardTitle: "The Robert and Margaret Henderson Family Medal for the Club Champion",
+        seasonLabel: "2025/26",
+        playerName: p,
+        category: "Senior club awards presented on the night",
+        line: "612 runs at 47.1 with two centuries, and 18 wickets including a five-for in the final",
+        photoUrl,
+      };
     case "teamOfWeek":
       return {
         kind,

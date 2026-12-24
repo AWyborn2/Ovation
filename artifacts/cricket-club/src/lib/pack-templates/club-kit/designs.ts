@@ -924,6 +924,40 @@ const tradingCard = design({
   },
 });
 
+// An award winner (plan 2026-12-23-001, Phase 6): drafted for each winner
+// when the club publishes its awards night results. The winner's photo fills
+// the frame; the group and the line about them drop out when empty.
+const awardWinner = design({
+  kind: "awardWinner",
+  designKey: "award-winner-card",
+  name: "Award Winner",
+  own: {
+    fields: [
+      textField("awardTitle", "Award", "CLUB CHAMPION"),
+      textField("seasonLabel", "Season", "2026/27"),
+      textField("playerName", "Winner", "SAM TAYLOR"),
+      textField("category", "Group", "CLUB AWARDS"),
+      textField("line", "A line about them", "612 runs @ 47.1 and 18 wickets"),
+      photoField("photo", "Winner photo", "Player photo"),
+    ],
+  },
+  build: (f) =>
+    card(
+      f,
+      "WINNER",
+      col(
+        eyebrow(u, `<span data-drop-if-field="category">{{category}} · </span>{{seasonLabel}}`) +
+          // Long award names and long winner names shrink, then take a second
+          // line, then end in "…" (the shared name-fit rule).
+          `<div data-fit="${isTall(f) ? 22 : 26}" style="width:100%;font-family:${CK_COND};font-weight:800;font-size:calc(${u(isTall(f) ? 6 : 5)} * var(--fit,1));line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${C.pt};margin-top:1cqmin">{{awardTitle}}</div>` +
+          `<div data-fit="${f === "landscape" ? 14 : 11}" style="width:100%;font-family:${CK_COND};font-weight:900;font-size:calc(${u(heroSize(f, 13, 10))} * var(--fit,1));line-height:.88;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${C.chalk};margin-top:1cqmin">{{playerName}}</div>` +
+          `<div style="margin-top:1.6cqmin">${tricolourDash(u)}</div>` +
+          `<div data-drop-if-field="line" style="width:100%">${meta(u, "{{line}}", ";margin-top:1.2cqmin;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden")}</div>`,
+      ),
+      NAME_FOOTER,
+    ),
+});
+
 const juniorHighlights = design({
   kind: "juniorHighlights",
   designKey: "junior-highlights",
@@ -1485,6 +1519,7 @@ export const CLUB_KIT_DESIGNS: PackDesignEntry[] = [
   matchDay,
   countdown,
   newSigning,
+  awardWinner,
   premiership,
   record,
   gradeLeaderDesign("Runs"),

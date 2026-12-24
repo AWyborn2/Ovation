@@ -20956,6 +20956,7 @@ components:
           sponsor,
           resultsSummary,
           teamOfWeek,
+          awardWinner,
         ]
 
     SponsorTier:

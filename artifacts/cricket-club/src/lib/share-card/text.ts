@@ -78,6 +78,8 @@ export const headlineFor = (input: ShareCardInput): string => {
       return `${input.roundLabel} • Team Lists`;
     case "awardSlide":
       return input.eyebrow || "Awards Night";
+    case "awardWinner":
+      return `${input.seasonLabel} • ${input.awardTitle}`;
     case "announcement":
       return input.eyebrow || "Club News";
     case "sponsor":

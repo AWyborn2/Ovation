@@ -595,6 +595,25 @@ export type ShareCardInput =
       /** "10 OCTOBER 2026". */
       dateLabel: string;
       players: TeamOfWeekPlayer[];
+    }
+  | {
+      /**
+       * An award winner (plan 2026-12-23-001, Phase 6): the award and season
+       * over the winner's name, a line about them and their photo. Drafted for
+       * each winner when the club publishes its awards night results.
+       */
+      kind: "awardWinner";
+      /** "Club Champion". */
+      awardTitle: string;
+      /** "2026/27". */
+      seasonLabel: string;
+      /** The winner (joint winners each get their own card). */
+      playerName: string;
+      /** A stat line or a short citation; optional. */
+      line?: string | null;
+      /** "Club awards"; optional. */
+      category?: string | null;
+      photoUrl?: string | null;
     };
 
 /** One grade's result on a results-summary card. */
@@ -714,6 +733,7 @@ export const CARD_KINDS: SocialCardKind[] = [
   "sponsor",
   "resultsSummary",
   "teamOfWeek",
+  "awardWinner",
 ];
 
 // A sponsor with an empty cardKinds list applies to every card type; otherwise

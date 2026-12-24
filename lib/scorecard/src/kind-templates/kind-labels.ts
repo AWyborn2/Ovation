@@ -29,6 +29,7 @@ export const CARD_KIND_LABELS: Readonly<Record<string, string>> = {
   sponsor: "Sponsor",
   resultsSummary: "Results",
   teamOfWeek: "Team of the Week",
+  awardWinner: "Award Winner",
   // Retired (plan 2026-10-15-001 R5): no new cards, but saved designs still show.
   gradeLeader: "Grade Leader",
   countdown: "Countdown",

@@ -520,6 +520,17 @@ export function bindInput(
       // photo by design.
       break;
     }
+    case "awardWinner": {
+      set(values, "awardTitle", input.awardTitle);
+      set(values, "seasonLabel", input.seasonLabel);
+      set(values, "playerName", input.playerName);
+      // Optional lines are always bound, so an empty one drops out rather
+      // than showing the design's sample text.
+      values["category"] = input.category ?? "";
+      values["line"] = input.line ?? "";
+      if (input.photoUrl) images["photo"] = input.photoUrl;
+      break;
+    }
     case "newSigning": {
       set(values, "season", input.season);
       set(values, "playerFirstName", input.playerFirstName);

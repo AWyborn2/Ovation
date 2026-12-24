@@ -35,4 +35,5 @@ export const CardKind = {
   sponsor: 'sponsor',
   resultsSummary: 'resultsSummary',
   teamOfWeek: 'teamOfWeek',
+  awardWinner: 'awardWinner',
 } as const;

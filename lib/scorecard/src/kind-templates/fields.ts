@@ -48,6 +48,7 @@ export const TEMPLATE_CARD_KINDS = [
   "sponsor",
   "resultsSummary",
   "teamOfWeek",
+  "awardWinner",
 ] as const;
 
 export type TemplateCardKind = (typeof TEMPLATE_CARD_KINDS)[number];
@@ -61,6 +62,7 @@ export const CLUB_KIT_ONLY_KINDS: readonly TemplateCardKind[] = [
   "sponsor",
   "resultsSummary",
   "teamOfWeek",
+  "awardWinner",
 ];
 
 export const KIND_FIELDS: Record<TemplateCardKind, KindFieldCatalogue> = {
@@ -1909,6 +1911,26 @@ export const KIND_FIELDS: Record<TemplateCardKind, KindFieldCatalogue> = {
         ],
       },
     ],
+  },
+  awardWinner: {
+    source: "club-kit-v1",
+    fields: [
+      { key: "awardTitle", label: "Award" },
+      { key: "seasonLabel", label: "Season" },
+      { key: "playerName", label: "Winner" },
+      { key: "category", label: "Group" },
+      { key: "line", label: "A line about them" },
+      { key: "clubName", label: "Club name" },
+      { key: "clubTagline", label: "Club tagline" },
+      { key: "clubHashtag", label: "Club hashtag" },
+      { key: "sponsorPresentedBy", label: "Presented-by sponsor" },
+      { key: "clubMonogram", label: "Club monogram (no crest)" },
+    ],
+    images: [
+      { key: "photo", label: "Winner photo", type: "photo" },
+      { key: "clubLogo", label: "Club logo", type: "logo" },
+    ],
+    repeats: [],
   },
 };
 

@@ -33,6 +33,7 @@ export const CARD_KIND_OPTIONS: { value: CardKind; label: string }[] = [
   { value: "sponsor", label: "Sponsor" },
   { value: "resultsSummary", label: "Results" },
   { value: "teamOfWeek", label: "Team of the Week" },
+  { value: "awardWinner", label: "Award Winner" },
 ];
 
 // Chip picker for the card types a sponsor or template applies to.

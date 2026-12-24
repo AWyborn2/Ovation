@@ -210,6 +210,13 @@ export const CARD_FIELD_CATALOG: Record<CardKind, TemplateFieldDef[]> = {
     { key: "headline", label: "Headline", type: "text" },
     { key: "subline", label: "Supporting line", type: "text" },
   ],
+  awardWinner: [
+    { key: "awardTitle", label: "Award", type: "text" },
+    { key: "seasonLabel", label: "Season", type: "text" },
+    { key: "playerName", label: "Winner", type: "text" },
+    { key: "category", label: "Group", type: "text" },
+    { key: "line", label: "A line about them", type: "text" },
+  ],
   announcement: [
     { key: "eyebrow", label: "Small line above", type: "text" },
     { key: "headline", label: "Headline", type: "text" },
@@ -677,6 +684,16 @@ export const resolveTextField = (
     }
     case "teamListRound": {
       const map: Record<string, string> = { roundLabel: input.roundLabel, date: input.date };
+      return map[key] ?? "";
+    }
+    case "awardWinner": {
+      const map: Record<string, string> = {
+        awardTitle: input.awardTitle,
+        seasonLabel: input.seasonLabel,
+        playerName: input.playerName,
+        category: input.category ?? "",
+        line: input.line ?? "",
+      };
       return map[key] ?? "";
     }
     case "awardSlide":

@@ -522,25 +522,32 @@ router.delete(
 );
 
 /**
- * The announcement a winner's post starts from: the award and season over the
- * winner's name, and a line about them. The admin edits it in the Social
- * Studio queue before anything posts.
+ * The award winner card a winner's post starts from: the award, season and
+ * group over the winner's name, a line about them (the stat line, else a short
+ * citation) and their award photo. The admin edits it in the Social Studio
+ * queue before anything posts.
  */
-export function winnerAnnouncement(
-  award: { title: string },
-  winner: { name: string; citation: string; statLineOverride: string | null },
+export function winnerCard(
+  award: { title: string; category: string | null },
+  winner: {
+    name: string;
+    citation: string;
+    statLineOverride: string | null;
+    photoUrl: string | null;
+  },
   season: number,
 ) {
   const citation = winner.citation.trim();
   const line =
-    winner.statLineOverride?.trim() ||
-    (citation && citation.length <= 140 ? citation : "") ||
-    "Congratulations!";
+    winner.statLineOverride?.trim() || (citation && citation.length <= 140 ? citation : "");
   return {
-    kind: "announcement",
-    eyebrow: `${award.title} · ${seasonLabel(season)}`.toUpperCase(),
-    headline: winner.name,
-    subline: line,
+    kind: "awardWinner",
+    awardTitle: award.title,
+    seasonLabel: seasonLabel(season),
+    playerName: winner.name,
+    category: award.category ?? null,
+    line: line || null,
+    photoUrl: winner.photoUrl ?? null,
   };
 }
 
@@ -681,12 +688,18 @@ router.post(
         const result = await upsertDraftByKey({
           tenantId,
           engine: "awards",
-          family: "matchday",
+          family: "achievements",
           sourceKey,
-          cardInput: winnerAnnouncement(award, w, deck.season),
+          cardInput: winnerCard(award, w, deck.season),
           appPath: "/honour-boards?tab=awards",
-          // No playerId: an announcement follows the club's sponsors and has no
-          // photo slot; a player's own sponsors would take over the strip.
+          // The winner's linked player, for the automatic photo pick when the
+          // award has no photo of its own. The award winner card keeps the
+          // club's sponsors (it isn't a player-sponsor kind).
+          playerId: winnerPlayerIds(w)[0] ?? null,
+          // The photo chosen for the award (one of the club's own images).
+          ...(w.photoUrl
+            ? { photo: { url: w.photoUrl, source: "auto:library-player" as const } }
+            : {}),
           season: deck.season,
           // Never posts by itself: an admin approves every one.
           autoReady: false,

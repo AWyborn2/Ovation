@@ -132,6 +132,7 @@ const PACK_ONLY_KINDS: Record<string, readonly string[]> = {
     "sponsor",
     "resultsSummary",
     "teamOfWeek",
+    "awardWinner",
     "awardSlide",
   ],
 };

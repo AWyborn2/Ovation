@@ -340,8 +340,15 @@ Built (where it differs from the plan above):
   off. A repeat run picks up new winners, never duplicates a draft and never brings back one the
   admin dismissed. Junior awards get no post (the junior name and photo rules). No player is set as
   the subject, so the club's sponsors lead. No drafts on a plan without Social Studio.
-- A dedicated winner card with the winner's photo, in every look, is a possible follow-up (the
-  announcement card has no photo slot). The "presented" status is never set by the app yet.
+- **Winner photo card (built 24/12/2026):** a new Social Studio card type, `awardWinner` (award,
+  season, group, the winner's name, a line about them, and their photo), with a Club Kit design in
+  all four sizes (long names shrink, then wrap, by the shared name-fit rule; empty lines drop out).
+  Publishing now drafts this card, with the award's chosen photo, else the usual automatic photo
+  pick for the winner's linked player. It lives in the "achievements" family and keeps the club's
+  sponsors. It is a Club Kit card type (like Team of the Week): other looks fall back to Club Kit.
+  Its template-library bundle is a raw conversion (86 to 95% pixel match, no fit warnings): unlisted
+  in the Club Kit look, listed as the Club Kit classic starter, both worth a designer's polish.
+- The "presented" status is never set by the app yet.
 
 ### Phase 7: junior awards (later)
 

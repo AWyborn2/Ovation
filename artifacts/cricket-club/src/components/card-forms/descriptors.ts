@@ -511,6 +511,25 @@ export const DESCRIPTORS: Record<CardKind, KindDescriptor> = {
     ],
   },
 
+  awardWinner: {
+    prefill: "none",
+    playerField: { key: "playerName" },
+    fields: [
+      { key: "awardTitle", label: "Award", type: "text", placeholder: "Club Champion" },
+      { key: "seasonLabel", label: "Season", type: "text", placeholder: "2026/27" },
+      { key: "playerName", label: "Winner", type: "text" },
+      { key: "category", label: "Group", type: "text", placeholder: "Club awards" },
+      {
+        key: "line",
+        label: "A line about them",
+        type: "text",
+        placeholder: "612 runs @ 47.1",
+        full: true,
+      },
+      photo(),
+    ],
+  },
+
   announcement: {
     prefill: "none",
     fields: [

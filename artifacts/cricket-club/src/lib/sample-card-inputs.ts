@@ -338,6 +338,15 @@ const SAMPLES: { [K in ShareCardInput["kind"]]: Extract<ShareCardInput, { kind: 
     body: "Led from the front all season, with bat and ball.",
     photoUrl: null,
   },
+  awardWinner: {
+    kind: "awardWinner",
+    awardTitle: "Club Champion",
+    seasonLabel: "2026/27",
+    playerName: "Sam Taylor",
+    category: "Club awards",
+    line: "612 runs @ 47.1 and 18 wickets",
+    photoUrl: null,
+  },
   announcement: {
     kind: "announcement",
     eyebrow: "CLUB NEWS",

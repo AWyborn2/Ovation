@@ -33,6 +33,7 @@ export const CLUB_KIT_COVERAGE: ReadonlyArray<{ kind: string }> = [
   { kind: "sponsor" },
   { kind: "resultsSummary" },
   { kind: "teamOfWeek" },
+  { kind: "awardWinner" },
 ];
 
 /**

@@ -21,7 +21,7 @@ import {
 } from "@workspace/db";
 import { invalidateTenantConfigCache } from "../lib/tenant";
 import { createVotingScenario, type VotingScenario } from "../lib/voting.test-helpers";
-import { winnerAnnouncement } from "./awards-nights";
+import { winnerCard } from "./awards-nights";
 
 const STAMP = Date.now();
 const SEASON = 2095;
@@ -215,14 +215,14 @@ describe("publish an awards night", () => {
       engine: "awards",
       status: "awaiting_review",
       autoReadyAt: null,
-      // The club's sponsors, not the winner's own: no subject player.
-      subjectPlayerId: null,
+      family: "achievements",
     });
     expect(rows[0].cardInput).toMatchObject({
-      kind: "announcement",
-      headline: "Secret Winner",
-      eyebrow: "CLUB CHAMPION · 2095/96",
-      subline: "Carried the side all season.",
+      kind: "awardWinner",
+      awardTitle: "Club Champion",
+      seasonLabel: "2095/96",
+      playerName: "Secret Winner",
+      line: "Carried the side all season.",
     });
 
     // The presenter link stops once the night is published.
@@ -249,22 +249,27 @@ describe("publish an awards night", () => {
     expect(await drafts()).toHaveLength(2);
   });
 
-  it("writes a short post line from the stat line or a short citation", () => {
-    const award = { title: "Best Bowler" };
+  it("writes the card's line from the stat line or a short citation", () => {
+    const award = { title: "Best Bowler", category: "Club awards" };
+    const w = { name: "A", citation: "x".repeat(200), statLineOverride: null, photoUrl: null };
+    expect(winnerCard(award, w, 2026)).toMatchObject({
+      kind: "awardWinner",
+      seasonLabel: "2026/27",
+      category: "Club awards",
+      line: null,
+    });
     expect(
-      winnerAnnouncement(
+      winnerCard(
         award,
-        { name: "A", citation: "x".repeat(200), statLineOverride: null },
+        {
+          ...w,
+          citation: "Great year.",
+          statLineOverride: "41 wickets",
+          photoUrl: "/objects/a.jpg",
+        },
         2026,
       ),
-    ).toMatchObject({ eyebrow: "BEST BOWLER · 2026/27", subline: "Congratulations!" });
-    expect(
-      winnerAnnouncement(
-        award,
-        { name: "A", citation: "Great year.", statLineOverride: "41 wickets" },
-        2026,
-      ),
-    ).toMatchObject({ subline: "41 wickets" });
+    ).toMatchObject({ line: "41 wickets", photoUrl: "/objects/a.jpg" });
   });
 
   it("never brings back a post the admin dismissed", async () => {
