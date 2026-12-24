@@ -201,6 +201,7 @@ import type {
   FixturesResultsPage,
   GenerateCardSetBody,
   GetCarouselRoundsParams,
+  GetClubTemplateUpdatePreviewParams,
   GetDraftPhotoPoolParams,
   GetFixtureForecastParams,
   GetFixturesResultsLadderParams,
@@ -25567,21 +25568,30 @@ export const useSetClubTemplateDefault = <TError = ErrorType<void>,
       return useMutation(getSetClubTemplateDefaultMutationOptions(options));
     }
 
-export const getGetClubTemplateUpdatePreviewUrl = (id: number,) => {
+export const getGetClubTemplateUpdatePreviewUrl = (id: number,
+    params?: GetClubTemplateUpdatePreviewParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/club-templates/${id}/update-preview`
+  return stringifiedParams.length > 0 ? `/api/club-templates/${id}/update-preview?${stringifiedParams}` : `/api/club-templates/${id}/update-preview`
 }
 
 /**
- * The same update takeClubTemplateUpdate makes, worked out the same way and written nowhere: the library template it is from (the recorded origin or, for a kind default that recorded none, the one suggested for it, resolved on the server), its new version as it is, and the document taking it would save (merged, keeping the club's changes, when the template has them or its origin was suggested).
+ * The same update takeClubTemplateUpdate makes, worked out the same way and written nowhere: the library template it is from (the recorded origin or, for a kind default that recorded none, the one suggested for it, resolved on the server), its new version as it is, and the document taking it would save. A template the club edited merges, keeping the club's changes; one nobody edited takes the library's version as it is, keeping only the club's own added layers (`keptLayers`). With `mode=reset`, the same for "Reset to library layout": the origin's current version as it is, plus the club's own added layers.
  * @summary What taking the library's newer version would save, without saving it
  */
-export const getClubTemplateUpdatePreview = async (id: number, options?: RequestInit): Promise<ClubTemplateUpdatePreview> => {
+export const getClubTemplateUpdatePreview = async (id: number,
+    params?: GetClubTemplateUpdatePreviewParams, options?: RequestInit): Promise<ClubTemplateUpdatePreview> => {
 
-  return customFetch<ClubTemplateUpdatePreview>(getGetClubTemplateUpdatePreviewUrl(id),
+  return customFetch<ClubTemplateUpdatePreview>(getGetClubTemplateUpdatePreviewUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -25594,23 +25604,25 @@ export const getClubTemplateUpdatePreview = async (id: number, options?: Request
 
 
 
-export const getGetClubTemplateUpdatePreviewQueryKey = (id: number,) => {
+export const getGetClubTemplateUpdatePreviewQueryKey = (id: number,
+    params?: GetClubTemplateUpdatePreviewParams,) => {
     return [
-    `/api/club-templates/${id}/update-preview`
+    `/api/club-templates/${id}/update-preview`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetClubTemplateUpdatePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetClubTemplateUpdatePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError = ErrorType<void>>(id: number,
+    params?: GetClubTemplateUpdatePreviewParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetClubTemplateUpdatePreviewQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getGetClubTemplateUpdatePreviewQueryKey(id,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>> = ({ signal }) => getClubTemplateUpdatePreview(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>> = ({ signal }) => getClubTemplateUpdatePreview(id,params, { signal, ...requestOptions });
 
 
 
@@ -25628,11 +25640,12 @@ export type GetClubTemplateUpdatePreviewQueryError = ErrorType<void>
  */
 
 export function useGetClubTemplateUpdatePreview<TData = Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError = ErrorType<void>>(
- id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ id: number,
+    params?: GetClubTemplateUpdatePreviewParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClubTemplateUpdatePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetClubTemplateUpdatePreviewQueryOptions(id,options)
+  const queryOptions = getGetClubTemplateUpdatePreviewQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -25654,7 +25667,7 @@ export const getTakeClubTemplateUpdateUrl = (id: number,) => {
 }
 
 /**
- * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. A kind default with no recorded origin is merged the same way against the library version it is closest to, then records that template as its origin and counts as the club's own. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
+ * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. A kind default with no recorded origin records the library template suggested for it as its origin: nobody edited it, so it takes that template's current version as it is, keeping only the club's own added layers (layers no version of the template has), and stays unedited unless it kept some; one the club edited merges from the version it was most likely made from. With `mode: reset` ("Reset to library layout"), a template with a recorded origin takes that origin's current version as it is again, keeping the club's own added layers, and is unedited again when it kept none. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
  * @summary Take the library's newer version into a club template
  */
 export const takeClubTemplateUpdate = async (id: number,

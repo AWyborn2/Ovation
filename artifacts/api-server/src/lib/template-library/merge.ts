@@ -27,6 +27,14 @@
  *   the club's layer order stay. A layer both sides changed keeps the club's
  *   version and is reported as kept.
  *
+ * - `withClubAdditions`, for a copy nobody edited whose origin was only
+ *   suggested, and for "Reset to library layout": the library's version as it
+ *   is, plus the club's own layers, the ones whose id no version of the
+ *   library template ever used. Where such a copy differs from the library in
+ *   a layer the library has, that is the library's history (an older version,
+ *   a pilot design), not a club change, so a three-way merge would wrongly keep
+ *   it (Halls Head's milestone 2211, Dec 2026).
+ *
  * Layers are compared by value, ignoring key order and the layer fields that
  * never draw anything (`IGNORED_LAYER_KEYS`), so a save that only
  * re-serialised a layer, or a signature recomputed, doesn't count as a change.
@@ -138,6 +146,15 @@ function allLayerIds(doc: Doc): Set<string> {
 }
 
 const asDoc = (d: unknown): Doc | null => (isDocumentV2(d) ? (d as unknown as Doc) : null);
+
+/**
+ * Every layer id a stored document (either format) has ever drawn with, on
+ * any page, nested groups included. Used across all of a library template's
+ * versions to tell its layers from a club's own (`withClubAdditions`).
+ */
+export function documentLayerIds(doc: unknown, kind: string): Set<string> {
+  return allLayerIds(asVersion2(doc, kind) as Doc);
+}
 
 /**
  * Insert `layer` into `out` after the nearest layer that precedes it in
@@ -323,4 +340,48 @@ export function threeWayMerge(
     cPage.layers = out;
   }
   return result;
+}
+
+export type ClubAdditions = {
+  document: unknown;
+  /** The club's own layers kept (ids), in the order they were added. */
+  kept: string[];
+};
+
+/**
+ * The library's document as it is, plus the club's own layers from `copyIn`
+ * (either format): the top-level layers whose id the library template never
+ * used in any version (`libraryIds`, from `documentLayerIds` over all its
+ * versions). Each goes on the same page, after the nearest layer before it in
+ * the club's order that the result has (first when none has), so it keeps its
+ * place in the stacking order. A page the library's document lacks keeps
+ * none. Everything else is the library's: a layer with a library id is the
+ * library's history, not the club's addition, whatever it looks like.
+ */
+export function withClubAdditions(
+  libraryIn: unknown,
+  copyIn: unknown,
+  kind: string,
+  libraryIds: ReadonlySet<string>,
+): ClubAdditions | null {
+  const library = asDoc(libraryIn);
+  if (!library) return null;
+  const copy = asVersion2(copyIn, kind) as Doc;
+  const doc = structuredClone(library);
+  const kept: string[] = [];
+  for (const [page, cPage] of Object.entries(copy.pages)) {
+    const order = layersOf(cPage);
+    const own = order.filter((l) => !libraryIds.has(l.id));
+    const p = doc.pages[page];
+    if (own.length === 0 || !p || !Array.isArray(p.layers)) continue;
+    const out = p.layers as Layer[];
+    const present = allLayerIds(doc);
+    for (const layer of own) {
+      if (present.has(layer.id)) continue;
+      insertByOrder(out, structuredClone(layer), order);
+      present.add(layer.id);
+      kept.push(layer.id);
+    }
+  }
+  return { document: doc, kept };
 }
