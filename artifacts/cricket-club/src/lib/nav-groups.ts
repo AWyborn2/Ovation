@@ -43,6 +43,7 @@ const TARGET_GROUPS: Record<Section, [prefix: string, group: NavGroupKey | "top"
     ["/juniors/fixtures", "stats"],
     ["/juniors/premierships", "history"],
     ["/juniors/office-bearers", "history"],
+    ["/juniors/awards", "history"],
   ],
 };
 
@@ -61,6 +62,7 @@ const DEFAULT_DESCRIPTIONS: Record<string, string> = {
   "/juniors/fixtures": "Upcoming junior games and team lists",
   "/juniors/premierships": "Junior premiership sides",
   "/juniors/office-bearers": "Junior committee and coordinators",
+  "/juniors/awards": "Junior award winners, season by season",
 };
 
 function pathOf(target: string): string {
