@@ -60,6 +60,7 @@ import type {
   AwardWinnerUpdate,
   AwardsNight,
   AwardsNightInput,
+  AwardsNightPublishResult,
   AwardsNightShow,
   AwardsNightSummary,
   AwardsNightUpdate,
@@ -14229,6 +14230,77 @@ export const useRevokeAwardsNightPresenterLink = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getRevokeAwardsNightPresenterLinkMutationOptions(options));
+    }
+
+export const getPublishAwardsNightUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}/publish`
+}
+
+/**
+ * Puts the winners of every award revealed on the night (and those awards) on the public website, marks the night published (which also stops the presenter link), and drafts one announcement per winner into the Social Studio queue for review. Nothing posts by itself. Safe to repeat: a later run picks up new winners and never duplicates a draft. Only a night marked ready or presented can be published.
+ * @summary After the night, publish the winners and draft a post for each (admin)
+ */
+export const publishAwardsNight = async (id: number, options?: RequestInit): Promise<AwardsNightPublishResult> => {
+
+  return customFetch<AwardsNightPublishResult>(getPublishAwardsNightUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getPublishAwardsNightMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishAwardsNight>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishAwardsNight>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['publishAwardsNight'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishAwardsNight>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  publishAwardsNight(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishAwardsNightMutationResult = NonNullable<Awaited<ReturnType<typeof publishAwardsNight>>>
+
+    export type PublishAwardsNightMutationError = ErrorType<void>
+
+    /**
+ * @summary After the night, publish the winners and draft a post for each (admin)
+ */
+export const usePublishAwardsNight = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishAwardsNight>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof publishAwardsNight>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getPublishAwardsNightMutationOptions(options));
     }
 
 export const getGetAwardsNightShowUrl = (id: number,) => {

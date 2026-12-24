@@ -61,6 +61,7 @@ export * from './awardPointsConfig';
 export * from './awardRecipient';
 export * from './awardsNight';
 export * from './awardsNightInput';
+export * from './awardsNightPublishResult';
 export * from './awardsNightShow';
 export * from './awardsNightShowAward';
 export * from './awardsNightShowNominee';

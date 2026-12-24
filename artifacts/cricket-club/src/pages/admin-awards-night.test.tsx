@@ -64,7 +64,10 @@ const awards = [
 ];
 
 /** A fetch stub that answers the builder's calls and records what it sends. */
-function installBuilderApi(opts: { failSlidesWith?: { status: number; error: string } } = {}) {
+function installBuilderApi(
+  opts: { failSlidesWith?: { status: number; error: string }; status?: string } = {},
+) {
+  const current = { ...deck, status: opts.status ?? deck.status };
   const sent: Array<{ method: string; url: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
@@ -83,12 +86,20 @@ function installBuilderApi(opts: { failSlidesWith?: { status: number; error: str
       }
       if (url.includes("/tenant-brand")) res = { name: "Seaview CC", logoUrl: null };
       else if (url.includes("/admin/awards")) res = awards;
+      else if (url.includes("/publish") && method === "POST")
+        res = {
+          night: { ...current, status: "published" },
+          winnersPublished: 1,
+          awardsPublished: 1,
+          draftsCreated: 1,
+        };
       else if (url.includes("/presenter-link") && method === "POST")
         res = { ...deck, presenterToken: "secretcode0123456789abcdefghij" };
       else if (url.includes("/presenter-link") && method === "DELETE")
         res = { ...deck, presenterToken: null };
-      else if (url.includes("/awards-nights/7") && method === "PATCH") res = { ...deck, ...body };
-      else if (url.includes("/awards-nights/7")) res = deck;
+      else if (url.includes("/awards-nights/7") && method === "PATCH")
+        res = { ...current, ...body };
+      else if (url.includes("/awards-nights/7")) res = current;
       else if (url.includes("/awards-nights"))
         res = [
           {
@@ -233,5 +244,30 @@ describe("Awards night builder", () => {
       expect(screen.getByRole("button", { name: "Make presenter link" })).toBeInTheDocument(),
     );
     expect(sent.some((c) => c.method === "DELETE" && c.url.includes("/presenter-link"))).toBe(true);
+  });
+
+  it("won't publish while the night is still a draft", async () => {
+    await openDeck();
+    expect(screen.getByRole("button", { name: "Publish results" })).toBeDisabled();
+    expect(
+      screen.getByText("Mark the night Ready to publish the results after it."),
+    ).toBeInTheDocument();
+  });
+
+  it("publishes after the night and points to the queue", async () => {
+    const sent = await openDeck({ status: "presented" });
+    fireEvent.click(screen.getByRole("button", { name: "Publish results" }));
+    // The confirm dialog's own button.
+    const confirmButtons = await screen.findAllByRole("button", { name: "Publish results" });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+    expect(await screen.findByText(/1 winner newly on the website/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Social Studio queue" })).toHaveAttribute(
+      "href",
+      "/admin/social/queue",
+    );
+    expect(
+      sent.some((c) => c.method === "POST" && c.url.includes("/awards-nights/7/publish")),
+    ).toBe(true);
+    expect(await screen.findByRole("button", { name: "Publish again" })).toBeInTheDocument();
   });
 });

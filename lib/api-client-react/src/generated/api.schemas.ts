@@ -4867,6 +4867,16 @@ export interface AwardsNight {
   updatedAt: string;
 }
 
+export interface AwardsNightPublishResult {
+  night: AwardsNight;
+  /** Winners put on the website by this run (already public ones not counted). */
+  winnersPublished: number;
+  /** Awards put on the website by this run. */
+  awardsPublished: number;
+  /** New announcement drafts in the Social Studio queue. */
+  draftsCreated: number;
+}
+
 export interface AwardsNightShowWinner {
   id: number;
   season: number;

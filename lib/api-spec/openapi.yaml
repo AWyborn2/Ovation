@@ -4613,6 +4613,36 @@ paths:
         "404":
           description: Not found
 
+  /awards-nights/{id}/publish:
+    post:
+      operationId: publishAwardsNight
+      tags: [awardsNights]
+      summary: After the night, publish the winners and draft a post for each (admin)
+      description: >-
+        Puts the winners of every award revealed on the night (and those
+        awards) on the public website, marks the night published (which also
+        stops the presenter link), and drafts one announcement per winner into
+        the Social Studio queue for review. Nothing posts by itself. Safe to
+        repeat: a later run picks up new winners and never duplicates a draft.
+        Only a night marked ready or presented can be published.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightPublishResult"
+        "404":
+          description: Not found
+        "409":
+          description: The night is still a draft
+
   /awards-nights/{id}/show:
     get:
       operationId: getAwardsNightShow
@@ -20124,6 +20154,22 @@ components:
         updatedAt:
           type: string
           format: date-time
+
+    AwardsNightPublishResult:
+      type: object
+      required: [night, winnersPublished, awardsPublished, draftsCreated]
+      properties:
+        night:
+          $ref: "#/components/schemas/AwardsNight"
+        winnersPublished:
+          type: integer
+          description: Winners put on the website by this run (already public ones not counted).
+        awardsPublished:
+          type: integer
+          description: Awards put on the website by this run.
+        draftsCreated:
+          type: integer
+          description: New announcement drafts in the Social Studio queue.
 
     AwardsNightShow:
       type: object

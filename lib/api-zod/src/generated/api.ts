@@ -6839,6 +6839,57 @@ export const RevokeAwardsNightPresenterLinkResponse = zod.object({
 
 
 /**
+ * Puts the winners of every award revealed on the night (and those awards) on the public website, marks the night published (which also stops the presenter link), and drafts one announcement per winner into the Social Studio queue for review. Nothing posts by itself. Safe to repeat: a later run picks up new winners and never duplicates a draft. Only a night marked ready or presented can be published.
+ * @summary After the night, publish the winners and draft a post for each (admin)
+ */
+export const PublishAwardsNightParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const publishAwardsNightResponseNightSlidesItemIdMax = 40;
+
+export const publishAwardsNightResponseNightSlidesItemHeadingMax = 120;
+
+export const publishAwardsNightResponseNightSlidesItemBodyMax = 1000;
+
+export const publishAwardsNightResponseNightSlidesItemNotesMax = 2000;
+
+
+
+export const PublishAwardsNightResponse = zod.object({
+  "night": zod.object({
+  "id": zod.number(),
+  "season": zod.number(),
+  "title": zod.string(),
+  "eventDate": zod.coerce.date().nullable(),
+  "venue": zod.string().nullable(),
+  "status": zod.enum(['draft', 'ready', 'presented', 'published']),
+  "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
+  "slides": zod.array(zod.object({
+  "id": zod.string().min(1).max(publishAwardsNightResponseNightSlidesItemIdMax),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
+  "heading": zod.string().max(publishAwardsNightResponseNightSlidesItemHeadingMax).nullish(),
+  "body": zod.string().max(publishAwardsNightResponseNightSlidesItemBodyMax).nullish(),
+  "notes": zod.string().max(publishAwardsNightResponseNightSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+}).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
+  "awardId": zod.number().nullable(),
+  "message": zod.string()
+})).describe('Things to fix before the night (computed, not stored).'),
+  "presenterToken": zod.string().nullable().describe('The secret presenter link\'s code, or null when there is no link (admin only).'),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "winnersPublished": zod.number().describe('Winners put on the website by this run (already public ones not counted).'),
+  "awardsPublished": zod.number().describe('Awards put on the website by this run.'),
+  "draftsCreated": zod.number().describe('New announcement drafts in the Social Studio queue.')
+})
+
+
+/**
  * @summary Everything the full-screen show needs, for a rehearsal at any status (admin)
  */
 export const GetAwardsNightShowParams = zod.object({

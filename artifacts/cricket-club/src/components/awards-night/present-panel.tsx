@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/confirm-dialog";
 import { handleAdminMutationError } from "@/lib/admin-auth";
 import { DownloadPanel } from "./download-panel";
+import { PublishPanel } from "./publish-panel";
 import type { SlideAward } from "./slide-input";
 
 const appBase = () => import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -189,6 +190,8 @@ export function PresentPanel({
       </div>
 
       <DownloadPanel deck={deck} awards={awards} dirty={dirty} />
+
+      <PublishPanel deck={deck} onChanged={onChanged} />
     </section>
   );
 }

@@ -22,6 +22,7 @@ import {
   RevokeAwardsNightPresenterLinkParams,
   GetAwardsNightShowParams,
   GetAwardsNightShowByTokenParams,
+  PublishAwardsNightParams,
 } from "@workspace/api-zod";
 import {
   AWARD_SLIDE_TYPES,
@@ -35,6 +36,7 @@ import { requireEntitlement } from "../middlewares/require-entitlement";
 import { getTenantId } from "../middlewares/tenant-context";
 import { awardsNightShowRateLimiter } from "../middlewares/rate-limit";
 import { getTenantBrand } from "../lib/tenant-brand";
+import { upsertDraftByKey } from "../lib/draft-upsert";
 import { winnerPlayerIds } from "../lib/award-recipients";
 import { seasonLabel } from "../lib/grades-helpers";
 import { resolveActivePackId } from "@workspace/scorecard/queued-carousel";
@@ -512,6 +514,158 @@ router.delete(
       return;
     }
     await setPresenterToken(req, res, params.data.id, null);
+  },
+);
+
+/**
+ * The announcement a winner's post starts from: the award and season over the
+ * winner's name, and a line about them. The admin edits it in the Social
+ * Studio queue before anything posts.
+ */
+export function winnerAnnouncement(
+  award: { title: string },
+  winner: { name: string; citation: string; statLineOverride: string | null },
+  season: number,
+) {
+  const citation = winner.citation.trim();
+  const line =
+    winner.statLineOverride?.trim() ||
+    (citation && citation.length <= 140 ? citation : "") ||
+    "Congratulations!";
+  return {
+    kind: "announcement",
+    eyebrow: `${award.title} · ${seasonLabel(season)}`.toUpperCase(),
+    headline: winner.name,
+    subline: line,
+  };
+}
+
+// After the night: publish the winners of every award revealed on it (and
+// those awards), mark the night published, and draft one announcement per
+// winner for review. Safe to repeat; nothing posts by itself.
+router.post(
+  "/awards-nights/:id/publish",
+  requireAdmin,
+  requireEntitlement("curation"),
+  async (req, res): Promise<void> => {
+    const params = PublishAwardsNightParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    const tenantId = getTenantId(req);
+    const deck = await tenantDeck(tenantId, params.data.id);
+    if (!deck) {
+      res.status(404).json({ error: "Awards night not found" });
+      return;
+    }
+    if (deck.status === "draft") {
+      res.status(409).json({ error: "Mark the night Ready (and present it) before publishing." });
+      return;
+    }
+    const revealed = [
+      ...new Set(
+        (deck.slides as AwardsNightSlide[])
+          .filter((s) => s.type === "reveal" && !s.skip && s.awardId != null)
+          .map((s) => s.awardId as number),
+      ),
+    ];
+    const awards =
+      revealed.length === 0
+        ? []
+        : await db
+            .select()
+            .from(awardsTable)
+            .where(and(eq(awardsTable.tenantId, tenantId), inArray(awardsTable.id, revealed)));
+    const awardIds = awards.map((a) => a.id);
+    const winners =
+      awardIds.length === 0
+        ? []
+        : await db
+            .select()
+            .from(awardWinnersTable)
+            .where(
+              and(
+                eq(awardWinnersTable.tenantId, tenantId),
+                eq(awardWinnersTable.season, deck.season),
+                inArray(awardWinnersTable.awardId, awardIds),
+              ),
+            );
+    // Only awards with a winner go public: an empty award stays as it was.
+    const withWinner = new Set(winners.map((w) => w.awardId));
+    const awardsToPublish = awards
+      .filter((a) => !a.published && withWinner.has(a.id))
+      .map((a) => a.id);
+    const winnersToPublish = winners.filter((w) => !w.published).map((w) => w.id);
+
+    const row = await db.transaction(async (tx) => {
+      if (winnersToPublish.length > 0) {
+        await tx
+          .update(awardWinnersTable)
+          .set({ published: true })
+          .where(
+            and(
+              eq(awardWinnersTable.tenantId, tenantId),
+              inArray(awardWinnersTable.id, winnersToPublish),
+            ),
+          );
+      }
+      if (awardsToPublish.length > 0) {
+        await tx
+          .update(awardsTable)
+          .set({ published: true })
+          .where(and(eq(awardsTable.tenantId, tenantId), inArray(awardsTable.id, awardsToPublish)));
+      }
+      const [updated] = await tx
+        .update(awardPresentationsTable)
+        .set({ status: "published", updatedAt: new Date() })
+        .where(
+          and(
+            eq(awardPresentationsTable.tenantId, tenantId),
+            eq(awardPresentationsTable.id, deck.id),
+          ),
+        )
+        .returning();
+      return updated;
+    });
+
+    // The drafts come after the publish is saved: a failed draft never undoes it,
+    // and a repeat run fills in what's missing (each draft has a fixed key).
+    let draftsCreated = 0;
+    const byId = new Map(awards.map((a) => [a.id, a]));
+    const ordered = [...winners].sort(
+      (a, b) =>
+        revealed.indexOf(a.awardId) - revealed.indexOf(b.awardId) ||
+        a.displayOrder - b.displayOrder,
+    );
+    for (const w of ordered) {
+      const award = byId.get(w.awardId);
+      if (!award) continue;
+      try {
+        const result = await upsertDraftByKey({
+          tenantId,
+          engine: "awards",
+          family: "matchday",
+          sourceKey: `awards-night:${deck.id}:winner:${w.id}`,
+          cardInput: winnerAnnouncement(award, w, deck.season),
+          appPath: "/honour-boards?tab=awards",
+          playerId: winnerPlayerIds(w)[0] ?? null,
+          season: deck.season,
+          // Never posts by itself: an admin approves every one.
+          autoReady: false,
+        });
+        if (result.action === "inserted") draftsCreated++;
+      } catch (err) {
+        req.log.warn({ err, winnerId: w.id }, "awards night winner draft failed");
+      }
+    }
+
+    res.json({
+      night: await present(row),
+      winnersPublished: winnersToPublish.length,
+      awardsPublished: awardsToPublish.length,
+      draftsCreated,
+    });
   },
 );
 
