@@ -18,6 +18,6 @@ export type ClubTemplateSummaryUpdateAvailable = {
      * @nullable
      */
   lookName?: string | null;
-  /** The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club's changes. */
+  /** The template recorded no origin and this is the library template it is closest to. Unedited, taking it takes that template's version as it is (the club's own added layers kept); edited, it merges, keeping the club's changes. */
   suggested?: boolean;
 } | null;

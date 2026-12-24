@@ -7553,8 +7553,17 @@ paths:
         written nowhere: the library template it is from (the recorded origin or,
         for a kind default that recorded none, the one suggested for it, resolved
         on the server), its new version as it is, and the document taking it
-        would save (merged, keeping the club's changes, when the template has
-        them or its origin was suggested).
+        would save. A template the club edited merges, keeping the club's changes;
+        one nobody edited takes the library's version as it is, keeping only the
+        club's own added layers (`keptLayers`). With `mode=reset`, the same for
+        "Reset to library layout": the origin's current version as it is, plus
+        the club's own added layers.
+      parameters:
+        - name: mode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ClubTemplateUpdateMode"
       responses:
         "200":
           description: The update and its result
@@ -7565,7 +7574,7 @@ paths:
         "404":
           description: Not one of this club's templates
         "409":
-          description: No newer version to take
+          description: No newer version to take (or, for a reset, the template already has the library's layout)
 
   /club-templates/{id}/update:
     parameters:
@@ -7584,10 +7593,16 @@ paths:
         left as the library made them take the new version, new library layers
         are added, and layers the club deleted stay deleted; it stays the club's
         own and gets its own layout check. A kind default with no recorded origin
-        is merged the same way against the library version it is closest to, then
-        records that template as its origin and counts as the club's own. Refused
-        when there is no newer version, or when an edited template's changes
-        can't be matched to the library version it came from.
+        records the library template suggested for it as its origin: nobody
+        edited it, so it takes that template's current version as it is, keeping
+        only the club's own added layers (layers no version of the template has),
+        and stays unedited unless it kept some; one the club edited merges from
+        the version it was most likely made from. With `mode: reset` ("Reset to
+        library layout"), a template with a recorded origin takes that origin's
+        current version as it is again, keeping the club's own added layers, and
+        is unedited again when it kept none. Refused when there is no newer
+        version, or when an edited template's changes can't be matched to the
+        library version it came from.
       requestBody:
         required: true
         content:
@@ -7604,7 +7619,7 @@ paths:
         "404":
           description: Not one of this club's templates
         "409":
-          description: No newer version, an edited template that can't be merged, or saved since `baseVersion`
+          description: No newer version (or nothing to reset), an edited template that can't be merged, or saved since `baseVersion`
 
   /club-templates/{id}/apply:
     parameters:
@@ -26811,8 +26826,17 @@ components:
                   type: boolean
                   description: >-
                     The template recorded no origin and this is the library template
-                    it is closest to; taking it merges, keeping the club's changes.
+                    it is closest to. Unedited, taking it takes that template's
+                    version as it is (the club's own added layers kept); edited, it
+                    merges, keeping the club's changes.
             - type: "null"
+        resetAvailable:
+          type: boolean
+          description: >-
+            "Reset to library layout": the template has the club's own changes, is
+            on its origin's current version, and its design isn't that version's.
+            Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library's
+            version as it is, keeping the club's own added layers.
         fitStatus:
           $ref: "#/components/schemas/TemplateFitStatus"
         fitReport:
@@ -26878,9 +26902,19 @@ components:
         suggested:
           type: boolean
           description: The template recorded no origin and this is the library template it is closest to.
+        mode:
+          $ref: "#/components/schemas/ClubTemplateUpdateMode"
         merges:
           type: boolean
-          description: Taking it merges, keeping the club's changes.
+          description: >-
+            Taking it merges, keeping the club's changes; otherwise it takes the
+            library's version as it is (with `keptLayers`).
+        keptLayers:
+          type: array
+          items: { type: string }
+          description: >-
+            The club's own added layers (ids no version of the library template
+            has) kept alongside the library's version when it doesn't merge.
         document:
           description: >-
             What Take update saves, or null when the club's changes can't be merged
@@ -26901,6 +26935,15 @@ components:
         baseVersion:
           type: integer
           description: The template version the admin was looking at.
+        mode:
+          $ref: "#/components/schemas/ClubTemplateUpdateMode"
+
+    ClubTemplateUpdateMode:
+      type: string
+      enum: [update, reset]
+      description: >-
+        `update` (the default) takes the library's newer version; `reset` takes
+        the origin's current version as it is again ("Reset to library layout").
 
     SaveClubTemplateRequest:
       type: object

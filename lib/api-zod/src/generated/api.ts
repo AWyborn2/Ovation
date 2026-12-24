@@ -12409,8 +12409,9 @@ export const ListClubTemplatesResponse = zod.object({
   "version": zod.number(),
   "templateId": zod.number().optional().describe('The library template the update is from.'),
   "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
-  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to. Unedited, taking it takes that template\'s version as it is (the club\'s own added layers kept); edited, it merges, keeping the club\'s changes.')
 }),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
+  "resetAvailable": zod.boolean().optional().describe('\"Reset to library layout\": the template has the club\'s own changes, is on its origin\'s current version, and its design isn\'t that version\'s. Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library\'s version as it is, keeping the club\'s own added layers.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12709,8 +12710,9 @@ export const GetClubTemplateResponse = zod.object({
   "version": zod.number(),
   "templateId": zod.number().optional().describe('The library template the update is from.'),
   "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
-  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to. Unedited, taking it takes that template\'s version as it is (the club\'s own added layers kept); edited, it merges, keeping the club\'s changes.')
 }),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
+  "resetAvailable": zod.boolean().optional().describe('\"Reset to library layout\": the template has the club\'s own changes, is on its origin\'s current version, and its design isn\'t that version\'s. Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library\'s version as it is, keeping the club\'s own added layers.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12766,8 +12768,9 @@ export const SaveClubTemplateResponse = zod.object({
   "version": zod.number(),
   "templateId": zod.number().optional().describe('The library template the update is from.'),
   "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
-  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to. Unedited, taking it takes that template\'s version as it is (the club\'s own added layers kept); edited, it merges, keeping the club\'s changes.')
 }),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
+  "resetAvailable": zod.boolean().optional().describe('\"Reset to library layout\": the template has the club\'s own changes, is on its origin\'s current version, and its design isn\'t that version\'s. Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library\'s version as it is, keeping the club\'s own added layers.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12828,8 +12831,9 @@ export const SetClubTemplateDefaultResponse = zod.object({
   "version": zod.number(),
   "templateId": zod.number().optional().describe('The library template the update is from.'),
   "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
-  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to. Unedited, taking it takes that template\'s version as it is (the club\'s own added layers kept); edited, it merges, keeping the club\'s changes.')
 }),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
+  "resetAvailable": zod.boolean().optional().describe('\"Reset to library layout\": the template has the club\'s own changes, is on its origin\'s current version, and its design isn\'t that version\'s. Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library\'s version as it is, keeping the club\'s own added layers.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({
@@ -12845,11 +12849,15 @@ export const SetClubTemplateDefaultResponse = zod.object({
 
 
 /**
- * The same update takeClubTemplateUpdate makes, worked out the same way and written nowhere: the library template it is from (the recorded origin or, for a kind default that recorded none, the one suggested for it, resolved on the server), its new version as it is, and the document taking it would save (merged, keeping the club's changes, when the template has them or its origin was suggested).
+ * The same update takeClubTemplateUpdate makes, worked out the same way and written nowhere: the library template it is from (the recorded origin or, for a kind default that recorded none, the one suggested for it, resolved on the server), its new version as it is, and the document taking it would save. A template the club edited merges, keeping the club's changes; one nobody edited takes the library's version as it is, keeping only the club's own added layers (`keptLayers`). With `mode=reset`, the same for "Reset to library layout": the origin's current version as it is, plus the club's own added layers.
  * @summary What taking the library's newer version would save, without saving it
  */
 export const GetClubTemplateUpdatePreviewParams = zod.object({
   "id": zod.coerce.number()
+})
+
+export const GetClubTemplateUpdatePreviewQueryParams = zod.object({
+  "mode": zod.enum(['update', 'reset']).optional()
 })
 
 export const GetClubTemplateUpdatePreviewResponse = zod.object({
@@ -12859,7 +12867,9 @@ export const GetClubTemplateUpdatePreviewResponse = zod.object({
   "name": zod.string().describe('The library template\'s name (\"Broadcast Classic Milestone\").'),
   "lookName": zod.string().nullable(),
   "suggested": zod.boolean().describe('The template recorded no origin and this is the library template it is closest to.'),
-  "merges": zod.boolean().describe('Taking it merges, keeping the club\'s changes.'),
+  "mode": zod.enum(['update', 'reset']).optional().describe('`update` (the default) takes the library\'s newer version; `reset` takes the origin\'s current version as it is again (\"Reset to library layout\").'),
+  "merges": zod.boolean().describe('Taking it merges, keeping the club\'s changes; otherwise it takes the library\'s version as it is (with `keptLayers`).'),
+  "keptLayers": zod.array(zod.string()).optional().describe('The club\'s own added layers (ids no version of the library template has) kept alongside the library\'s version when it doesn\'t merge.'),
   "document": zod.union([zod.record(zod.string(), zod.unknown()).describe('A template layer document, format v1 (`{ layers }`) or v2 (`{ formatVersion: 2, pages }`), ADR-011. The renderer and validator own the detailed shape; the server checks it on save.'),zod.null()]).describe('What Take update saves, or null when the club\'s changes can\'t be merged (see `error`).'),
   "libraryDocument": zod.record(zod.string(), zod.unknown()).describe('A template layer document, format v1 (`{ layers }`) or v2 (`{ formatVersion: 2, pages }`), ADR-011. The renderer and validator own the detailed shape; the server checks it on save.'),
   "error": zod.string().nullable().describe('Why Take update would be refused, when it would.')
@@ -12867,7 +12877,7 @@ export const GetClubTemplateUpdatePreviewResponse = zod.object({
 
 
 /**
- * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. A kind default with no recorded origin is merged the same way against the library version it is closest to, then records that template as its origin and counts as the club's own. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
+ * An unedited template takes the library template's current version as it is and stays unedited. A template with the club's own changes merges it: every layer the club changed keeps the club's version, layers the club left as the library made them take the new version, new library layers are added, and layers the club deleted stay deleted; it stays the club's own and gets its own layout check. A kind default with no recorded origin records the library template suggested for it as its origin: nobody edited it, so it takes that template's current version as it is, keeping only the club's own added layers (layers no version of the template has), and stays unedited unless it kept some; one the club edited merges from the version it was most likely made from. With `mode: reset` ("Reset to library layout"), a template with a recorded origin takes that origin's current version as it is again, keeping the club's own added layers, and is unedited again when it kept none. Refused when there is no newer version, or when an edited template's changes can't be matched to the library version it came from.
  * @summary Take the library's newer version into a club template
  */
 export const TakeClubTemplateUpdateParams = zod.object({
@@ -12875,7 +12885,8 @@ export const TakeClubTemplateUpdateParams = zod.object({
 })
 
 export const TakeClubTemplateUpdateBody = zod.object({
-  "baseVersion": zod.number().describe('The template version the admin was looking at.')
+  "baseVersion": zod.number().describe('The template version the admin was looking at.'),
+  "mode": zod.enum(['update', 'reset']).optional().describe('`update` (the default) takes the library\'s newer version; `reset` takes the origin\'s current version as it is again (\"Reset to library layout\").')
 })
 
 export const TakeClubTemplateUpdateResponse = zod.object({
@@ -12901,8 +12912,9 @@ export const TakeClubTemplateUpdateResponse = zod.object({
   "version": zod.number(),
   "templateId": zod.number().optional().describe('The library template the update is from.'),
   "lookName": zod.string().nullish().describe('Its look\'s name, for \"Update available (from <look>)\".'),
-  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club\'s changes.')
+  "suggested": zod.boolean().optional().describe('The template recorded no origin and this is the library template it is closest to. Unedited, taking it takes that template\'s version as it is (the club\'s own added layers kept); edited, it merges, keeping the club\'s changes.')
 }),zod.null()]).describe('A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club\'s own changes merges it (takeClubTemplateUpdate keeps the club\'s changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way.'),
+  "resetAvailable": zod.boolean().optional().describe('\"Reset to library layout\": the template has the club\'s own changes, is on its origin\'s current version, and its design isn\'t that version\'s. Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library\'s version as it is, keeping the club\'s own added layers.'),
   "fitStatus": zod.enum(['pending', 'pass', 'fail']),
   "fitReport": zod.record(zod.string(), zod.unknown()).nullable().describe('The fit check\'s warnings per page, size and preset; null until a check has run.'),
   "coverage": zod.object({

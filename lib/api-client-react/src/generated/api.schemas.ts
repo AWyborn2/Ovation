@@ -9982,7 +9982,7 @@ export type ClubTemplateSummaryUpdateAvailable = {
      * @nullable
      */
   lookName?: string | null;
-  /** The template recorded no origin and this is the library template it is closest to; taking it merges, keeping the club's changes. */
+  /** The template recorded no origin and this is the library template it is closest to. Unedited, taking it takes that template's version as it is (the club's own added layers kept); edited, it merges, keeping the club's changes. */
   suggested?: boolean;
 } | null;
 
@@ -9999,6 +9999,8 @@ export interface ClubTemplateSummary {
   edited: boolean;
   /** A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way. */
   updateAvailable: ClubTemplateSummaryUpdateAvailable;
+  /** "Reset to library layout": the template has the club's own changes, is on its origin's current version, and its design isn't that version's. Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library's version as it is, keeping the club's own added layers. */
+  resetAvailable?: boolean;
   fitStatus: TemplateFitStatus;
   fitReport: TemplateFitReport | null;
   coverage: TemplateCoverage;
@@ -10477,6 +10479,17 @@ export interface CreateClubTemplateRequest {
   makeDefault?: boolean;
 }
 
+/**
+ * `update` (the default) takes the library's newer version; `reset` takes the origin's current version as it is again ("Reset to library layout").
+ */
+export type ClubTemplateUpdateMode = typeof ClubTemplateUpdateMode[keyof typeof ClubTemplateUpdateMode];
+
+
+export const ClubTemplateUpdateMode = {
+  update: 'update',
+  reset: 'reset',
+} as const;
+
 export interface ClubTemplateUpdatePreview {
   /** The library template the update is from. */
   templateId: number;
@@ -10493,8 +10506,11 @@ export interface ClubTemplateUpdatePreview {
   lookName: string | null;
   /** The template recorded no origin and this is the library template it is closest to. */
   suggested: boolean;
-  /** Taking it merges, keeping the club's changes. */
+  mode?: ClubTemplateUpdateMode;
+  /** Taking it merges, keeping the club's changes; otherwise it takes the library's version as it is (with `keptLayers`). */
   merges: boolean;
+  /** The club's own added layers (ids no version of the library template has) kept alongside the library's version when it doesn't merge. */
+  keptLayers?: string[];
   /** What Take update saves, or null when the club's changes can't be merged (see `error`). */
   document: TemplateDocument | null;
   libraryDocument: TemplateDocument;
@@ -10508,6 +10524,7 @@ export interface ClubTemplateUpdatePreview {
 export interface TakeTemplateUpdateRequest {
   /** The template version the admin was looking at. */
   baseVersion: number;
+  mode?: ClubTemplateUpdateMode;
 }
 
 export interface SaveClubTemplateRequest {
@@ -13715,6 +13732,10 @@ export type FigmaOAuthCallbackParams = {
 code?: string;
 state: string;
 error?: string;
+};
+
+export type GetClubTemplateUpdatePreviewParams = {
+mode?: ClubTemplateUpdateMode;
 };
 
 export type ListClubUploadsParams = {

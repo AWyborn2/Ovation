@@ -5,8 +5,10 @@
  * Halls Head Cricket Club Stats API
  * OpenAPI spec version: 0.1.0
  */
+import type { ClubTemplateUpdateMode } from './clubTemplateUpdateMode';
 
 export interface TakeTemplateUpdateRequest {
   /** The template version the admin was looking at. */
   baseVersion: number;
+  mode?: ClubTemplateUpdateMode;
 }
