@@ -4589,6 +4589,18 @@ export interface AwardWinner {
   name: string;
   displayOrder: number;
   published: boolean;
+  /** What is read out on the night; shown on the winner's slide. */
+  citation?: string;
+  /**
+     * The winner's slide photo (one of the club's own player images or library photos).
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * Replaces the automatic stat line on the slide.
+     * @nullable
+     */
+  statLineOverride?: string | null;
 }
 
 export interface Award {
@@ -4602,6 +4614,26 @@ export interface Award {
   published: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * The grade the award belongs to (any mechanism). Awards night U1a.
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * Grouping label, e.g. "Club awards" or "Grade awards".
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * The club sponsor presenting the award (one of the club's own sponsors).
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * Who hands the award over on the night.
+     * @nullable
+     */
+  presenterName?: string | null;
   winners: AwardWinner[];
 }
 
@@ -4615,6 +4647,27 @@ export interface AwardInput {
   published?: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * One of the club's own sponsors; anything else is rejected.
+     * @minimum 1
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  presenterName?: string | null;
 }
 
 export interface AwardUpdate {
@@ -4627,6 +4680,27 @@ export interface AwardUpdate {
   published?: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * One of the club's own sponsors; anything else is rejected.
+     * @minimum 1
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  presenterName?: string | null;
 }
 
 export interface AwardWinnerInput {
@@ -4641,6 +4715,19 @@ export interface AwardWinnerInput {
   name: string;
   displayOrder?: number;
   published?: boolean;
+  /** @maxLength 600 */
+  citation?: string;
+  /**
+     * Must be one of the club's own player images or photo-library objects.
+     * @maxLength 500
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  statLineOverride?: string | null;
 }
 
 export interface AwardWinnerUpdate {
@@ -4655,6 +4742,307 @@ export interface AwardWinnerUpdate {
   name?: string;
   displayOrder?: number;
   published?: boolean;
+  /** @maxLength 600 */
+  citation?: string;
+  /**
+     * Must be one of the club's own player images or photo-library objects.
+     * @maxLength 500
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  statLineOverride?: string | null;
+}
+
+/**
+ * title (club and season), welcome (a message), section (a heading such as "Grade awards"), nominees and reveal (one award's runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
+ */
+export type AwardsNightSlideType = typeof AwardsNightSlideType[keyof typeof AwardsNightSlideType];
+
+
+export const AwardsNightSlideType = {
+  title: 'title',
+  welcome: 'welcome',
+  section: 'section',
+  nominees: 'nominees',
+  reveal: 'reveal',
+  seasonInNumbers: 'seasonInNumbers',
+  sponsors: 'sponsors',
+  thanks: 'thanks',
+  text: 'text',
+} as const;
+
+/**
+ * One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.
+ */
+export interface AwardsNightSlide {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  id: string;
+  type: AwardsNightSlideType;
+  /**
+     * The award a nominees or reveal slide shows.
+     * @nullable
+     */
+  awardId?: number | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  heading?: string | null;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  body?: string | null;
+  /**
+     * What the MC says; shown only on the presenter view.
+     * @maxLength 2000
+     */
+  notes: string;
+  /** Kept in the deck but not shown on the night. */
+  skip: boolean;
+}
+
+export type AwardsNightStatus = typeof AwardsNightStatus[keyof typeof AwardsNightStatus];
+
+
+export const AwardsNightStatus = {
+  draft: 'draft',
+  ready: 'ready',
+  presented: 'presented',
+  published: 'published',
+} as const;
+
+export type AwardsNightWarningKind = typeof AwardsNightWarningKind[keyof typeof AwardsNightWarningKind];
+
+
+export const AwardsNightWarningKind = {
+  noWinner: 'noWinner',
+  noPhoto: 'noPhoto',
+  longCitation: 'longCitation',
+  publicWinner: 'publicWinner',
+  missingAward: 'missingAward',
+} as const;
+
+export interface AwardsNightWarning {
+  kind: AwardsNightWarningKind;
+  /** @nullable */
+  awardId: number | null;
+  message: string;
+}
+
+export interface AwardsNightSummary {
+  id: number;
+  season: number;
+  title: string;
+  status: AwardsNightStatus;
+  /** @nullable */
+  eventDate: string | null;
+  slideCount: number;
+  updatedAt: string;
+}
+
+export interface AwardsNight {
+  id: number;
+  season: number;
+  title: string;
+  /** @nullable */
+  eventDate: string | null;
+  /** @nullable */
+  venue: string | null;
+  status: AwardsNightStatus;
+  /**
+     * The Social Studio look the slides use; null for the club default.
+     * @nullable
+     */
+  packId: string | null;
+  slides: AwardsNightSlide[];
+  /** Things to fix before the night (computed, not stored). */
+  warnings: AwardsNightWarning[];
+  /**
+     * The secret presenter link's code, or null when there is no link (admin only).
+     * @nullable
+     */
+  presenterToken: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AwardsNightPublishResult {
+  night: AwardsNight;
+  /** Winners put on the website by this run (already public ones not counted). */
+  winnersPublished: number;
+  /** Awards put on the website by this run. */
+  awardsPublished: number;
+  /** New announcement drafts in the Social Studio queue. */
+  draftsCreated: number;
+}
+
+export interface AwardsNightShowWinner {
+  id: number;
+  season: number;
+  name: string;
+  displayOrder: number;
+  citation: string;
+  /** @nullable */
+  photoUrl: string | null;
+  /** @nullable */
+  statLineOverride: string | null;
+}
+
+export interface AwardsNightShowNominee {
+  season: number;
+  placing: number;
+  name: string;
+}
+
+export interface AwardsNightShowAward {
+  id: number;
+  title: string;
+  /** @nullable */
+  category: string | null;
+  /** @nullable */
+  sponsorId: number | null;
+  /** @nullable */
+  presenterName: string | null;
+  winners: AwardsNightShowWinner[];
+  nominees: AwardsNightShowNominee[];
+}
+
+/**
+ * What the full-screen show draws: the slides to show (skipped ones left out) and, for the awards on them, only what the slides print.
+ */
+export interface AwardsNightShow {
+  title: string;
+  season: number;
+  /** @nullable */
+  eventDate: string | null;
+  /** @nullable */
+  venue: string | null;
+  status: AwardsNightStatus;
+  slides: AwardsNightSlide[];
+  awards: AwardsNightShowAward[];
+}
+
+export interface AwardsNightInput {
+  /**
+     * @minimum 1900
+     * @maximum 2100
+     */
+  season: number;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title?: string;
+}
+
+/**
+ * Presenting and publishing are their own steps (later phases).
+ */
+export type AwardsNightUpdateStatus = typeof AwardsNightUpdateStatus[keyof typeof AwardsNightUpdateStatus];
+
+
+export const AwardsNightUpdateStatus = {
+  draft: 'draft',
+  ready: 'ready',
+} as const;
+
+export interface AwardsNightUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title?: string;
+  /** @nullable */
+  eventDate?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  venue?: string | null;
+  /** Presenting and publishing are their own steps (later phases). */
+  status?: AwardsNightUpdateStatus;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  packId?: string | null;
+  /** @maxItems 150 */
+  slides?: AwardsNightSlide[];
+}
+
+/**
+ * A runner-up or nominee (placing 2+). Never shown as a winner; admin-only until an awards night publishes it.
+ */
+export interface AwardNominee {
+  id: number;
+  awardId: number;
+  season: number;
+  /** @minimum 2 */
+  placing: number;
+  /** @nullable */
+  playerId: number | null;
+  name: string;
+  /**
+     * The tally figure that earned the place, e.g. "21 votes".
+     * @nullable
+     */
+  scoreLabel: string | null;
+}
+
+export interface AwardNomineeInput {
+  season: number;
+  /**
+     * @minimum 2
+     * @maximum 10
+     */
+  placing: number;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  playerId?: number | null;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  scoreLabel?: string | null;
+}
+
+export interface AwardNomineeUpdate {
+  season?: number;
+  /**
+     * @minimum 2
+     * @maximum 10
+     */
+  placing?: number;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  playerId?: number | null;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  scoreLabel?: string | null;
 }
 
 export interface PointsCategory {
@@ -5001,6 +5389,7 @@ export const CardKind = {
   sponsor: 'sponsor',
   resultsSummary: 'resultsSummary',
   teamOfWeek: 'teamOfWeek',
+  awardWinner: 'awardWinner',
 } as const;
 
 /**

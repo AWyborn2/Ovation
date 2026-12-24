@@ -19,5 +19,25 @@ export interface Award {
   published: boolean;
   /** @nullable */
   pointsGrade?: string | null;
+  /**
+     * The grade the award belongs to (any mechanism). Awards night U1a.
+     * @nullable
+     */
+  grade?: string | null;
+  /**
+     * Grouping label, e.g. "Club awards" or "Grade awards".
+     * @nullable
+     */
+  category?: string | null;
+  /**
+     * The club sponsor presenting the award (one of the club's own sponsors).
+     * @nullable
+     */
+  sponsorId?: number | null;
+  /**
+     * Who hands the award over on the night.
+     * @nullable
+     */
+  presenterName?: string | null;
   winners: AwardWinner[];
 }

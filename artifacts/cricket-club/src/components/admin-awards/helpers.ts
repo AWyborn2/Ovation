@@ -41,3 +41,8 @@ export function invalidateBallotsAndTally(
     queryKey: getGetVotingConfigTallyQueryKey(configId),
   });
 }
+
+/** The season a new award entry most likely belongs to: cricket seasons start mid-year (July). */
+export function currentSeasonStart(now = new Date()): number {
+  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+}

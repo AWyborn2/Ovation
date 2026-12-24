@@ -19,4 +19,16 @@ export interface AwardWinner {
   name: string;
   displayOrder: number;
   published: boolean;
+  /** What is read out on the night; shown on the winner's slide. */
+  citation?: string;
+  /**
+     * The winner's slide photo (one of the club's own player images or library photos).
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * Replaces the automatic stat line on the slide.
+     * @nullable
+     */
+  statLineOverride?: string | null;
 }

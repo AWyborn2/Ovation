@@ -7,7 +7,6 @@ import {
   awardVotingConfigTable,
   awardBallotsTable,
   captainsTable,
-  matchesTable,
   type AwardVotingConfigRow,
 } from "@workspace/db";
 import {
@@ -31,6 +30,7 @@ import { getTenantId } from "../middlewares/tenant-context";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { normaliseGrades } from "../lib/normalise-grades";
 import { withAwardRecipients } from "../lib/award-recipients";
+import { replaceSeasonNominees, replaceSeasonWinners, runnersUp } from "../lib/award-presentation";
 import {
   computeTally,
   isTallyVisible,
@@ -72,10 +72,10 @@ function serializeConfig(c: AwardVotingConfigRow) {
 
 async function tallyResponse(
   config: AwardVotingConfigRow,
-  award: { id: number; key: string; title: string },
+  award: { id: number; tenantId: number; key: string; title: string },
   forcedVisible: boolean,
 ) {
-  const { entries, winnerPlayerIds, roundsPlayed } = await computeTally(config);
+  const { entries, winnerPlayerIds, roundsPlayed } = await computeTally(config, award.tenantId);
   const visible = forcedVisible || isTallyVisible(config, roundsPlayed);
   return {
     configId: config.id,
@@ -292,6 +292,7 @@ router.get("/voting-configs/:id/ballots", requireAdmin, async (req, res): Promis
     .orderBy(asc(awardBallotsTable.grade), asc(awardBallotsTable.round));
 
   const names = await loadPlayerNames(
+    getTenantId(req),
     ballots.flatMap((b) => [b.pick1PlayerId, b.pick2PlayerId, b.pick3PlayerId]),
   );
   const nameOf = (id: number) => names.get(id) ?? `#${id}`;
@@ -367,7 +368,7 @@ router.patch(
     }
 
     // Every pick must be a player who actually played that grade+round.
-    const eligible = await loadRoundsForGrade(ballot.grade, config.season);
+    const eligible = await loadRoundsForGrade(getTenantId(req), ballot.grade, config.season);
     const thisRound = eligible.find((rd) => rd.round === ballot.round);
     const eligibleIds = new Set((thisRound?.players ?? []).map((p) => p.playerId));
     if (!picks.every((id) => eligibleIds.has(id))) {
@@ -385,7 +386,11 @@ router.patch(
       .select({ displayName: captainsTable.displayName })
       .from(captainsTable)
       .where(eq(captainsTable.id, row.captainId));
-    const names = await loadPlayerNames([row.pick1PlayerId, row.pick2PlayerId, row.pick3PlayerId]);
+    const names = await loadPlayerNames(getTenantId(req), [
+      row.pick1PlayerId,
+      row.pick2PlayerId,
+      row.pick3PlayerId,
+    ]);
     const nameOf = (id: number) => names.get(id) ?? `#${id}`;
     res.json({
       id: row.id,
@@ -469,33 +474,36 @@ router.post("/voting-configs/:id/finalise", requireAdmin, async (req, res): Prom
     return;
   }
 
-  const { winnerPlayerIds } = await computeTally(config);
+  const { winnerPlayerIds, entries } = await computeTally(config, award.tenantId);
   await assertPlayerInTenantSpace(award.tenantId, winnerPlayerIds);
-  const names = await loadPlayerNames(winnerPlayerIds);
+  const names = await loadPlayerNames(award.tenantId, winnerPlayerIds);
 
-  // Replace any previously-finalised winners for this award+season so finalise
-  // is idempotent and reflects the latest tally.
-  await db
-    .delete(awardWinnersTable)
-    .where(
-      and(eq(awardWinnersTable.awardId, award.id), eq(awardWinnersTable.season, config.season)),
-    );
-  if (winnerPlayerIds.length > 0) {
-    await db.insert(awardWinnersTable).values(
-      winnerPlayerIds.map((playerId, i) => ({
-        tenantId: award.tenantId,
-        awardId: award.id,
-        season: config.season,
+  // One transaction: winners, runners-up and the finalised mark change
+  // together or not at all. Re-finalising replaces the winners (idempotent,
+  // reflects the latest tally) but keeps their awards-night text.
+  await db.transaction(async (tx) => {
+    await replaceSeasonWinners(
+      tx,
+      award,
+      config.season,
+      winnerPlayerIds.map((playerId) => ({
         playerId,
         name: names.get(playerId) ?? `#${playerId}`,
-        displayOrder: i,
       })),
     );
-  }
-  await db
-    .update(awardVotingConfigTable)
-    .set({ votingOpen: false, finalisedAt: new Date() })
-    .where(eq(awardVotingConfigTable.id, config.id));
+    // Keep the next places as runners-up for the awards night (U0c).
+    await replaceSeasonNominees(
+      tx,
+      award,
+      config.season,
+      runnersUp(entries),
+      (p) => `${p} vote${p === 1 ? "" : "s"}`,
+    );
+    await tx
+      .update(awardVotingConfigTable)
+      .set({ votingOpen: false, finalisedAt: new Date() })
+      .where(eq(awardVotingConfigTable.id, config.id));
+  });
 
   const winners = await db
     .select()
@@ -573,17 +581,20 @@ router.get("/captain/voting", requireCaptain, async (req, res): Promise<void> =>
   for (const config of configs) {
     const trackedForMe = config.grades.filter((g) => myGrades.includes(g));
     if (trackedForMe.length === 0) continue;
+    // Only this club's awards: configs carry no tenant_id, so the parent
+    // award is the tenancy check (a captain must never see another club's
+    // awards or players).
     const [award] = await db
-      .select({ id: awardsTable.id, title: awardsTable.title })
+      .select({ id: awardsTable.id, title: awardsTable.title, tenantId: awardsTable.tenantId })
       .from(awardsTable)
-      .where(eq(awardsTable.id, config.awardId));
+      .where(and(eq(awardsTable.id, config.awardId), eq(awardsTable.tenantId, getTenantId(req))));
     if (!award) continue;
 
     const finalised = config.finalisedAt != null;
     const locked = !config.votingOpen || finalised;
     const grades = [];
     for (const grade of trackedForMe) {
-      const rounds = await loadRoundsForGrade(grade, config.season);
+      const rounds = await loadRoundsForGrade(getTenantId(req), grade, config.season);
       grades.push({
         grade,
         rounds: rounds.map((rd) => {
@@ -672,23 +683,12 @@ router.post("/captain/ballots", requireCaptain, async (req, res): Promise<void> 
 
   // The round must be an imported, non-abandoned match for this grade+season,
   // and every pick must have actually played it.
-  const [match] = await db
-    .select({ id: matchesTable.id })
-    .from(matchesTable)
-    .where(
-      and(
-        eq(matchesTable.grade, grade),
-        eq(matchesTable.season, config.season),
-        eq(matchesTable.round, round),
-        eq(matchesTable.abandoned, false),
-      ),
-    );
-  if (!match) {
+  const eligible = await loadRoundsForGrade(getTenantId(req), grade, config.season);
+  const thisRound = eligible.find((rd) => rd.round === round);
+  if (!thisRound) {
     res.status(409).json({ error: "That round has no imported scorecard yet" });
     return;
   }
-  const eligible = await loadRoundsForGrade(grade, config.season);
-  const thisRound = eligible.find((rd) => rd.round === round);
   const eligibleIds = new Set((thisRound?.players ?? []).map((p) => p.playerId));
   if (!picks.every((id) => eligibleIds.has(id))) {
     res.status(400).json({ error: "All picks must be players who played that match" });

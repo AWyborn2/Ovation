@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { db, awardsTable, awardWinnersTable } from "@workspace/db";
+import { db, awardsTable, awardWinnersTable, awardNomineesTable } from "@workspace/db";
 import {
   CreateAwardBody,
   UpdateAwardBody,
@@ -11,6 +11,12 @@ import {
   UpdateAwardWinnerBody,
   UpdateAwardWinnerParams,
   DeleteAwardWinnerParams,
+  ListAwardNomineesParams,
+  CreateAwardNomineeParams,
+  CreateAwardNomineeBody,
+  UpdateAwardNomineeParams,
+  UpdateAwardNomineeBody,
+  DeleteAwardNomineeParams,
 } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/require-admin";
 import { requireEntitlement } from "../middlewares/require-entitlement";
@@ -20,6 +26,8 @@ import {
   validateWinnerLinks,
   withAwardRecipients,
 } from "../lib/award-recipients";
+import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
+import { assertPhotoInTenant, assertSponsorInTenant } from "../lib/award-presentation";
 
 const router: IRouter = Router();
 
@@ -88,6 +96,7 @@ router.post(
       res.status(400).json({ error: parsed.error.message });
       return;
     }
+    await assertSponsorInTenant(getTenantId(req), parsed.data.sponsorId);
     const [row] = await db
       .insert(awardsTable)
       .values({
@@ -100,6 +109,10 @@ router.post(
         mechanism: parsed.data.mechanism ?? "manual",
         published: parsed.data.published ?? false,
         pointsGrade: parsed.data.pointsGrade ?? null,
+        grade: parsed.data.grade ?? null,
+        category: parsed.data.category ?? null,
+        sponsorId: parsed.data.sponsorId ?? null,
+        presenterName: parsed.data.presenterName ?? null,
       })
       .returning();
     res.status(201).json({ ...row, winners: [] });
@@ -121,6 +134,7 @@ router.patch(
       res.status(400).json({ error: body.error.message });
       return;
     }
+    await assertSponsorInTenant(getTenantId(req), body.data.sponsorId);
     const [row] = await db
       .update(awardsTable)
       .set(body.data)
@@ -183,6 +197,7 @@ router.post(
     }
     const ids = patchWinnerLinks(body.data) ?? [];
     await validateWinnerLinks(tenantId, ids);
+    await assertPhotoInTenant(tenantId, body.data.photoUrl);
     const [row] = await db
       .insert(awardWinnersTable)
       .values({
@@ -194,6 +209,9 @@ router.post(
         name: body.data.name,
         displayOrder: body.data.displayOrder ?? 0,
         published: body.data.published ?? true,
+        citation: body.data.citation ?? "",
+        photoUrl: body.data.photoUrl || null,
+        statLineOverride: body.data.statLineOverride ?? null,
       })
       .returning();
     res.status(201).json((await withAwardRecipients(tenantId, [row]))[0]);
@@ -225,7 +243,9 @@ router.patch(
       if (!current) return undefined;
       const ids = patchWinnerLinks(body.data, current);
       if (ids !== undefined) await validateWinnerLinks(tenantId, ids);
-      const { playerId: _legacy, playerIds: _links, ...fields } = body.data;
+      await assertPhotoInTenant(tenantId, body.data.photoUrl);
+      const { playerId: _legacy, playerIds: _links, ...rest } = body.data;
+      const fields = rest.photoUrl === "" ? { ...rest, photoUrl: null } : rest;
       const [updated] = await tx
         .update(awardWinnersTable)
         .set({
@@ -265,6 +285,157 @@ router.delete(
       .returning();
     if (!row) {
       res.status(404).json({ error: "Winner not found" });
+      return;
+    }
+    res.sendStatus(204);
+  },
+);
+
+// ---- Runners-up and nominees (awards night, plan 2026-12-23-001 U0c/U1a) ----
+// Admin-only: award_nominees is never read by a public honour roll.
+
+function serializeNominee(n: typeof awardNomineesTable.$inferSelect) {
+  return {
+    id: n.id,
+    awardId: n.awardId,
+    season: n.season,
+    placing: n.placing,
+    playerId: n.playerId,
+    name: n.name,
+    scoreLabel: n.scoreLabel,
+  };
+}
+
+async function tenantAward(tenantId: number, awardId: number) {
+  const [award] = await db
+    .select({ id: awardsTable.id })
+    .from(awardsTable)
+    .where(and(eq(awardsTable.tenantId, tenantId), eq(awardsTable.id, awardId)));
+  return award;
+}
+
+router.get("/awards/:id/nominees", requireAdmin, async (req, res): Promise<void> => {
+  const params = ListAwardNomineesParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const tenantId = getTenantId(req);
+  if (!(await tenantAward(tenantId, params.data.id))) {
+    res.status(404).json({ error: "Award not found" });
+    return;
+  }
+  const rows = await db
+    .select()
+    .from(awardNomineesTable)
+    .where(
+      and(
+        eq(awardNomineesTable.tenantId, tenantId),
+        eq(awardNomineesTable.awardId, params.data.id),
+      ),
+    )
+    .orderBy(
+      desc(awardNomineesTable.season),
+      asc(awardNomineesTable.placing),
+      asc(awardNomineesTable.id),
+    );
+  res.json(rows.map(serializeNominee));
+});
+
+router.post(
+  "/awards/:id/nominees",
+  requireAdmin,
+  requireEntitlement("curation"),
+  async (req, res): Promise<void> => {
+    const params = CreateAwardNomineeParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    const body = CreateAwardNomineeBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: body.error.message });
+      return;
+    }
+    const tenantId = getTenantId(req);
+    if (!(await tenantAward(tenantId, params.data.id))) {
+      res.status(404).json({ error: "Award not found" });
+      return;
+    }
+    await assertPlayerInTenantSpace(tenantId, body.data.playerId);
+    const [row] = await db
+      .insert(awardNomineesTable)
+      .values({
+        tenantId,
+        awardId: params.data.id,
+        season: body.data.season,
+        placing: body.data.placing,
+        playerId: body.data.playerId ?? null,
+        name: body.data.name,
+        scoreLabel: body.data.scoreLabel ?? null,
+      })
+      .returning();
+    res.status(201).json(serializeNominee(row));
+  },
+);
+
+router.patch(
+  "/award-nominees/:id",
+  requireAdmin,
+  requireEntitlement("curation"),
+  async (req, res): Promise<void> => {
+    const params = UpdateAwardNomineeParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    const body = UpdateAwardNomineeBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: body.error.message });
+      return;
+    }
+    if (Object.keys(body.data).length === 0) {
+      res.status(400).json({ error: "Nothing to update" });
+      return;
+    }
+    const tenantId = getTenantId(req);
+    await assertPlayerInTenantSpace(tenantId, body.data.playerId);
+    const [row] = await db
+      .update(awardNomineesTable)
+      .set(body.data)
+      .where(
+        and(eq(awardNomineesTable.tenantId, tenantId), eq(awardNomineesTable.id, params.data.id)),
+      )
+      .returning();
+    if (!row) {
+      res.status(404).json({ error: "Nominee not found" });
+      return;
+    }
+    res.json(serializeNominee(row));
+  },
+);
+
+router.delete(
+  "/award-nominees/:id",
+  requireAdmin,
+  requireEntitlement("curation"),
+  async (req, res): Promise<void> => {
+    const params = DeleteAwardNomineeParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    const [row] = await db
+      .delete(awardNomineesTable)
+      .where(
+        and(
+          eq(awardNomineesTable.tenantId, getTenantId(req)),
+          eq(awardNomineesTable.id, params.data.id),
+        ),
+      )
+      .returning();
+    if (!row) {
+      res.status(404).json({ error: "Nominee not found" });
       return;
     }
     res.sendStatus(204);

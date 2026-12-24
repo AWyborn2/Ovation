@@ -425,3 +425,23 @@ Converter notes (from the raw conversion):
 Converter notes (from the raw conversion):
 
 - the worst-case render runs off the card: boxes sized from the sentinel render
+
+## awardWinner
+
+Added on 2026-12-24 (awards night plan, Phase 6) as a **raw conversion, unlisted**: drafts start
+from it, but it is not offered in the template library until it is polished and signed off.
+Light polish on 2026-12-24: the footer band (sponsor tiles, hashtag plate, sponsor name line) is
+copied from the polished New Signing, and the award, the winner's name and the line shrink then
+wrap to two lines (fit 0.6 / 0.85, two lines) with named layers. The other layers are still unnamed.
+
+### card
+
+- From `card.single`.
+- Layers: 35 shape, 5 image, 3 photo, 22 text.
+
+| Size      | Pixel match | Fit warnings |
+| --------- | ----------- | ------------ |
+| square    | 95%         | none         |
+| portrait  | 86%         | none         |
+| story     | 94%         | none         |
+| landscape | 94%         | none         |

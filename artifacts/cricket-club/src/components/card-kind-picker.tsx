@@ -1,4 +1,4 @@
-import type { CardKind } from "@/lib/share-card";
+import type { SocialCardKind as CardKind } from "@/lib/share-card";
 
 /**
  * The card catalogue — every kind a tenant can create, and the source of
@@ -33,6 +33,7 @@ export const CARD_KIND_OPTIONS: { value: CardKind; label: string }[] = [
   { value: "sponsor", label: "Sponsor" },
   { value: "resultsSummary", label: "Results" },
   { value: "teamOfWeek", label: "Team of the Week" },
+  { value: "awardWinner", label: "Award Winner" },
 ];
 
 // Chip picker for the card types a sponsor or template applies to.

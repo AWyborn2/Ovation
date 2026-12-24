@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import type { AwardVotingConfigRow } from "@workspace/db";
 import { computeTally, isTallyVisible } from "./voting";
+import { NATIVE_STATS_TENANT_ID } from "./tenant";
 import { createVotingScenario, insertBallot, type VotingScenario } from "./voting.test-helpers";
 
 function fakeConfig(overrides: Partial<AwardVotingConfigRow>): AwardVotingConfigRow {
@@ -83,7 +84,7 @@ describe("computeTally", () => {
       pick3PlayerId: c,
     });
 
-    const tally = await computeTally(scenario.config);
+    const tally = await computeTally(scenario.config, NATIVE_STATS_TENANT_ID);
     const byId = new Map(tally.entries.map((e) => [e.playerId, e]));
     expect(byId.get(a)?.points).toBe(5);
     expect(byId.get(b)?.points).toBe(5);
@@ -120,7 +121,7 @@ describe("computeTally", () => {
       pick3PlayerId: a,
     });
 
-    const tally = await computeTally(scenario.config);
+    const tally = await computeTally(scenario.config, NATIVE_STATS_TENANT_ID);
     // b has most points (5) -> first. Then a (4) -> second, c (3) -> third.
     expect(tally.entries.map((e) => e.playerId)).toEqual([b, a, c]);
     expect(tally.winnerPlayerIds).toEqual([b]);
@@ -152,7 +153,7 @@ describe("computeTally", () => {
       pick3PlayerId: d,
     });
 
-    const tally = await computeTally(scenario.config);
+    const tally = await computeTally(scenario.config, NATIVE_STATS_TENANT_ID);
     const aEntry = tally.entries.find((e) => e.playerId === a)!;
     const bEntry = tally.entries.find((e) => e.playerId === b)!;
     expect(aEntry.points).toBe(3);
@@ -187,20 +188,20 @@ describe("computeTally", () => {
       pick3PlayerId: c,
     });
 
-    const tally = await computeTally(scenario.config);
+    const tally = await computeTally(scenario.config, NATIVE_STATS_TENANT_ID);
     expect([...tally.winnerPlayerIds].sort((x, y) => x - y)).toEqual([a, b].sort((x, y) => x - y));
   });
 
   it("has no winners and no entries when no ballots exist", async () => {
     scenario = await createVotingScenario({ playerCount: 3, rounds: [1] });
-    const tally = await computeTally(scenario.config);
+    const tally = await computeTally(scenario.config, NATIVE_STATS_TENANT_ID);
     expect(tally.entries).toEqual([]);
     expect(tally.winnerPlayerIds).toEqual([]);
   });
 
   it("counts distinct non-abandoned rounds played", async () => {
     scenario = await createVotingScenario({ playerCount: 3, rounds: [1, 2, 3] });
-    const tally = await computeTally(scenario.config);
+    const tally = await computeTally(scenario.config, NATIVE_STATS_TENANT_ID);
     expect(tally.roundsPlayed).toBe(3);
   });
 });

@@ -11,6 +11,7 @@ import {
 import { prepareAnimation } from "@/lib/share-card-animation";
 import { PackCard } from "@/components/pack-card";
 import { packNativeSize, type CardAdjustments, type PackCardData } from "@/lib/pack-render";
+import { stillFrame } from "@/lib/pack-render/still-frame";
 import { ensureCardFontsLoaded } from "@/lib/card-fonts";
 import { prepareTeamNames } from "@/lib/pack-render/team-name-fit";
 import { fitLayersInDom } from "@/lib/pack-render/layer-fit";
@@ -67,6 +68,12 @@ type StillOptions = {
   adjustments?: CardAdjustments | null;
   /** The template page to draw (format v2); omitted, the page the input is. */
   page?: PageKey;
+  /**
+   * A pixel frame other than the size's own (awards night slides: 1920×1080
+   * drawn from the landscape layout). Ignored unless both sides are whole
+   * numbers between 200 and 4096.
+   */
+  frame?: { w: number; h: number } | null;
 };
 
 // Clip-mode payload for an animated pack card: the still options plus `pack`.
@@ -251,7 +258,9 @@ export default function CardRenderHarness() {
       animate: boolean,
     ): Promise<{ w: number; h: number }> {
       const size = options.size;
-      const native = packNativeSize(size);
+      const native = stillFrame(options);
+      const customFrame =
+        native.w !== packNativeSize(size).w || native.h !== packNativeSize(size).h;
 
       // Fresh offscreen container mounted at native px (unscaled). Fixed at the
       // top-left so its bounding box is a clean native-size clip to screenshot.
@@ -293,6 +302,7 @@ export default function CardRenderHarness() {
             page={options.page}
             animate={animate}
             width={native.w}
+            {...(customFrame ? { frame: native } : {})}
           />,
         ),
       );

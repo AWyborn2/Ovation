@@ -631,6 +631,16 @@ function cardInput(
           bowl2Figure: "5/99 (20)",
         })),
       };
+    case "awardWinner":
+      return {
+        kind,
+        awardTitle: "The Robert and Margaret Henderson Family Medal for the Club Champion",
+        seasonLabel: "2025/26",
+        playerName: p,
+        category: "Senior club awards presented on the night",
+        line: "612 runs at 47.1 with two centuries, and 18 wickets including a five-for in the final",
+        photoUrl,
+      };
     case "teamOfWeek":
       return {
         kind,
@@ -643,6 +653,18 @@ function cardInput(
           ...(i === 0 ? { role: "(C)" } : i === 5 ? { role: "(WK)" } : {}),
           photoUrl: photo ? image(`player${i}`) : null,
         })),
+      };
+    case "awardSlide":
+      // Awards night (plan 2026-12-23-001): the reveal, the fullest layout.
+      return {
+        kind,
+        design: "award-reveal",
+        eyebrow: "CLUB AND SPECIAL AWARDS · 2025/26",
+        headline: WORST.playerLongWord,
+        subline: "THE CLUB CHAMPION AND PLAYER OF THE YEAR MEDAL",
+        body: "Led from the front all season with bat, ball and in the field, and never once missed a training session, a working bee or a chance to help a junior.",
+        names: list(rows("names"), (i) => pick(N.players, i)),
+        photoUrl: photo ? image("photo") : null,
       };
     default:
       throw new Error(`No worst-case content for card kind: ${kind}`);

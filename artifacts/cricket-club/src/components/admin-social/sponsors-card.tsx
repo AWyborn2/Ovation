@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Trash2, Upload, Loader2 } from "lucide-react";
-import type { CardKind } from "@/lib/share-card";
+import type { SocialCardKind } from "@/lib/share-card";
 import { CardKindPicker } from "@/components/card-kind-picker";
 import { TeamSponsorPicker } from "./team-sponsor-picker";
 import { PlayerSponsorPicker, type PickedPlayer } from "./player-sponsor-picker";
@@ -104,7 +104,7 @@ export function SponsorsCard({
   const [activeTo, setActiveTo] = useState("");
   const [logoUrl, setLogoUrl] = useState<string>("");
   const [previewUrl, setPreviewUrl] = useState<string>("");
-  const [cardKinds, setCardKinds] = useState<CardKind[]>([]);
+  const [cardKinds, setCardKinds] = useState<SocialCardKind[]>([]);
   const [grades, setGrades] = useState<string[]>([]);
   const [players, setPlayers] = useState<PickedPlayer[]>([]);
   const [tier, setTier] = useState<SponsorTier>("standard");

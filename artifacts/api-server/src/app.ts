@@ -37,13 +37,16 @@ const allowedOrigins = buildAllowedOrigins({
 });
 
 /**
- * The request path as logged: the query string dropped, and the personal-link
- * token after `/availability/respond/` replaced with `[token]` — the token is
- * the player page's only credential, so it never reaches a log line.
- * Case-insensitive, like Express routing.
+ * The request path as logged: the query string dropped, and the secret in a
+ * no-sign-in link replaced with `[token]`: the player availability link
+ * (`/availability/respond/`) and the awards night presenter link
+ * (`/awards-night-show/`, `/present/`). Each is its page's only credential,
+ * so it never reaches a log line. Case-insensitive, like Express routing.
  */
 export function logUrl(url: string | undefined): string | undefined {
-  return url?.split("?")[0].replace(/(\/availability\/respond\/)[^/]+/gi, "$1[token]");
+  return url
+    ?.split("?")[0]
+    .replace(/(\/(?:availability\/respond|awards-night-show|present)\/)[^/]+/gi, "$1[token]");
 }
 
 app.use(
@@ -127,6 +130,12 @@ const clubTemplateBodies = express.Router();
 clubTemplateBodies.post("/", tenantContext, requireAdmin, setDesignJson);
 clubTemplateBodies.put("/:id", tenantContext, requireAdmin, setDesignJson);
 app.use("/api/club-templates", clubTemplateBodies);
+
+// An awards night save sends the whole deck: up to 150 slides with MC notes
+// (about 470 KB at the schema's limits). Signed in first; only this one route.
+const awardsNightBodies = express.Router();
+awardsNightBodies.patch("/:id", tenantContext, requireAdmin, express.json({ limit: "1mb" }));
+app.use("/api/awards-nights", awardsNightBodies);
 
 // Explicit body ceilings, pinned at body-parser's own default rather than left
 // implicit. Bodies here are small JSON (settings patches, import reconcile

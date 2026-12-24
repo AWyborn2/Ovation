@@ -9,8 +9,8 @@ import {
 } from "./fields";
 
 describe("kind field catalogue", () => {
-  it("covers all 25 card kinds", () => {
-    expect(TEMPLATE_CARD_KINDS).toHaveLength(25);
+  it("covers all 26 card kinds", () => {
+    expect(TEMPLATE_CARD_KINDS).toHaveLength(26);
     expect(Object.keys(KIND_FIELDS).sort()).toEqual([...TEMPLATE_CARD_KINDS].sort());
   });
 
@@ -23,6 +23,7 @@ describe("kind field catalogue", () => {
   it("takes the Club-Kit-only kinds from Club Kit", () => {
     expect([...CLUB_KIT_ONLY_KINDS].sort()).toEqual([
       "announcement",
+      "awardWinner",
       "juniorHighlights",
       "resultsSummary",
       "roundFixtures",

@@ -158,6 +158,10 @@ export const cardBaseFilename = (input: ShareCardInput, brand?: ClubBrand | null
       return `${clubSlug}-teamlists-${slugify(input.roundLabel)}`;
     case "juniorHighlights":
       return `${clubSlug}-juniors-${slugify(input.grade)}-${slugify(input.roundLabel)}`;
+    case "awardSlide":
+      return `${clubSlug}-awards-night-${slugify(input.headline).slice(0, 40)}`;
+    case "awardWinner":
+      return `${clubSlug}-${slugify(input.awardTitle)}-${slugify(input.playerName)}`;
     case "announcement":
       return `${clubSlug}-announcement-${slugify(input.headline).slice(0, 40)}`;
     case "sponsor":

@@ -1,9 +1,12 @@
 import { useState } from "react";
+import { getListPlayerImagesQueryKey, useListPlayerImages } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PlayerTypeahead, type SelectedPlayer } from "@/components/player-typeahead";
 import { formatSeason } from "./helpers";
+
+const CITATION_MAX = 600;
 import type { WinnerFormValues } from "./types";
 
 export function WinnerForm({
@@ -26,6 +29,9 @@ export function WinnerForm({
   const [published, setPublished] = useState(initial.published);
   const [nameEdited, setNameEdited] = useState(initial.name.length > 0);
   const [selectionError, setSelectionError] = useState("");
+  const [citation, setCitation] = useState(initial.citation ?? "");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(initial.photoUrl ?? null);
+  const [statLine, setStatLine] = useState(initial.statLineOverride ?? "");
   const [players, setPlayers] = useState<SelectedPlayer[]>(
     (initial.playerIds ?? (initial.playerId == null ? [] : [initial.playerId])).map((id) => ({
       id,
@@ -38,6 +44,9 @@ export function WinnerForm({
   );
 
   const changePlayers = (next: SelectedPlayer[]) => {
+    // The slide photo belongs to the first linked player: a different first
+    // player means a different person's photos, so go back to the default.
+    if (next[0]?.id !== players[0]?.id) setPhotoUrl(null);
     setPlayers(next);
     if (!nameEdited) setName(next.map((p) => `${p.givenName} ${p.surname}`.trim()).join(" / "));
     setSelectionError("");
@@ -53,8 +62,17 @@ export function WinnerForm({
       name: name.trim(),
       displayOrder: initial.displayOrder,
       published,
+      citation: citation.trim(),
+      photoUrl,
+      statLineOverride: statLine.trim() || null,
     });
   };
+
+  // The slide photo comes from the first linked player's own photos.
+  const photoPlayerId = players[0]?.id ?? 0;
+  const { data: images } = useListPlayerImages(photoPlayerId, {
+    query: { enabled: photoPlayerId > 0, queryKey: getListPlayerImagesQueryKey(photoPlayerId) },
+  });
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -141,6 +159,73 @@ export function WinnerForm({
           required
         />
       </div>
+
+      <fieldset className="space-y-3 rounded-md border border-border p-3">
+        <legend className="px-1 text-sm font-medium">Awards night</legend>
+        <div className="space-y-2">
+          <Label htmlFor="winner-citation">Citation (read out on the night)</Label>
+          <textarea
+            id="winner-citation"
+            value={citation}
+            onChange={(e) => setCitation(e.target.value.slice(0, CITATION_MAX))}
+            rows={3}
+            placeholder="A sentence or two about why they won."
+            className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-sans"
+          />
+          <p className="text-xs text-muted-foreground">
+            {citation.length}/{CITATION_MAX}. Aim for under 250 so it fits on one slide.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="winner-statline">Stat line (optional)</Label>
+          <Input
+            id="winner-statline"
+            value={statLine}
+            onChange={(e) => setStatLine(e.target.value)}
+            placeholder="Leave blank to use their season stats"
+            maxLength={120}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Slide photo</Label>
+          {photoPlayerId === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Link a player to choose one of their photos.
+            </p>
+          ) : (images ?? []).length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              This player has no photos yet. Add some on their profile.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Slide photo">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={photoUrl == null}
+                onClick={() => setPhotoUrl(null)}
+                className={`h-16 w-16 rounded border text-xs ${photoUrl == null ? "ring-2 ring-primary" : ""}`}
+              >
+                Default
+              </button>
+              {(images ?? []).map((img) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={photoUrl === img.imageUrl}
+                  aria-label={`Photo ${img.id}`}
+                  onClick={() => setPhotoUrl(img.imageUrl)}
+                  className={`h-16 w-16 overflow-hidden rounded border ${
+                    photoUrl === img.imageUrl ? "ring-2 ring-primary" : ""
+                  }`}
+                >
+                  <img src={img.imageUrl} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </fieldset>
 
       <label className="flex items-center gap-2 text-sm">
         <input

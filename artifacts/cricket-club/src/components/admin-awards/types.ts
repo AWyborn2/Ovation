@@ -9,6 +9,11 @@ export type AwardFormValues = {
   mechanism: AwardMechanism;
   published: boolean;
   pointsGrade: string | null;
+  // Awards night (plan 2026-12-23-001, U1b).
+  grade: string | null;
+  category: string | null;
+  sponsorId: number | null;
+  presenterName: string | null;
 };
 
 export type WinnerFormValues = {
@@ -19,4 +24,8 @@ export type WinnerFormValues = {
   name: string;
   displayOrder: number;
   published: boolean;
+  // Awards night (U1b): what's read out, the slide photo and stat line.
+  citation?: string;
+  photoUrl?: string | null;
+  statLineOverride?: string | null;
 };

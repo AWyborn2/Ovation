@@ -36,6 +36,8 @@ tags:
     description: Honour board configuration and overrides
   - name: awards
     description: Club awards and their manually-recorded past winners
+  - name: awardsNights
+    description: End-of-season awards night slide shows built from a club's awards
   - name: teamOfDecade
     description: Curated Team of the Decade honour boards (best XI per team/period)
   - name: clubRoles
@@ -4453,6 +4455,332 @@ paths:
                 $ref: "#/components/schemas/AwardWinner"
         "404":
           description: Award not found
+
+  /awards-nights:
+    get:
+      operationId: listAwardsNights
+      tags: [awardsNights]
+      summary: The club's awards night slide shows, newest season first (admin)
+      responses:
+        "200":
+          description: Slide shows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwardsNightSummary"
+    post:
+      operationId: createAwardsNight
+      tags: [awardsNights]
+      summary: Start a slide show for a season, built from the club's awards (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightInput"
+      responses:
+        "201":
+          description: Created, with slides built from the season's awards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+
+  /awards-nights/{id}:
+    get:
+      operationId: getAwardsNight
+      tags: [awardsNights]
+      summary: One slide show with its slides and warnings (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The slide show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateAwardsNight
+      tags: [awardsNights]
+      summary: Update a slide show's details or slides (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteAwardsNight
+      tags: [awardsNights]
+      summary: Delete a slide show (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /awards-nights/{id}/rebuild:
+    post:
+      operationId: rebuildAwardsNight
+      tags: [awardsNights]
+      summary: Rebuild the slides from the season's awards, replacing the current slides (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rebuilt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+
+  /awards-nights/{id}/presenter-link:
+    post:
+      operationId: createAwardsNightPresenterLink
+      tags: [awardsNights]
+      summary: Make a new secret presenter link, replacing any earlier one (admin)
+      description: >-
+        The link opens the full-screen show with no sign-in, winners included,
+        while the deck is ready or presented. A new link stops the old one at once.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with its new link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: revokeAwardsNightPresenterLink
+      tags: [awardsNights]
+      summary: Turn the presenter link off (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with no link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+
+  /awards-nights/{id}/publish:
+    post:
+      operationId: publishAwardsNight
+      tags: [awardsNights]
+      summary: After the night, publish the winners and draft a post for each (admin)
+      description: >-
+        Puts the winners of every award revealed on the night (and those
+        awards, with any past winners they hold) on the public website, marks
+        the night published (which also stops the presenter link), and drafts
+        one announcement per winner into the Social Studio queue for review
+        (none for junior awards). Nothing posts by itself. Safe to repeat: a
+        later run picks up new winners, never duplicates a draft and never
+        brings back one the admin dismissed. Only a night marked ready, on or
+        after its date, can be published.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightPublishResult"
+        "404":
+          description: Not found
+        "409":
+          description: The night is still a draft, or its date hasn't come yet
+
+  /awards-nights/{id}/show:
+    get:
+      operationId: getAwardsNightShow
+      tags: [awardsNights]
+      summary: Everything the full-screen show needs, for a rehearsal at any status (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
+  /awards-night-show/{token}:
+    get:
+      operationId: getAwardsNightShowByToken
+      tags: [awardsNights]
+      summary: The full-screen show from its secret presenter link (no sign-in)
+      description: >-
+        Served only while the deck is ready or presented, and only to the club
+        the link belongs to. Any other code, a turned-off link or a draft deck
+        answers 404, so a guess learns nothing.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
+  /awards/{id}/nominees:
+    get:
+      operationId: listAwardNominees
+      tags: [awards]
+      summary: Runners-up and nominees for an award, every season (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Nominees, newest season first, then by placing
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwardNominee"
+        "404":
+          description: Award not found
+    post:
+      operationId: createAwardNominee
+      tags: [awards]
+      summary: Add a runner-up or nominee to an award's season (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardNomineeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardNominee"
+        "404":
+          description: Award not found
+
+  /award-nominees/{id}:
+    patch:
+      operationId: updateAwardNominee
+      tags: [awards]
+      summary: Update a runner-up or nominee (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardNomineeUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardNominee"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteAwardNominee
+      tags: [awards]
+      summary: Remove a runner-up or nominee (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
 
   /award-winners/{id}:
     patch:
@@ -19593,6 +19921,15 @@ components:
           type: integer
         published:
           type: boolean
+        citation:
+          type: string
+          description: What is read out on the night; shown on the winner's slide.
+        photoUrl:
+          type: ["string", "null"]
+          description: The winner's slide photo (one of the club's own player images or library photos).
+        statLineOverride:
+          type: ["string", "null"]
+          description: Replaces the automatic stat line on the slide.
 
     AwardRecipient:
       type: object
@@ -19626,6 +19963,18 @@ components:
           type: boolean
         pointsGrade:
           type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+          description: The grade the award belongs to (any mechanism). Awards night U1a.
+        category:
+          type: ["string", "null"]
+          description: Grouping label, e.g. "Club awards" or "Grade awards".
+        sponsorId:
+          type: ["integer", "null"]
+          description: The club sponsor presenting the award (one of the club's own sponsors).
+        presenterName:
+          type: ["string", "null"]
+          description: Who hands the award over on the night.
         winners:
           type: array
           items:
@@ -19651,6 +20000,19 @@ components:
           type: boolean
         pointsGrade:
           type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+          maxLength: 60
+        category:
+          type: ["string", "null"]
+          maxLength: 60
+        sponsorId:
+          type: ["integer", "null"]
+          minimum: 1
+          description: One of the club's own sponsors; anything else is rejected.
+        presenterName:
+          type: ["string", "null"]
+          maxLength: 120
 
     AwardUpdate:
       type: object
@@ -19671,6 +20033,19 @@ components:
           type: boolean
         pointsGrade:
           type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+          maxLength: 60
+        category:
+          type: ["string", "null"]
+          maxLength: 60
+        sponsorId:
+          type: ["integer", "null"]
+          minimum: 1
+          description: One of the club's own sponsors; anything else is rejected.
+        presenterName:
+          type: ["string", "null"]
+          maxLength: 120
 
     AwardWinnerInput:
       type: object
@@ -19694,6 +20069,16 @@ components:
           type: integer
         published:
           type: boolean
+        citation:
+          type: string
+          maxLength: 600
+        photoUrl:
+          type: ["string", "null"]
+          maxLength: 500
+          description: Must be one of the club's own player images or photo-library objects.
+        statLineOverride:
+          type: ["string", "null"]
+          maxLength: 120
 
     AwardWinnerUpdate:
       type: object
@@ -19716,6 +20101,342 @@ components:
           type: integer
         published:
           type: boolean
+        citation:
+          type: string
+          maxLength: 600
+        photoUrl:
+          type: ["string", "null"]
+          maxLength: 500
+          description: Must be one of the club's own player images or photo-library objects.
+        statLineOverride:
+          type: ["string", "null"]
+          maxLength: 120
+
+    AwardsNightSlideType:
+      type: string
+      enum: [title, welcome, section, nominees, reveal, seasonInNumbers, sponsors, thanks, text]
+      description: >-
+        title (club and season), welcome (a message), section (a heading such as
+        "Grade awards"), nominees and reveal (one award's runners-up, then its winner),
+        seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
+
+    AwardsNightSlide:
+      type: object
+      description: >-
+        One slide. Slides hold data references (awardId), never baked content, so a
+        winner added later or a change of look shows on every slide.
+      required: [id, type, notes, skip]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        type:
+          $ref: "#/components/schemas/AwardsNightSlideType"
+        awardId:
+          type: ["integer", "null"]
+          description: The award a nominees or reveal slide shows.
+        heading:
+          type: ["string", "null"]
+          maxLength: 120
+        body:
+          type: ["string", "null"]
+          maxLength: 1000
+        notes:
+          type: string
+          maxLength: 2000
+          description: What the MC says; shown only on the presenter view.
+        skip:
+          type: boolean
+          description: Kept in the deck but not shown on the night.
+
+    AwardsNightStatus:
+      type: string
+      enum: [draft, ready, presented, published]
+
+    AwardsNightWarning:
+      type: object
+      required: [kind, awardId, message]
+      properties:
+        kind:
+          type: string
+          enum: [noWinner, noPhoto, longCitation, publicWinner, missingAward]
+        awardId:
+          type: ["integer", "null"]
+        message:
+          type: string
+
+    AwardsNightSummary:
+      type: object
+      required: [id, season, title, status, eventDate, slideCount, updatedAt]
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/AwardsNightStatus"
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        slideCount:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+
+    AwardsNight:
+      type: object
+      required:
+        [
+          id,
+          season,
+          title,
+          eventDate,
+          venue,
+          status,
+          packId,
+          slides,
+          warnings,
+          presenterToken,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+        title:
+          type: string
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        venue:
+          type: ["string", "null"]
+        status:
+          $ref: "#/components/schemas/AwardsNightStatus"
+        packId:
+          type: ["string", "null"]
+          description: The Social Studio look the slides use; null for the club default.
+        slides:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightSlide"
+        warnings:
+          type: array
+          description: Things to fix before the night (computed, not stored).
+          items:
+            $ref: "#/components/schemas/AwardsNightWarning"
+        presenterToken:
+          type: ["string", "null"]
+          description: The secret presenter link's code, or null when there is no link (admin only).
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AwardsNightPublishResult:
+      type: object
+      required: [night, winnersPublished, awardsPublished, draftsCreated]
+      properties:
+        night:
+          $ref: "#/components/schemas/AwardsNight"
+        winnersPublished:
+          type: integer
+          description: Winners put on the website by this run (already public ones not counted).
+        awardsPublished:
+          type: integer
+          description: Awards put on the website by this run.
+        draftsCreated:
+          type: integer
+          description: New announcement drafts in the Social Studio queue.
+
+    AwardsNightShow:
+      type: object
+      description: >-
+        What the full-screen show draws: the slides to show (skipped ones left
+        out) and, for the awards on them, only what the slides print.
+      required: [title, season, eventDate, venue, status, slides, awards]
+      properties:
+        title:
+          type: string
+        season:
+          type: integer
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        venue:
+          type: ["string", "null"]
+        status:
+          $ref: "#/components/schemas/AwardsNightStatus"
+        slides:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightSlide"
+        awards:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightShowAward"
+
+    AwardsNightShowAward:
+      type: object
+      required: [id, title, category, sponsorId, presenterName, winners, nominees]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        category:
+          type: ["string", "null"]
+        sponsorId:
+          type: ["integer", "null"]
+        presenterName:
+          type: ["string", "null"]
+        winners:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightShowWinner"
+        nominees:
+          type: array
+          items:
+            $ref: "#/components/schemas/AwardsNightShowNominee"
+
+    AwardsNightShowWinner:
+      type: object
+      required: [id, season, name, displayOrder, citation, photoUrl, statLineOverride]
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+        name:
+          type: string
+        displayOrder:
+          type: integer
+        citation:
+          type: string
+        photoUrl:
+          type: ["string", "null"]
+        statLineOverride:
+          type: ["string", "null"]
+
+    AwardsNightShowNominee:
+      type: object
+      required: [season, placing, name]
+      properties:
+        season:
+          type: integer
+        placing:
+          type: integer
+        name:
+          type: string
+
+    AwardsNightInput:
+      type: object
+      required: [season]
+      properties:
+        season:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    AwardsNightUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        eventDate:
+          type: ["string", "null"]
+          format: date
+        venue:
+          type: ["string", "null"]
+          maxLength: 120
+        status:
+          type: string
+          enum: [draft, ready]
+          description: Presenting and publishing are their own steps (later phases).
+        packId:
+          type: ["string", "null"]
+          maxLength: 60
+        slides:
+          type: array
+          maxItems: 150
+          items:
+            $ref: "#/components/schemas/AwardsNightSlide"
+
+    AwardNominee:
+      type: object
+      description: A runner-up or nominee (placing 2+). Never shown as a winner; admin-only until an awards night publishes it.
+      required: [id, awardId, season, placing, playerId, name, scoreLabel]
+      properties:
+        id:
+          type: integer
+        awardId:
+          type: integer
+        season:
+          type: integer
+        placing:
+          type: integer
+          minimum: 2
+        playerId:
+          type: ["integer", "null"]
+        name:
+          type: string
+        scoreLabel:
+          type: ["string", "null"]
+          description: The tally figure that earned the place, e.g. "21 votes".
+
+    AwardNomineeInput:
+      type: object
+      required: [season, placing, name]
+      properties:
+        season:
+          type: integer
+        placing:
+          type: integer
+          minimum: 2
+          maximum: 10
+        playerId:
+          type: ["integer", "null"]
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        scoreLabel:
+          type: ["string", "null"]
+          maxLength: 40
+
+    AwardNomineeUpdate:
+      type: object
+      properties:
+        season:
+          type: integer
+        placing:
+          type: integer
+          minimum: 2
+          maximum: 10
+        playerId:
+          type: ["integer", "null"]
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        scoreLabel:
+          type: ["string", "null"]
+          maxLength: 40
 
     AwardPointsConfig:
       type: object
@@ -20318,6 +21039,7 @@ components:
           sponsor,
           resultsSummary,
           teamOfWeek,
+          awardWinner,
         ]
 
     SponsorTier:

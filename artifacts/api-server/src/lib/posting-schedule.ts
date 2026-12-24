@@ -60,6 +60,7 @@ const CARD_KIND_SLOT: Record<string, SlotKind> = {
   record: "achievements",
   player: "achievements",
   tradingCard: "achievements",
+  awardWinner: "achievements",
   gradeLeader: "roundUp",
   ladder: "roundUp",
   clubLeaderboard: "roundUp",

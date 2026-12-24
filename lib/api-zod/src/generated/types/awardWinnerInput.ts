@@ -18,4 +18,17 @@ export interface AwardWinnerInput {
   name: string;
   displayOrder?: number;
   published?: boolean;
+  /** @maxLength 600 */
+  citation?: string;
+  /**
+     * Must be one of the club's own player images or photo-library objects.
+     * @maxLength 500
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  statLineOverride?: string | null;
 }

@@ -43,6 +43,7 @@ const AdminJuniorCommittee = lazy(() => import("@/pages/admin-junior-committee")
 const AdminPeople = lazy(() => import("@/pages/admin-people"));
 const AdminPremierships = lazy(() => import("@/pages/admin-premierships"));
 const AdminAwards = lazy(() => import("@/pages/admin-awards"));
+const AdminAwardsNight = lazy(() => import("@/pages/admin-awards-night"));
 const AdminTeamOfDecade = lazy(() => import("@/pages/admin-team-of-decade"));
 const AdminCaps = lazy(() => import("@/pages/admin-caps"));
 const AdminShirtNumbers = lazy(() => import("@/pages/admin-shirt-numbers"));
@@ -198,6 +199,7 @@ export function AdminHonoursGroup() {
       pages={{
         premierships: <AdminPremierships />,
         awards: <AdminAwards />,
+        "awards-night": <AdminAwardsNight />,
         "team-of-decade": <AdminTeamOfDecade />,
         caps: <AdminCaps />,
         "life-members": <AdminLifeMembers />,

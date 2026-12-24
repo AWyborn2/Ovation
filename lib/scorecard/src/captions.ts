@@ -300,6 +300,13 @@ const tokensFor = (input: CaptionCardInput): Record<string, string> | null => {
         date: text(f.dateLabel),
       };
     }
+    case "awardWinner":
+      return {
+        "player.name": text(f.playerName),
+        "stat.tier": text(f.awardTitle) || "Award Winner",
+        "stat.label": text(f.line),
+        date: text(f.seasonLabel),
+      };
     case "teamOfWeek": {
       const top = listOf<{ name?: string; figure?: string }>(f.players)[0];
       return {

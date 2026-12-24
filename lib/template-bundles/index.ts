@@ -65,55 +65,57 @@ import look2_15 from "./broadcast-dark/teamList.json";
 import look2_16 from "./broadcast-dark/weekendWrap.json";
 import look3 from "./club-kit/look.json";
 import look3_0 from "./club-kit/announcement.json";
-import look3_1 from "./club-kit/bigMoment.json";
-import look3_2 from "./club-kit/century.json";
-import look3_3 from "./club-kit/clubLeaderboard.json";
-import look3_4 from "./club-kit/countdown.json";
-import look3_5 from "./club-kit/debut.json";
-import look3_6 from "./club-kit/fiveFor.json";
-import look3_7 from "./club-kit/gradeLeader.json";
-import look3_8 from "./club-kit/juniorHighlights.json";
-import look3_9 from "./club-kit/ladder.json";
-import look3_10 from "./club-kit/matchDay.json";
-import look3_11 from "./club-kit/matchSummary.json";
-import look3_12 from "./club-kit/milestone.json";
-import look3_13 from "./club-kit/newSigning.json";
-import look3_14 from "./club-kit/player.json";
-import look3_15 from "./club-kit/premiership.json";
-import look3_16 from "./club-kit/record.json";
-import look3_17 from "./club-kit/resultsSummary.json";
-import look3_18 from "./club-kit/roundFixtures.json";
-import look3_19 from "./club-kit/sponsor.json";
-import look3_20 from "./club-kit/teamList.json";
-import look3_21 from "./club-kit/teamOfWeek.json";
-import look3_22 from "./club-kit/tradingCard.json";
-import look3_23 from "./club-kit/weekendWrap.json";
+import look3_1 from "./club-kit/awardWinner.json";
+import look3_2 from "./club-kit/bigMoment.json";
+import look3_3 from "./club-kit/century.json";
+import look3_4 from "./club-kit/clubLeaderboard.json";
+import look3_5 from "./club-kit/countdown.json";
+import look3_6 from "./club-kit/debut.json";
+import look3_7 from "./club-kit/fiveFor.json";
+import look3_8 from "./club-kit/gradeLeader.json";
+import look3_9 from "./club-kit/juniorHighlights.json";
+import look3_10 from "./club-kit/ladder.json";
+import look3_11 from "./club-kit/matchDay.json";
+import look3_12 from "./club-kit/matchSummary.json";
+import look3_13 from "./club-kit/milestone.json";
+import look3_14 from "./club-kit/newSigning.json";
+import look3_15 from "./club-kit/player.json";
+import look3_16 from "./club-kit/premiership.json";
+import look3_17 from "./club-kit/record.json";
+import look3_18 from "./club-kit/resultsSummary.json";
+import look3_19 from "./club-kit/roundFixtures.json";
+import look3_20 from "./club-kit/sponsor.json";
+import look3_21 from "./club-kit/teamList.json";
+import look3_22 from "./club-kit/teamOfWeek.json";
+import look3_23 from "./club-kit/tradingCard.json";
+import look3_24 from "./club-kit/weekendWrap.json";
 import look4 from "./club-kit-classic/look.json";
 import look4_0 from "./club-kit-classic/announcement.json";
-import look4_1 from "./club-kit-classic/bigMoment.json";
-import look4_2 from "./club-kit-classic/century.json";
-import look4_3 from "./club-kit-classic/clubLeaderboard.json";
-import look4_4 from "./club-kit-classic/countdown.json";
-import look4_5 from "./club-kit-classic/debut.json";
-import look4_6 from "./club-kit-classic/fiveFor.json";
-import look4_7 from "./club-kit-classic/gradeLeader.json";
-import look4_8 from "./club-kit-classic/juniorHighlights.json";
-import look4_9 from "./club-kit-classic/ladder.json";
-import look4_10 from "./club-kit-classic/matchDay.json";
-import look4_11 from "./club-kit-classic/matchSummary.json";
-import look4_12 from "./club-kit-classic/milestone.json";
-import look4_13 from "./club-kit-classic/newSigning.json";
-import look4_14 from "./club-kit-classic/player.json";
-import look4_15 from "./club-kit-classic/premiership.json";
-import look4_16 from "./club-kit-classic/record.json";
-import look4_17 from "./club-kit-classic/resultsSummary.json";
-import look4_18 from "./club-kit-classic/roundFixtures.json";
-import look4_19 from "./club-kit-classic/sponsor.json";
-import look4_20 from "./club-kit-classic/teamList.json";
-import look4_21 from "./club-kit-classic/teamListRound.json";
-import look4_22 from "./club-kit-classic/teamOfWeek.json";
-import look4_23 from "./club-kit-classic/tradingCard.json";
-import look4_24 from "./club-kit-classic/weekendWrap.json";
+import look4_1 from "./club-kit-classic/awardWinner.json";
+import look4_2 from "./club-kit-classic/bigMoment.json";
+import look4_3 from "./club-kit-classic/century.json";
+import look4_4 from "./club-kit-classic/clubLeaderboard.json";
+import look4_5 from "./club-kit-classic/countdown.json";
+import look4_6 from "./club-kit-classic/debut.json";
+import look4_7 from "./club-kit-classic/fiveFor.json";
+import look4_8 from "./club-kit-classic/gradeLeader.json";
+import look4_9 from "./club-kit-classic/juniorHighlights.json";
+import look4_10 from "./club-kit-classic/ladder.json";
+import look4_11 from "./club-kit-classic/matchDay.json";
+import look4_12 from "./club-kit-classic/matchSummary.json";
+import look4_13 from "./club-kit-classic/milestone.json";
+import look4_14 from "./club-kit-classic/newSigning.json";
+import look4_15 from "./club-kit-classic/player.json";
+import look4_16 from "./club-kit-classic/premiership.json";
+import look4_17 from "./club-kit-classic/record.json";
+import look4_18 from "./club-kit-classic/resultsSummary.json";
+import look4_19 from "./club-kit-classic/roundFixtures.json";
+import look4_20 from "./club-kit-classic/sponsor.json";
+import look4_21 from "./club-kit-classic/teamList.json";
+import look4_22 from "./club-kit-classic/teamListRound.json";
+import look4_23 from "./club-kit-classic/teamOfWeek.json";
+import look4_24 from "./club-kit-classic/tradingCard.json";
+import look4_25 from "./club-kit-classic/weekendWrap.json";
 import look5 from "./clubhouse/look.json";
 import look5_0 from "./clubhouse/announcement.json";
 import look5_1 from "./clubhouse/bigMoment.json";
@@ -332,29 +334,30 @@ export const TEMPLATE_BUNDLES: TemplateBundle[] = [
     look: look3,
     templates: [
       { kind: "announcement", hash: "d43b725c73e67c754fb3851497ada09056c0ed69a9e0ec71203589fc0d7d0cbd", file: look3_0 },
-      { kind: "bigMoment", hash: "1c7951a1a9f10af3d72a2fd5c9b2e362a864f7c61870d0a0776823c972c6c5d4", file: look3_1 },
-      { kind: "century", hash: "f6f559e89b0434cc080fcff682b457d30e8a71856e22ed04bb20c7b6838bebee", file: look3_2 },
-      { kind: "clubLeaderboard", hash: "b7f2cad5214209cef540fb7ab449072e2a08eb1d41d181b054ade1d5d65aed84", file: look3_3 },
-      { kind: "countdown", hash: "366ab037ea01cbf02ae6e8e3663ea36ffb2cf4a8d3155b7e60623f3f28576f96", file: look3_4 },
-      { kind: "debut", hash: "15c92e2a042073d14c20fbef95b131ccfd8661a1c6ccd36720180a7efbf60cde", file: look3_5 },
-      { kind: "fiveFor", hash: "5f4d745540b48b647be6b85333244e81299412072bcb00a6fc2352ff3403c790", file: look3_6 },
-      { kind: "gradeLeader", hash: "9556e4607aedef6bb62ba2df7770b84f16581504e568990a8ddd85277b8085c9", file: look3_7 },
-      { kind: "juniorHighlights", hash: "9f5e57f6af1e810a2fbe6e0d777eb8614df4d41d7c9c30e7fe8eeafde4247515", file: look3_8 },
-      { kind: "ladder", hash: "133567cfe8226caa11a7f97f9d512ad66d9111fbdabacab8e0bb0ec67ebfa3d2", file: look3_9 },
-      { kind: "matchDay", hash: "2f416f68d5aa45be6ffbc326f40d86ef9369e686a253cb1d61ab058eb59abe31", file: look3_10 },
-      { kind: "matchSummary", hash: "e2f0b973f7cd28edb0dcc9f0e2a3077654dcd5277e0beb1ec1c1e80ad47e8409", file: look3_11 },
-      { kind: "milestone", hash: "0486726a430e755e24a40fea2c560709cd836b1f3652718900b28cde2e588df6", file: look3_12 },
-      { kind: "newSigning", hash: "d92823ae3ce0dfed48e731ed056213c9428bbbd01384f84cba82a5e58a32fcb1", file: look3_13 },
-      { kind: "player", hash: "b4b9158d4679f99b709ca415f613a69ad5879991206249115edea1eeb9dbfd5d", file: look3_14 },
-      { kind: "premiership", hash: "0f0516c5fe3261a4a21a96dc1f146ad371e9da22031b5e4ef4795478a63cbfdf", file: look3_15 },
-      { kind: "record", hash: "ae32c46f6faa2087402deb535c5f6409fef59a33103bda1dcd04a98eacacd543", file: look3_16 },
-      { kind: "resultsSummary", hash: "98e875bb18b1fcdaa76d9b9f5aba6c95700f091d3a91b4fea3363cdf6ce38d4f", file: look3_17 },
-      { kind: "roundFixtures", hash: "84abba38c909bd925d2543106c87028bc2c13bdc56614720418212bbdef025a3", file: look3_18 },
-      { kind: "sponsor", hash: "507be7cf9ea9491d1e5fd2f89b44c349b90f1b8c9fecd8c01e64ca9a92601d75", file: look3_19 },
-      { kind: "teamList", hash: "c25f833b65be546230c4dd67e8b47eaada7e4a1822a846a5351d2a274cf822a0", file: look3_20 },
-      { kind: "teamOfWeek", hash: "9a0f8462948fdbe7d68bbee4536488688bd128c9854b52401b567c76d05f9cea", file: look3_21 },
-      { kind: "tradingCard", hash: "5de959c7654f5671acf67745227b438566a0fc77ad04c7eb354940af838986b0", file: look3_22 },
-      { kind: "weekendWrap", hash: "e3e2b41cc88e2fb713ee510eb40a9c18d9038a80c8ea06726ebb531c79090e86", file: look3_23 },
+      { kind: "awardWinner", hash: "aaffa6b6b941005208ccefab5f6c5eb7864309149da7bb95dc1d322a4d65d9bf", file: look3_1 },
+      { kind: "bigMoment", hash: "1c7951a1a9f10af3d72a2fd5c9b2e362a864f7c61870d0a0776823c972c6c5d4", file: look3_2 },
+      { kind: "century", hash: "f6f559e89b0434cc080fcff682b457d30e8a71856e22ed04bb20c7b6838bebee", file: look3_3 },
+      { kind: "clubLeaderboard", hash: "b7f2cad5214209cef540fb7ab449072e2a08eb1d41d181b054ade1d5d65aed84", file: look3_4 },
+      { kind: "countdown", hash: "366ab037ea01cbf02ae6e8e3663ea36ffb2cf4a8d3155b7e60623f3f28576f96", file: look3_5 },
+      { kind: "debut", hash: "15c92e2a042073d14c20fbef95b131ccfd8661a1c6ccd36720180a7efbf60cde", file: look3_6 },
+      { kind: "fiveFor", hash: "5f4d745540b48b647be6b85333244e81299412072bcb00a6fc2352ff3403c790", file: look3_7 },
+      { kind: "gradeLeader", hash: "9556e4607aedef6bb62ba2df7770b84f16581504e568990a8ddd85277b8085c9", file: look3_8 },
+      { kind: "juniorHighlights", hash: "9f5e57f6af1e810a2fbe6e0d777eb8614df4d41d7c9c30e7fe8eeafde4247515", file: look3_9 },
+      { kind: "ladder", hash: "133567cfe8226caa11a7f97f9d512ad66d9111fbdabacab8e0bb0ec67ebfa3d2", file: look3_10 },
+      { kind: "matchDay", hash: "2f416f68d5aa45be6ffbc326f40d86ef9369e686a253cb1d61ab058eb59abe31", file: look3_11 },
+      { kind: "matchSummary", hash: "e2f0b973f7cd28edb0dcc9f0e2a3077654dcd5277e0beb1ec1c1e80ad47e8409", file: look3_12 },
+      { kind: "milestone", hash: "0486726a430e755e24a40fea2c560709cd836b1f3652718900b28cde2e588df6", file: look3_13 },
+      { kind: "newSigning", hash: "d92823ae3ce0dfed48e731ed056213c9428bbbd01384f84cba82a5e58a32fcb1", file: look3_14 },
+      { kind: "player", hash: "b4b9158d4679f99b709ca415f613a69ad5879991206249115edea1eeb9dbfd5d", file: look3_15 },
+      { kind: "premiership", hash: "0f0516c5fe3261a4a21a96dc1f146ad371e9da22031b5e4ef4795478a63cbfdf", file: look3_16 },
+      { kind: "record", hash: "ae32c46f6faa2087402deb535c5f6409fef59a33103bda1dcd04a98eacacd543", file: look3_17 },
+      { kind: "resultsSummary", hash: "98e875bb18b1fcdaa76d9b9f5aba6c95700f091d3a91b4fea3363cdf6ce38d4f", file: look3_18 },
+      { kind: "roundFixtures", hash: "84abba38c909bd925d2543106c87028bc2c13bdc56614720418212bbdef025a3", file: look3_19 },
+      { kind: "sponsor", hash: "507be7cf9ea9491d1e5fd2f89b44c349b90f1b8c9fecd8c01e64ca9a92601d75", file: look3_20 },
+      { kind: "teamList", hash: "c25f833b65be546230c4dd67e8b47eaada7e4a1822a846a5351d2a274cf822a0", file: look3_21 },
+      { kind: "teamOfWeek", hash: "9a0f8462948fdbe7d68bbee4536488688bd128c9854b52401b567c76d05f9cea", file: look3_22 },
+      { kind: "tradingCard", hash: "5de959c7654f5671acf67745227b438566a0fc77ad04c7eb354940af838986b0", file: look3_23 },
+      { kind: "weekendWrap", hash: "e3e2b41cc88e2fb713ee510eb40a9c18d9038a80c8ea06726ebb531c79090e86", file: look3_24 },
     ],
   },
   {
@@ -362,30 +365,31 @@ export const TEMPLATE_BUNDLES: TemplateBundle[] = [
     look: look4,
     templates: [
       { kind: "announcement", hash: "8fe4ded1401e8a9ee31d4e612062c2968c364998524a13ad26571ff209b7a366", file: look4_0 },
-      { kind: "bigMoment", hash: "63056c1c22c9a56f7c408f4c32990263e370cb3e78ceabb923e07647e1ea1ab2", file: look4_1 },
-      { kind: "century", hash: "1f10f5dba66ccf94b82deb77e0f50b807ff1cd2379cdc2dd1a6e44cf27973ab4", file: look4_2 },
-      { kind: "clubLeaderboard", hash: "fc90591538bbbeb5e8794c1840febd641bece88dea3db050210177f05c3660f8", file: look4_3 },
-      { kind: "countdown", hash: "403431f48063888590351d8a66a21243b2550734700a07e026671bf833da3b16", file: look4_4 },
-      { kind: "debut", hash: "784c44fe543cf5e1dba034010092b250e2dae04764c713184e088b63045db8d6", file: look4_5 },
-      { kind: "fiveFor", hash: "9ec0067d7560dd16da6d3362827d9a6c2013d03a2c8916a164aa7ae6b002c9f2", file: look4_6 },
-      { kind: "gradeLeader", hash: "507aa4e19b6387ab755330bbd49ee4be78c4a8f47f87b58790c190c181aaeb53", file: look4_7 },
-      { kind: "juniorHighlights", hash: "20fce3623a8e19ef1b99e8f2254d90ab29e4a0f9bc14ac5d7bafd9c97de7165a", file: look4_8 },
-      { kind: "ladder", hash: "5f9cfc8e323a45a9ca3cc18a5021955836c9a2b101f33f54d9359761d8690923", file: look4_9 },
-      { kind: "matchDay", hash: "b99abf43662012aa2bbac39b3b85d6e46f9af745f52dfc6a5c8779cdbfc7e4fa", file: look4_10 },
-      { kind: "matchSummary", hash: "cbb8cc833aaaebd07ba9a27ada94ddd74a5399ca30f80928237e19bcdee11418", file: look4_11 },
-      { kind: "milestone", hash: "99e91a5511e6508a502134966eb08cb679b8322b4b1a1a51443751ae4fbd668f", file: look4_12 },
-      { kind: "newSigning", hash: "c3beb0531e8829041d5d42ef5b64e979d006488103db2b51b902441072e2d4e7", file: look4_13 },
-      { kind: "player", hash: "bb77bdfaf12426c8f8b5a7c6ff94e12fe718dccd17a0016970b0a8dcdada215e", file: look4_14 },
-      { kind: "premiership", hash: "c87d53a192a2fc28c5aada5e4483519760e361f388b0f0478a08387e7e8cae3e", file: look4_15 },
-      { kind: "record", hash: "d9bf0adbafbb4759194a4b43348d3bace51aa1277203f079f2c2770a5a091a1c", file: look4_16 },
-      { kind: "resultsSummary", hash: "490cf1389db9b2221998cd64bcfe0e486a67d78a85391e8cf5e39c5ce333c1bd", file: look4_17 },
-      { kind: "roundFixtures", hash: "95525d3551dab6abed8d860d7e736a2d9aeef077436f82f57f5c5b6e46581244", file: look4_18 },
-      { kind: "sponsor", hash: "2e9307199885ecd33f201e27ba43e8e8297966bbcebb41f188ae2e238ad70a64", file: look4_19 },
-      { kind: "teamList", hash: "e7d2002363df7409f6910b881c79b6633afb84f84589c8c638376f7e22bb9dec", file: look4_20 },
-      { kind: "teamListRound", hash: "a35422d79e912483e1528192e12bb20c4a8554cafa29c0e772fca6d077413ab3", file: look4_21 },
-      { kind: "teamOfWeek", hash: "ec1f2d73de2a1e54305c600843b115bb47865338306036b3e8259476eda8a0bf", file: look4_22 },
-      { kind: "tradingCard", hash: "befdbc65b83418c17b13373e5a3bb3581ad1e5e7b581f59e2d8664abce171393", file: look4_23 },
-      { kind: "weekendWrap", hash: "1cb93c044b6c4d832fa94a0898e1d227b71ac2148ccba8c134be71fded4d1e06", file: look4_24 },
+      { kind: "awardWinner", hash: "ff1b5dd8e4392310a6449ab296628320665840563a84830b75493171b6d26a08", file: look4_1 },
+      { kind: "bigMoment", hash: "63056c1c22c9a56f7c408f4c32990263e370cb3e78ceabb923e07647e1ea1ab2", file: look4_2 },
+      { kind: "century", hash: "1f10f5dba66ccf94b82deb77e0f50b807ff1cd2379cdc2dd1a6e44cf27973ab4", file: look4_3 },
+      { kind: "clubLeaderboard", hash: "fc90591538bbbeb5e8794c1840febd641bece88dea3db050210177f05c3660f8", file: look4_4 },
+      { kind: "countdown", hash: "403431f48063888590351d8a66a21243b2550734700a07e026671bf833da3b16", file: look4_5 },
+      { kind: "debut", hash: "784c44fe543cf5e1dba034010092b250e2dae04764c713184e088b63045db8d6", file: look4_6 },
+      { kind: "fiveFor", hash: "9ec0067d7560dd16da6d3362827d9a6c2013d03a2c8916a164aa7ae6b002c9f2", file: look4_7 },
+      { kind: "gradeLeader", hash: "507aa4e19b6387ab755330bbd49ee4be78c4a8f47f87b58790c190c181aaeb53", file: look4_8 },
+      { kind: "juniorHighlights", hash: "20fce3623a8e19ef1b99e8f2254d90ab29e4a0f9bc14ac5d7bafd9c97de7165a", file: look4_9 },
+      { kind: "ladder", hash: "5f9cfc8e323a45a9ca3cc18a5021955836c9a2b101f33f54d9359761d8690923", file: look4_10 },
+      { kind: "matchDay", hash: "b99abf43662012aa2bbac39b3b85d6e46f9af745f52dfc6a5c8779cdbfc7e4fa", file: look4_11 },
+      { kind: "matchSummary", hash: "cbb8cc833aaaebd07ba9a27ada94ddd74a5399ca30f80928237e19bcdee11418", file: look4_12 },
+      { kind: "milestone", hash: "99e91a5511e6508a502134966eb08cb679b8322b4b1a1a51443751ae4fbd668f", file: look4_13 },
+      { kind: "newSigning", hash: "c3beb0531e8829041d5d42ef5b64e979d006488103db2b51b902441072e2d4e7", file: look4_14 },
+      { kind: "player", hash: "bb77bdfaf12426c8f8b5a7c6ff94e12fe718dccd17a0016970b0a8dcdada215e", file: look4_15 },
+      { kind: "premiership", hash: "c87d53a192a2fc28c5aada5e4483519760e361f388b0f0478a08387e7e8cae3e", file: look4_16 },
+      { kind: "record", hash: "d9bf0adbafbb4759194a4b43348d3bace51aa1277203f079f2c2770a5a091a1c", file: look4_17 },
+      { kind: "resultsSummary", hash: "490cf1389db9b2221998cd64bcfe0e486a67d78a85391e8cf5e39c5ce333c1bd", file: look4_18 },
+      { kind: "roundFixtures", hash: "95525d3551dab6abed8d860d7e736a2d9aeef077436f82f57f5c5b6e46581244", file: look4_19 },
+      { kind: "sponsor", hash: "2e9307199885ecd33f201e27ba43e8e8297966bbcebb41f188ae2e238ad70a64", file: look4_20 },
+      { kind: "teamList", hash: "e7d2002363df7409f6910b881c79b6633afb84f84589c8c638376f7e22bb9dec", file: look4_21 },
+      { kind: "teamListRound", hash: "a35422d79e912483e1528192e12bb20c4a8554cafa29c0e772fca6d077413ab3", file: look4_22 },
+      { kind: "teamOfWeek", hash: "ec1f2d73de2a1e54305c600843b115bb47865338306036b3e8259476eda8a0bf", file: look4_23 },
+      { kind: "tradingCard", hash: "befdbc65b83418c17b13373e5a3bb3581ad1e5e7b581f59e2d8664abce171393", file: look4_24 },
+      { kind: "weekendWrap", hash: "1cb93c044b6c4d832fa94a0898e1d227b71ac2148ccba8c134be71fded4d1e06", file: look4_25 },
     ],
   },
   {

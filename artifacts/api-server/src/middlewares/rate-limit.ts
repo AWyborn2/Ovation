@@ -177,6 +177,21 @@ export const adminWriteRateLimiter = rateLimit({
  * no session); successes count too, since every request resolves a token. A
  * real player opens the page and saves a few answers, well under this.
  */
+/**
+ * Throttle the awards night presenter link (plan 2026-12-23-001, Phase 4). The
+ * code is the only credential; a real night loads the show a handful of times
+ * (the presenter view and the screen), well under this.
+ */
+export const awardsNightShowRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: "Too many requests. Please wait a few minutes and try again.",
+  },
+});
+
 export const availabilityLinkRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 120,

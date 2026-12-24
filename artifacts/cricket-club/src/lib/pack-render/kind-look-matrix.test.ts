@@ -395,6 +395,7 @@ const PREFILL: Record<string, { patch: () => CardFormState } | { none: string }>
   tradingCard: { none: "no prefill (form only)" },
   juniorHighlights: { none: "no prefill (form only)" },
   announcement: { none: "no prefill (form only)" },
+  awardWinner: { none: "no prefill (form only)" },
   sponsor: { none: "no prefill (form only)" },
 };
 

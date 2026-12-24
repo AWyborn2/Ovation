@@ -556,6 +556,17 @@ export function bindInput(
       // photo by design.
       break;
     }
+    case "awardWinner": {
+      set(values, "awardTitle", input.awardTitle);
+      set(values, "seasonLabel", input.seasonLabel);
+      set(values, "playerName", input.playerName);
+      // Optional lines are always bound, so an empty one drops out rather
+      // than showing the design's sample text.
+      values["category"] = input.category ?? "";
+      values["line"] = input.line ?? "";
+      if (input.photoUrl) images["photo"] = input.photoUrl;
+      break;
+    }
     case "newSigning": {
       set(values, "season", input.season);
       set(values, "playerFirstName", input.playerFirstName);
@@ -644,6 +655,18 @@ export function bindInput(
       rows["highlights"] = (input.highlights ?? []).slice(0, 3).map((h) => ({
         values: { name: juniorDisplayName(h.name), note: h.note, figure: h.figure },
       }));
+      break;
+    }
+    case "awardSlide": {
+      // Every field is bound, empty when unused, so an optional line drops
+      // out rather than showing the design's sample text.
+      set(values, "eyebrow", input.eyebrow ?? "");
+      set(values, "headline", input.headline);
+      set(values, "subline", input.subline ?? "");
+      set(values, "body", input.body ?? "");
+      rows["names"] = (input.names ?? []).map((name) => ({ values: { name } }));
+      rows["logos"] = (input.logos ?? []).map((logo) => ({ values: { logo } }));
+      if (input.photoUrl) images["photo"] = input.photoUrl;
       break;
     }
     case "announcement": {

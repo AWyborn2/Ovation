@@ -21,7 +21,8 @@
     "./photo-focus": "./src/photo-focus.ts",
     "./card-sponsors": "./src/card-sponsors.ts",
     "./render-contract": "./src/render-contract.ts",
-    "./design-sizes": "./src/design-sizes.ts"
+    "./design-sizes": "./src/design-sizes.ts",
+    "./awards-night": "./src/awards-night.ts"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*"
