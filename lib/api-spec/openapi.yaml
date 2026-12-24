@@ -7866,6 +7866,35 @@ paths:
         "409":
           description: Its fit check is still pending
 
+  /club-templates/{id}/update-preview:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      operationId: getClubTemplateUpdatePreview
+      tags: [socialCards]
+      summary: What taking the library's newer version would save, without saving it
+      description: >-
+        The same update takeClubTemplateUpdate makes, worked out the same way and
+        written nowhere: the library template it is from (the recorded origin or,
+        for a kind default that recorded none, the one suggested for it, resolved
+        on the server), its new version as it is, and the document taking it
+        would save (merged, keeping the club's changes, when the template has
+        them or its origin was suggested).
+      responses:
+        "200":
+          description: The update and its result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubTemplateUpdatePreview"
+        "404":
+          description: Not one of this club's templates
+        "409":
+          description: No newer version to take
+
   /club-templates/{id}/update:
     parameters:
       - name: id
@@ -27548,6 +27577,44 @@ components:
         makeDefault:
           type: boolean
           description: Also make the copy its kind's default (Use as default).
+
+    ClubTemplateUpdatePreview:
+      type: object
+      required:
+        [templateId, version, fromVersion, name, lookName, suggested, merges, document, libraryDocument, error]
+      properties:
+        templateId:
+          type: integer
+          description: The library template the update is from.
+        version:
+          type: integer
+          description: Its new version.
+        fromVersion:
+          type: [integer, "null"]
+          description: The library version the template came from or, suggested, is closest to.
+        name:
+          type: string
+          description: The library template's name ("Broadcast Classic Milestone").
+        lookName:
+          type: [string, "null"]
+        suggested:
+          type: boolean
+          description: The template recorded no origin and this is the library template it is closest to.
+        merges:
+          type: boolean
+          description: Taking it merges, keeping the club's changes.
+        document:
+          description: >-
+            What Take update saves, or null when the club's changes can't be merged
+            (see `error`).
+          oneOf:
+            - $ref: "#/components/schemas/TemplateDocument"
+            - type: "null"
+        libraryDocument:
+          $ref: "#/components/schemas/TemplateDocument"
+        error:
+          type: [string, "null"]
+          description: Why Take update would be refused, when it would.
 
     TakeTemplateUpdateRequest:
       type: object

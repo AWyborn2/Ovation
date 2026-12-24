@@ -720,30 +720,31 @@ const cantMerge = () =>
       "This template has your own changes and they can't be matched to the library's version, so the update can't be merged. To use the new design, choose Use as default on it in the Library.",
   });
 
+/** What taking the update would save, worked out without writing anything. */
+type PlannedUpdate = {
+  row: CardTemplateRow;
+  kind: string;
+  originTemplateId: number;
+  /** The library version the copy came from (or, suggested, is closest to). */
+  fromVersion: number | null;
+  /** The template recorded no origin; this one is the closest (`suggestedLibraryOrigin`). */
+  suggested: boolean;
+  /** The club's own changes (or a suggested origin) mean the update merges. */
+  merging: boolean;
+  origin: NonNullable<Awaited<ReturnType<typeof currentLibraryVersion>>>;
+  /** The document taking it saves, or null when the club's changes can't be merged. */
+  document: unknown;
+  fit: { fitStatus: TemplateFitStatus; fitReport: TemplateFitReportColumn | null };
+};
+
 /**
- * Take the library's newer version (ADR-011 §3, T6.1).
- *
- * - An unedited copy takes the document as it is and stays unedited.
- * - A copy with the club's own changes ("Your design") merges it
- *   (`threeWayMerge` against the version it came from): every layer the club
- *   changed keeps the club's version, layers the club left as the library
- *   made them take the new version, new library layers are added and layers
- *   the club deleted stay deleted. It stays the club's own.
- * - A kind default with no recorded origin is merged the same way against the
- *   library version it is closest to (`suggestedLibraryOrigin`). It then
- *   records that template as its origin and, holding the club's own
- *   differences, counts as the club's own from then on.
- *
- * Either way `origin_version` moves to the current version and the copy's
- * own `version` goes up. A version 1 document is read the renderer's way and
- * saved as version 2. A merged document is new, so it gets its own fit check.
+ * Work out the update for one of the tenant's copies, server side: the origin
+ * it records or, for an origin-less default, the one suggested for it (never
+ * one the client names), the library's current version, and the document
+ * taking it would save (the three-way merge for a copy with the club's own
+ * changes or a suggested origin). Writes nothing.
  */
-export async function takeUpdate(
-  tenantId: number,
-  id: number,
-  baseVersion: number,
-  adminId: number | null,
-): Promise<CardTemplateRow> {
+async function planUpdate(tenantId: number, id: number): Promise<PlannedUpdate> {
   const row = await loadCopy(tenantId, id);
   const kind = row.baseKind ?? "";
   let originTemplateId = row.originTemplateId;
@@ -763,12 +764,8 @@ export async function takeUpdate(
   if (!origin || origin.currentVersion <= (fromVersion ?? 0)) {
     throw new TemplateLibraryError(409, { error: "There is no newer version to take." });
   }
-  if (row.version !== baseVersion) throw await conflict(row);
   let document: unknown = structuredClone(origin.document);
-  let fit: { fitStatus: TemplateFitStatus; fitReport: TemplateFitReportColumn | null } = {
-    fitStatus: origin.fitStatus,
-    fitReport: origin.fitReport,
-  };
+  let fit: PlannedUpdate["fit"] = { fitStatus: origin.fitStatus, fitReport: origin.fitReport };
   const merging = suggested || row.editedAt !== null;
   if (merging) {
     const base =
@@ -781,16 +778,107 @@ export async function takeUpdate(
             mergeable(base, kind),
             mergeable(origin.document, kind),
           );
-    if (!merged) throw cantMerge();
-    document = merged.document;
+    document = merged ? merged.document : null;
     fit = initialFit();
   }
+  return {
+    row,
+    kind,
+    originTemplateId: originTemplateId!,
+    fromVersion,
+    suggested,
+    merging,
+    origin,
+    document,
+    fit,
+  };
+}
+
+export type ClubTemplateUpdatePreview = {
+  templateId: number;
+  version: number;
+  fromVersion: number | null;
+  /** The library template's name ("Broadcast Classic Milestone"). */
+  name: string;
+  lookName: string | null;
+  suggested: boolean;
+  merges: boolean;
+  /** What Take update saves (the merge, keeping the club's changes), or null when it can't merge. */
+  document: unknown;
+  /** The library's new version as it is, before the club's changes. */
+  libraryDocument: unknown;
+  /** Why Take update would be refused, when it would. */
+  error: string | null;
+};
+
+/**
+ * The "See update" preview (Dec 2026): the same plan Take update saves, for the
+ * same copy (the tenant's own, its origin or suggested origin resolved here),
+ * without writing anything.
+ */
+export async function previewUpdate(
+  tenantId: number,
+  id: number,
+): Promise<ClubTemplateUpdatePreview> {
+  const plan = await planUpdate(tenantId, id);
+  const [t] = await db
+    .select({
+      name: libraryTemplatesTable.name,
+      kind: libraryTemplatesTable.kind,
+      lookName: templateLooksTable.name,
+    })
+    .from(libraryTemplatesTable)
+    .leftJoin(templateLooksTable, eq(templateLooksTable.id, libraryTemplatesTable.lookId))
+    .where(eq(libraryTemplatesTable.id, plan.originTemplateId));
+  return {
+    templateId: plan.originTemplateId,
+    version: plan.origin.currentVersion,
+    fromVersion: plan.fromVersion,
+    name: t ? templateDisplayName(t.name, t.kind, t.lookName) : "The library template",
+    lookName: t?.lookName ?? null,
+    suggested: plan.suggested,
+    merges: plan.merging,
+    document: plan.document,
+    libraryDocument: plan.origin.document,
+    error: plan.document === null ? cantMerge().message : null,
+  };
+}
+
+/**
+ * Take the library's newer version (ADR-011 §3, T6.1).
+ *
+ * - An unedited copy takes the document as it is and stays unedited.
+ * - A copy with the club's own changes ("Your design") merges it
+ *   (`threeWayMerge` against the version it came from): every layer the club
+ *   changed keeps the club's version, layers the club left as the library
+ *   made them take the new version, new library layers are added and layers
+ *   the club deleted stay deleted. It stays the club's own.
+ * - A kind default with no recorded origin is merged the same way against the
+ *   library version it is closest to (`suggestedLibraryOrigin`), resolved here
+ *   and never taken from the client. It then records that template as its
+ *   origin and, holding the club's own differences, counts as the club's own
+ *   from then on.
+ *
+ * Either way `origin_version` moves to the current version and the copy's
+ * own `version` goes up. A version 1 document is read the renderer's way and
+ * saved as version 2. A merged document is new, so it gets its own fit check.
+ */
+export async function takeUpdate(
+  tenantId: number,
+  id: number,
+  baseVersion: number,
+  adminId: number | null,
+): Promise<CardTemplateRow> {
+  const plan = await planUpdate(tenantId, id);
+  const { row, kind, suggested, merging, document, fit } = plan;
+  if (row.version !== baseVersion) throw await conflict(row);
+  if (document === null) throw cantMerge();
   const [saved] = await db
     .update(cardTemplatesTable)
     .set({
       adjustments: document,
-      originTemplateId,
-      originVersion: origin.currentVersion,
+      originTemplateId: plan.originTemplateId,
+      originVersion: plan.origin.currentVersion,
       version: row.version + 1,
       ...fit,
       // A suggested origin's merge holds the club's own differences.

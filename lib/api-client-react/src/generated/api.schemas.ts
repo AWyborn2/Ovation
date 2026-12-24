@@ -10866,6 +10866,34 @@ export interface CreateClubTemplateRequest {
   makeDefault?: boolean;
 }
 
+export interface ClubTemplateUpdatePreview {
+  /** The library template the update is from. */
+  templateId: number;
+  /** Its new version. */
+  version: number;
+  /**
+     * The library version the template came from or, suggested, is closest to.
+     * @nullable
+     */
+  fromVersion: number | null;
+  /** The library template's name ("Broadcast Classic Milestone"). */
+  name: string;
+  /** @nullable */
+  lookName: string | null;
+  /** The template recorded no origin and this is the library template it is closest to. */
+  suggested: boolean;
+  /** Taking it merges, keeping the club's changes. */
+  merges: boolean;
+  /** What Take update saves, or null when the club's changes can't be merged (see `error`). */
+  document: TemplateDocument | null;
+  libraryDocument: TemplateDocument;
+  /**
+     * Why Take update would be refused, when it would.
+     * @nullable
+     */
+  error: string | null;
+}
+
 export interface TakeTemplateUpdateRequest {
   /** The template version the admin was looking at. */
   baseVersion: number;

@@ -249,7 +249,18 @@ describe("update available (T6.3)", () => {
   it("shows the newer version side by side and takes it", async () => {
     installApiMock({
       "/template-library/preview-input": { kind: "milestone", source: "sample", input: null },
-      "/template-library/1": template({ version: 3 }),
+      "/club-templates/100/update-preview": {
+        templateId: 1,
+        version: 3,
+        fromVersion: 2,
+        name: "Club Kit milestone",
+        lookName: "Club Kit",
+        suggested: false,
+        merges: false,
+        document: placeholderDocument("milestone"),
+        libraryDocument: placeholderDocument("milestone"),
+        error: null,
+      },
       "/template-library/looks": { looks: [] },
       "/template-library": { templates: [], nextCursor: null },
       "/club-templates/100": { ...CLUB.templates[0], document: placeholderDocument("milestone") },
