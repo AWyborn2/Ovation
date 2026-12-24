@@ -51,14 +51,7 @@ import { recolourToBrand, setSponsorLock } from "@/components/studio-editor/cont
 import { draftInput, isJuniorDraft } from "@/components/social-queue/draft-meta";
 import { pageForInput, pageTokens } from "@workspace/scorecard/kind-templates";
 import { useBrand } from "@/lib/brand-context";
-import {
-  buildPackData,
-  draftLayerPhotos,
-  cardGrade,
-  cardSponsorData,
-  tenantHashtag,
-  withGroundPhoto,
-} from "@/lib/pack-card-data";
+import { cardGrade, draftCardData } from "@/lib/pack-card-data";
 import { BLANK_PACK_ID, packTextFields, type PackCardData } from "@/lib/pack-render";
 import type { ShareCardInput } from "@/lib/share-card";
 import type { EditorDraftMode } from "@/pages/admin-template-editor";
@@ -90,29 +83,14 @@ export function useDraftContent(draft: SocialDraft): DraftContent {
   // A junior draft keeps a junior card's sponsor rule.
   const juniorDraft = isJuniorDraft(draft);
   const data = useMemo(
-    () => ({
-      ...buildPackData({
-        brand: withGroundPhoto(bundle?.brand ?? brand, brand),
-        hashtag: tenantHashtag(bundle),
-        // The club's strip, a team's own sponsor, or the card's player's sponsors.
-        ...cardSponsorData(
-          bundle,
-          { kind: input.kind, grade, junior: juniorDraft },
-          true,
-          draft.subjectPlayerId,
-        ),
-        packColourModes: bundle?.settings.packColourModes,
-        names: bundle?.cardNames,
-      }),
-      photoUrl: draft.photoUrl ?? undefined,
-      // The photo's focus box: frames the design hasn't positioned crop to it.
-      ...(draft.photoFocus ? { photoFocus: draft.photoFocus } : {}),
-      // Sourced photo layers' own photos, while the draft's photo is automatic.
-      layerPhotos: draftLayerPhotos({
+    () =>
+      draftCardData(bundle, brand, { kind: input.kind, grade }, juniorDraft, {
+        subjectPlayerId: draft.subjectPlayerId,
+        photoUrl: draft.photoUrl,
+        photoFocus: draft.photoFocus,
         photoSource: draft.photoSource,
         layerPhotos: draft.layerPhotos,
       }),
-    }),
     [
       bundle,
       brand,
