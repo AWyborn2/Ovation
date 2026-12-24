@@ -9,6 +9,7 @@ import {
   awardPresentationsTable,
   juniorParticipantsTable,
   juniorPhotosTable,
+  clubPhotosTable,
   juniorPhotoParticipantsTable,
   juniorMatchDisplaySettingsTable,
   juniorAwardsTable,
@@ -157,6 +158,7 @@ describe("junior awards nights (integration)", () => {
       .delete(juniorPhotoParticipantsTable)
       .where(inArray(juniorPhotoParticipantsTable.tenantId, tenants));
     await db.delete(juniorPhotosTable).where(inArray(juniorPhotosTable.tenantId, tenants));
+    await db.delete(clubPhotosTable).where(inArray(clubPhotosTable.tenantId, tenants));
     await db
       .delete(juniorMatchDisplaySettingsTable)
       .where(inArray(juniorMatchDisplaySettingsTable.tenantId, tenants));
@@ -223,6 +225,74 @@ describe("junior awards nights (integration)", () => {
     expect(text).not.toContain(PRIV);
   });
 
+  it("carries no ids or photo choices in the show, and names a joint winner per child", async () => {
+    const [stock] = await db
+      .insert(clubPhotosTable)
+      .values({
+        tenantId: tenantA,
+        objectPath: `/objects/jan/stock-${STAMP}.jpg`,
+        thumbPath: `/objects/jan/stock-${STAMP}-t.jpg`,
+        width: 1600,
+        height: 1000,
+        juniorStock: true,
+      })
+      .returning();
+    const [joint] = await db
+      .insert(juniorAwardWinnersTable)
+      .values({
+        tenantId: tenantA,
+        awardId,
+        season: SEASON,
+        participantIds: [PRIV, SAM],
+        stockPhotoId: stock.id,
+        displayOrder: 1,
+      })
+      .returning();
+    const res = await asA(request(app).get(`/api/juniors/awards-nights/${deckId}/show`)).expect(
+      200,
+    );
+    const winners = (res.body as Show).awards[0].winners;
+    expect(winners[1]).toMatchObject({ name: "Private Player & Sam Wilson" });
+    expect(winners[1].photoUrl).toContain(`stock-${STAMP}`);
+    const keys = new Set<string>();
+    const walk = (v: unknown) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object")
+        for (const [k, x] of Object.entries(v)) {
+          keys.add(k);
+          walk(x);
+        }
+    };
+    walk(res.body);
+    for (const k of [
+      "participantIds",
+      "participantId",
+      "photoId",
+      "stockPhotoId",
+      "presenterToken",
+      "id_",
+    ]) {
+      expect(keys.has(k)).toBe(false);
+    }
+    await db.delete(juniorAwardWinnersTable).where(eq(juniorAwardWinnersTable.id, joint.id));
+  });
+
+  it("saves a long deck (well over the usual 100 KB request limit)", async () => {
+    const slides = Array.from({ length: 120 }, (_, i) => ({
+      id: `long-${i}`,
+      type: "text",
+      heading: `Slide ${i}`,
+      body: null,
+      notes: "n".repeat(1900),
+      skip: false,
+    }));
+    const res = await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+      .send({ slides })
+      .expect(200);
+    expect(res.body.slides).toHaveLength(120);
+    await asA(request(app).post(`/api/juniors/awards-nights/${deckId}/rebuild`)).expect(200);
+  });
+
   it("drops the photo from the show once the child's photo is withheld", async () => {
     await db
       .update(juniorParticipantsTable)
@@ -263,6 +333,23 @@ describe("junior awards nights (integration)", () => {
       .get(`/api/juniors/awards-night-show/${token}`)
       .set("x-tenant-id", String(tenantB))
       .expect(404);
+  });
+
+  it("stops an old link the moment it is replaced or turned off", async () => {
+    const again = await asA(
+      request(app).post(`/api/juniors/awards-nights/${deckId}/presenter-link`),
+    ).expect(200);
+    await publicA(request(app).get(`/api/juniors/awards-night-show/${token}`)).expect(404);
+    token = again.body.presenterToken;
+    await publicA(request(app).get(`/api/juniors/awards-night-show/${token}`)).expect(200);
+    await asA(request(app).delete(`/api/juniors/awards-nights/${deckId}/presenter-link`)).expect(
+      200,
+    );
+    await publicA(request(app).get(`/api/juniors/awards-night-show/${token}`)).expect(404);
+    const last = await asA(
+      request(app).post(`/api/juniors/awards-nights/${deckId}/presenter-link`),
+    ).expect(200);
+    token = last.body.presenterToken;
   });
 
   it("keeps the deck from another club's admins", async () => {

@@ -53,7 +53,7 @@ import { resolveActivePackId } from "@workspace/scorecard/queued-carousel";
 import { requireAdmin } from "../middlewares/require-admin";
 import { requireEntitlement } from "../middlewares/require-entitlement";
 import { getTenantId } from "../middlewares/tenant-context";
-import { awardsNightShowRateLimiter } from "../middlewares/rate-limit";
+import { juniorAwardsNightShowRateLimiter } from "../middlewares/rate-limit";
 import { getTenantBrand } from "../lib/tenant-brand";
 import { perthDate } from "../lib/availability-grades";
 import { seasonLabel } from "../lib/grades-helpers";
@@ -640,7 +640,7 @@ router.get("/juniors/awards-nights/:id/show", requireAdmin, async (req, res): Pr
 // junior decks, only while ready or presented; everything else is the same 404.
 router.get(
   "/juniors/awards-night-show/:token",
-  awardsNightShowRateLimiter,
+  juniorAwardsNightShowRateLimiter,
   async (req, res): Promise<void> => {
     const params = GetJuniorAwardsNightShowByTokenParams.safeParse(req.params);
     if (!params.success || params.data.token.length < 20) {
