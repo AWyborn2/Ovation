@@ -334,7 +334,7 @@ export const TEMPLATE_BUNDLES: TemplateBundle[] = [
     look: look3,
     templates: [
       { kind: "announcement", hash: "d43b725c73e67c754fb3851497ada09056c0ed69a9e0ec71203589fc0d7d0cbd", file: look3_0 },
-      { kind: "awardWinner", hash: "f880e81d29c74346e5024bddcbb2b540c69b4dec07d0d8198cd14e997fc3a5f7", file: look3_1 },
+      { kind: "awardWinner", hash: "aaffa6b6b941005208ccefab5f6c5eb7864309149da7bb95dc1d322a4d65d9bf", file: look3_1 },
       { kind: "bigMoment", hash: "1c7951a1a9f10af3d72a2fd5c9b2e362a864f7c61870d0a0776823c972c6c5d4", file: look3_2 },
       { kind: "century", hash: "f6f559e89b0434cc080fcff682b457d30e8a71856e22ed04bb20c7b6838bebee", file: look3_3 },
       { kind: "clubLeaderboard", hash: "b7f2cad5214209cef540fb7ab449072e2a08eb1d41d181b054ade1d5d65aed84", file: look3_4 },
@@ -365,7 +365,7 @@ export const TEMPLATE_BUNDLES: TemplateBundle[] = [
     look: look4,
     templates: [
       { kind: "announcement", hash: "8fe4ded1401e8a9ee31d4e612062c2968c364998524a13ad26571ff209b7a366", file: look4_0 },
-      { kind: "awardWinner", hash: "21d3c815bab1b0b0ec3602f5a153325545c9be3b07c0cf7cd4e6c49dc41f3ce8", file: look4_1 },
+      { kind: "awardWinner", hash: "ff1b5dd8e4392310a6449ab296628320665840563a84830b75493171b6d26a08", file: look4_1 },
       { kind: "bigMoment", hash: "63056c1c22c9a56f7c408f4c32990263e370cb3e78ceabb923e07647e1ea1ab2", file: look4_2 },
       { kind: "century", hash: "1f10f5dba66ccf94b82deb77e0f50b807ff1cd2379cdc2dd1a6e44cf27973ab4", file: look4_3 },
       { kind: "clubLeaderboard", hash: "fc90591538bbbeb5e8794c1840febd641bece88dea3db050210177f05c3660f8", file: look4_4 },
