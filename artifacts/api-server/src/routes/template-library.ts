@@ -35,6 +35,7 @@ import {
   listClubTemplates,
   loadCopy,
   presentCopy,
+  previewUpdate,
   saveCopy,
   setDefaultCopy,
   takeUpdate,
@@ -368,6 +369,17 @@ router.post("/club-templates/:id/default", ...writes, async (req, res): Promise<
   if (id === null) return;
   try {
     res.json(await presentCopy(await setDefaultCopy(getTenantId(req), id)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// What Take update would save, without saving it ("See update", Dec 2026).
+router.get("/club-templates/:id/update-preview", requireAdmin, async (req, res): Promise<void> => {
+  const id = idParam(req, res);
+  if (id === null) return;
+  try {
+    res.json(await previewUpdate(getTenantId(req), id));
   } catch (err) {
     fail(res, err);
   }

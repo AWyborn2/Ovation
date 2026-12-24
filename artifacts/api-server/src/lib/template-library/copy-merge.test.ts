@@ -520,4 +520,117 @@ describe("origin-less flat-layer defaults", () => {
     );
     expect(row).toMatchObject({ updateAvailable: null });
   });
+
+  it("See update previews the merge for a flagged default without writing, for its own club's admins only", async () => {
+    const club = await tenant(9);
+    const other = await tenant(10);
+    const doc = flat(BC_OLD);
+    const player = doc.layers.find((l) => l.id === "player-1")!;
+    player.style = { ...(player.style as object), color: "#abcdef" };
+    const def = await orphan(club, doc);
+    // The suggested origin needn't be listed with a passing check: the club
+    // holds no copy that records it, so the library read answers 404 (the
+    // production bug), and the preview doesn't depend on it.
+    await db
+      .update(libraryTemplatesTable)
+      .set({ listed: false })
+      .where(eq(libraryTemplatesTable.id, bcTemplate));
+    try {
+      expect((await as(club).get(`/template-library/${bcTemplate}`)).status).toBe(404);
+      const before = await readCopy(def.id);
+      const res = await as(club).get(`/club-templates/${def.id}/update-preview`);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        templateId: bcTemplate,
+        version: 2,
+        fromVersion: 1,
+        name: "Flat Classic Milestone",
+        lookName: "Flat Classic",
+        suggested: true,
+        merges: true,
+        error: null,
+      });
+      expect(res.body.libraryDocument).toEqual(BC_CURRENT);
+      const merged = res.body.document as Doc;
+      for (const id of BC_NEW) expect(layerIds(merged)).toContain(id);
+      expect((layer(merged, "player-1")!.style as { color: string }).color).toBe("#abcdef");
+      // Nothing written.
+      expect(await readCopy(def.id)).toEqual(before);
+
+      // Another club's id, and no admin, get nothing.
+      expect((await as(other).get(`/club-templates/${def.id}/update-preview`)).status).toBe(404);
+      const anon = await request(app)
+        .get(`/api/club-templates/${def.id}/update-preview`)
+        .set("x-tenant-id", String(club));
+      expect(anon.status).toBe(401);
+      expect(await readCopy(def.id)).toEqual(before);
+
+      // Take update saves exactly what the preview showed.
+      const taken = await as(club).post(`/club-templates/${def.id}/update`, { baseVersion: 6 });
+      expect(taken.status).toBe(200);
+      expect(taken.body.document).toEqual(res.body.document);
+    } finally {
+      await db
+        .update(libraryTemplatesTable)
+        .set({ listed: true })
+        .where(eq(libraryTemplatesTable.id, bcTemplate));
+    }
+  });
+
+  it("Take update on a flagged default records the origin, bumps the version, and follow then merges it as the club's own", async () => {
+    const club = await tenant(11);
+    const doc = flat(BC_OLD);
+    const player = doc.layers.find((l) => l.id === "player-1")!;
+    player.style = { ...(player.style as object), color: "#654321" };
+    const def = await orphan(club, doc);
+    const waiting = await flatDraft(club, def.id, doc);
+
+    const taken = await as(club).post(`/club-templates/${def.id}/update`, { baseVersion: 6 });
+    expect(taken.status).toBe(200);
+    expect(taken.body).toMatchObject({
+      version: 7,
+      edited: true,
+      isDefault: true,
+      waitingDrafts: 1,
+      updateAvailable: null,
+      basedOn: { templateId: bcTemplate, version: 2 },
+    });
+    const saved = await readCopy(def.id);
+    expect(saved).toMatchObject({ originTemplateId: bcTemplate, originVersion: 2, version: 7 });
+    expect(saved.editedAt).not.toBeNull();
+    // The waiting card is offered, then applied, at the new version.
+    const applied = await as(club).post(`/club-templates/${def.id}/apply`, {
+      version: 7,
+      expectedDrafts: 1,
+    });
+    expect(applied.status).toBe(200);
+    expect(applied.body.changed).toBe(1);
+    expect((await readDraft(waiting.id)).templateRef).toEqual({ copyId: def.id, version: 7 });
+
+    // A later library version that only adds a layer reaches it by the edited
+    // copy's additive merge, keeping the club's change.
+    const extra = structuredClone(BC_CURRENT);
+    const base = extra.pages.card!.layers[0]!;
+    extra.pages.card!.layers.push({ ...base, id: "flagged-follow-new" });
+    await db.insert(libraryTemplateVersionsTable).values({
+      templateId: bcTemplate,
+      version: 3,
+      document: extra,
+      coverage: documentCoverage(extra, KIND),
+      fitStatus: "pass",
+    });
+    await db
+      .update(libraryTemplatesTable)
+      .set({ currentVersion: 3 })
+      .where(eq(libraryTemplatesTable.id, bcTemplate));
+    const summary = await followLibraryUpdates([bcTemplate]);
+    expect(summary.merged).toBeGreaterThanOrEqual(1);
+    const after = await readCopy(def.id);
+    expect(after).toMatchObject({ originTemplateId: bcTemplate, originVersion: 3, version: 8 });
+    expect(after.editedAt).not.toBeNull();
+    expect(layerIds(after.adjustments)).toContain("flagged-follow-new");
+    expect((layer(after.adjustments, "player-1")!.style as { color: string }).color).toBe(
+      "#654321",
+    );
+  });
 });

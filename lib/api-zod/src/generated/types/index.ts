@@ -273,6 +273,7 @@ export * from './clubTemplateList';
 export * from './clubTemplateOrigin';
 export * from './clubTemplateSummary';
 export * from './clubTemplateSummaryUpdateAvailable';
+export * from './clubTemplateUpdatePreview';
 export * from './clubUpload';
 export * from './clubUploadKind';
 export * from './commitImportInput';
