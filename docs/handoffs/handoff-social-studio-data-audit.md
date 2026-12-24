@@ -2,36 +2,38 @@
 
 ## Part 1. Everything debugged and shipped (PRs #708–#728)
 
-| PR | What it fixed or added | Cause found |
-|---|---|---|
-| #708 | Premiership card: whole landscape team photo at Portrait/Story, photo fit (Fit/Fill), edge fade | Photo band cropped the team |
-| #709 | Photo controls in Edit: Replace photo → Photo → Fade edges → More settings | Photo position and fade were hidden under Replace |
-| #710 | Premiership footer shows the sponsor logo, not text | Premiership designs only had a text line |
-| #711 | Create picks a photo at once; premiership prefers Premiership-tagged photos | Create never ran the photo pick; fit ranked before type; wrong frame aspect |
-| #712 | Premiership band defaults to Fill; sponsor Logo/Text switch; selected-button highlight | Tailwind class order hid the selected state |
-| #713 | Sponsor resolver: player → grade team sponsor → kind-ticked → presenting sponsor fallback | Sponsors ticked only for team lists, so other cards got none |
-| #714 | Save asks "Update the template's layout for future cards?" | Save only ever changed the one card |
-| #716 | Windows/Mac touchscreens download to Downloads, not the share sheet | Any touch device was treated as a phone |
-| #717 | Milestone/century prefill keeps its data | Stale state: setting the player overwrote the prefill |
-| #718 | Player cards (classic looks) get a sponsor logo layer | Classic footers had text only |
-| #719 | Player cards made in Create get the player's photo | The photo picker ignored subjectPlayerId |
-| #720 | Games milestones: career stats (runs, wickets, catches/stumpings, HS, BB) | New feature |
-| #721 | Debut and Player prefill link the player (debutant auto-link, player picker) | Match prefill set no player |
-| #722 | Kind × look audit matrix (397 cells, enforced test); one sponsor per player card | Gaps across 18 looks |
-| #723 | Match Day prefill grade, real ladder "After Round N", Logo/Text switch on club kinds, sponsor shown once | Audit follow-ups |
-| #724 | New standard games-milestone layout: STATS row, PREMIERSHIPS, milestone shown at most twice | Design (Ash's mock) |
-| #725 | Library changes reach club copies (adopt / flag / additive merge; Take update keeps edits) | Club default 2211 had no library origin (legacy flat format) |
-| #726 | Update dialog preview and Take update work for flagged copies | Dialog loaded a 404 library route, so the button was disabled |
-| #727 | Continue designing / Your designs thumbnails show the saved state | Tiles drew Square size and used sample data |
-| #728 | Unedited flagged copies take the library layout wholesale; Reset to library layout | Three-way merge treated library history as club edits |
+| PR   | What it fixed or added                                                                                   | Cause found                                                                 |
+| ---- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| #708 | Premiership card: whole landscape team photo at Portrait/Story, photo fit (Fit/Fill), edge fade          | Photo band cropped the team                                                 |
+| #709 | Photo controls in Edit: Replace photo → Photo → Fade edges → More settings                               | Photo position and fade were hidden under Replace                           |
+| #710 | Premiership footer shows the sponsor logo, not text                                                      | Premiership designs only had a text line                                    |
+| #711 | Create picks a photo at once; premiership prefers Premiership-tagged photos                              | Create never ran the photo pick; fit ranked before type; wrong frame aspect |
+| #712 | Premiership band defaults to Fill; sponsor Logo/Text switch; selected-button highlight                   | Tailwind class order hid the selected state                                 |
+| #713 | Sponsor resolver: player → grade team sponsor → kind-ticked → presenting sponsor fallback                | Sponsors ticked only for team lists, so other cards got none                |
+| #714 | Save asks "Update the template's layout for future cards?"                                               | Save only ever changed the one card                                         |
+| #716 | Windows/Mac touchscreens download to Downloads, not the share sheet                                      | Any touch device was treated as a phone                                     |
+| #717 | Milestone/century prefill keeps its data                                                                 | Stale state: setting the player overwrote the prefill                       |
+| #718 | Player cards (classic looks) get a sponsor logo layer                                                    | Classic footers had text only                                               |
+| #719 | Player cards made in Create get the player's photo                                                       | The photo picker ignored subjectPlayerId                                    |
+| #720 | Games milestones: career stats (runs, wickets, catches/stumpings, HS, BB)                                | New feature                                                                 |
+| #721 | Debut and Player prefill link the player (debutant auto-link, player picker)                             | Match prefill set no player                                                 |
+| #722 | Kind × look audit matrix (397 cells, enforced test); one sponsor per player card                         | Gaps across 18 looks                                                        |
+| #723 | Match Day prefill grade, real ladder "After Round N", Logo/Text switch on club kinds, sponsor shown once | Audit follow-ups                                                            |
+| #724 | New standard games-milestone layout: STATS row, PREMIERSHIPS, milestone shown at most twice              | Design (Ash's mock)                                                         |
+| #725 | Library changes reach club copies (adopt / flag / additive merge; Take update keeps edits)               | Club default 2211 had no library origin (legacy flat format)                |
+| #726 | Update dialog preview and Take update work for flagged copies                                            | Dialog loaded a 404 library route, so the button was disabled               |
+| #727 | Continue designing / Your designs thumbnails show the saved state                                        | Tiles drew Square size and used sample data                                 |
+| #728 | Unedited flagged copies take the library layout wholesale; Reset to library layout                       | Three-way merge treated library history as club edits                       |
 
 ### Other findings
+
 - Halls Head production reads stats from central (reads_from_central = true, central_club_id = 1).
 - 41–50 club kind defaults across 8 clubs have no library origin (legacy). They are flagged "Update available".
 - Process lesson: always update dev to the merged main before publishing. One publish missed #724/#725 because of this.
 - The Replit dev workspace sleeps often; restart the workflows before testing.
 
 ### Left open or known gaps
+
 - Sponsored Player announcement and sponsor cards show no club sponsor (left as designed).
 - Ovation Match Graphics looks have no sponsor slot and are Portrait only.
 - ~500 stale design `sig` values (cosmetic).
