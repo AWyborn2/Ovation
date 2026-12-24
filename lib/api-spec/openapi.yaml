@@ -5274,6 +5274,244 @@ paths:
         "404":
           description: Not found
 
+  /juniors/awards-nights:
+    get:
+      operationId: listJuniorAwardsNights
+      tags: [juniors]
+      summary: The club's awards night slide shows, newest season first (admin) (junior)
+      responses:
+        "200":
+          description: Slide shows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwardsNightSummary"
+    post:
+      operationId: createJuniorAwardsNight
+      tags: [juniors]
+      summary: Start a slide show for a season, built from the club's awards (admin) (junior)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightInput"
+      responses:
+        "201":
+          description: Created, with slides built from the season's awards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+
+  /juniors/awards-nights/{id}:
+    get:
+      operationId: getJuniorAwardsNight
+      tags: [juniors]
+      summary: One slide show with its slides and warnings (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The slide show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateJuniorAwardsNight
+      tags: [juniors]
+      summary: Update a slide show's details or slides (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardsNightUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteJuniorAwardsNight
+      tags: [juniors]
+      summary: Delete a slide show (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /juniors/awards-nights/{id}/rebuild:
+    post:
+      operationId: rebuildJuniorAwardsNight
+      tags: [juniors]
+      summary: Rebuild the slides from the season's awards, replacing the current slides (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rebuilt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+
+  /juniors/awards-nights/{id}/presenter-link:
+    post:
+      operationId: createJuniorAwardsNightPresenterLink
+      tags: [juniors]
+      summary: Make a new secret presenter link, replacing any earlier one (admin) (junior)
+      description: >-
+        The link opens the full-screen show with no sign-in, winners included,
+        while the deck is ready or presented. A new link stops the old one at once.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with its new link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+    delete:
+      operationId: revokeJuniorAwardsNightPresenterLink
+      tags: [juniors]
+      summary: Turn the presenter link off (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The deck with no link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNight"
+        "404":
+          description: Not found
+
+  /juniors/awards-nights/{id}/publish:
+    post:
+      operationId: publishJuniorAwardsNight
+      tags: [juniors]
+      summary: After the night, publish the junior winners to the honour board (admin) (junior)
+      description: >-
+        Puts the winners of every junior award revealed on the night (and those
+        awards) on the public junior awards honour board, with public names
+        (the club's junior name style, "Private Player" for a private child),
+        and marks the night published, which stops the presenter link. No
+        Social Studio posts are drafted for junior awards (draftsCreated is
+        always 0). Only a night marked ready, on or after its date. Safe to
+        repeat.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightPublishResult"
+        "404":
+          description: Not found
+        "409":
+          description: The night is still a draft, or its date hasn't come yet
+
+  /juniors/awards-nights/{id}/show:
+    get:
+      operationId: getJuniorAwardsNightShow
+      tags: [juniors]
+      summary: Everything the full-screen show needs, for a rehearsal at any status (admin) (junior)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
+  /juniors/awards-night-show/{token}:
+    get:
+      operationId: getJuniorAwardsNightShowByToken
+      tags: [juniors]
+      summary: The full-screen junior show from its secret presenter link (no sign-in)
+      description: >-
+        A junior deck's own link: a senior link never opens it, nor the reverse.
+        Winners show with their full name, a private child as "Private
+        Player", and only photos that pass the junior photo consent rule.
+        Served only while the deck is ready or presented, and only to the club
+        the link belongs to. Any other code, a turned-off link or a draft deck
+        answers 404, so a guess learns nothing.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: The show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwardsNightShow"
+        "404":
+          description: Not found
+
   /juniors/awards:
     get:
       operationId: listJuniorAwards
