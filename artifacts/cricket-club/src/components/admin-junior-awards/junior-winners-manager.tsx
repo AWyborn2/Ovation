@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   useCreateJuniorAwardWinner,
   useUpdateJuniorAwardWinner,
@@ -130,7 +130,7 @@ export function JuniorWinnersManager({
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-label={`Remove ${w.roomName}`}
+                    aria-label={`Remove ${w.people.length ? w.people.map((p) => p.name).join(" & ") : w.name} (${formatSeason(w.season)})`}
                     disabled={remove.isPending}
                     onClick={async () => {
                       if (
@@ -167,6 +167,7 @@ export function JuniorNomineesManager({
   onError: (e: unknown) => void;
   onChanged: () => void;
 }) {
+  const uid = useId();
   const create = useCreateJuniorAwardNominee();
   const remove = useDeleteJuniorAwardNominee();
   const [adding, setAdding] = useState(false);
@@ -225,18 +226,18 @@ export function JuniorNomineesManager({
         >
           <div className="grid gap-3 md:grid-cols-[140px_120px_1fr]">
             <div className="space-y-1">
-              <Label htmlFor="junior-nominee-season">Season</Label>
+              <Label htmlFor={`${uid}-season`}>Season</Label>
               <Input
-                id="junior-nominee-season"
+                id={`${uid}-season`}
                 type="number"
                 value={season}
                 onChange={(e) => setSeason(parseInt(e.target.value, 10) || 0)}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="junior-nominee-placing">Place</Label>
+              <Label htmlFor={`${uid}-placing`}>Place</Label>
               <select
-                id="junior-nominee-placing"
+                id={`${uid}-placing`}
                 value={placing}
                 onChange={(e) => setPlacing(Number(e.target.value))}
                 className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -249,15 +250,20 @@ export function JuniorNomineesManager({
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Junior player</Label>
-              <JuniorPlayerTypeahead includePrivate value={player} onChange={setPlayer} />
+              <Label htmlFor={`${uid}-player`}>Junior player</Label>
+              <JuniorPlayerTypeahead
+                includePrivate
+                inputId={`${uid}-player`}
+                value={player}
+                onChange={setPlayer}
+              />
             </div>
           </div>
           {!player && (
             <div className="space-y-1">
-              <Label htmlFor="junior-nominee-name">Name</Label>
+              <Label htmlFor={`${uid}-name`}>Name</Label>
               <Input
-                id="junior-nominee-name"
+                id={`${uid}-name`}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Only when the player isn't in the junior player list"
@@ -289,7 +295,7 @@ export function JuniorNomineesManager({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Remove ${n.roomName}`}
+                      aria-label={`Remove ${n.roomName} (${ordinal(n.placing)}, ${formatSeason(n.season)})`}
                       disabled={remove.isPending}
                       onClick={() => remove.mutate({ id: n.id }, { onSuccess: onChanged, onError })}
                     >

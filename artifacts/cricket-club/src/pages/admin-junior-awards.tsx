@@ -39,11 +39,19 @@ export default function AdminJuniorAwards() {
   const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const invalidate = () => {
+  const invalidate = (clearError = true) => {
     queryClient.invalidateQueries({ queryKey: getListAllJuniorAwardsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListJuniorAwardsQueryKey() });
-    setError(null);
+    if (clearError) setError(null);
   };
+  const errorBox = error ? (
+    <div
+      role="alert"
+      className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+    >
+      {error}
+    </div>
+  ) : null;
   const onMutationError = (e: unknown) => {
     const msg = handleAdminMutationError(e);
     if (msg) setError(msg);
@@ -55,25 +63,25 @@ export default function AdminJuniorAwards() {
   );
   const editing = sorted.find((a) => a.id === editingId) ?? null;
 
-  const move = (index: number, dir: -1 | 1) => {
-    const a = sorted[index];
-    const b = sorted[index + dir];
-    if (!a || !b) return;
-    // Equal orders are possible; give each a distinct slot so the swap always moves.
-    const aOrder = a.displayOrder === b.displayOrder ? index + dir : b.displayOrder;
-    const bOrder = a.displayOrder === b.displayOrder ? index : a.displayOrder;
+  const move = async (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (!sorted[index] || !sorted[target]) return;
+    // Renumber the whole list 0..n-1 with the two swapped, and save only the rows
+    // whose number changed: equal or gapped orders can't scramble other rows.
+    const next = [...sorted];
+    [next[index], next[target]] = [next[target], next[index]];
     setError(null);
-    updateAward.mutate(
-      { id: a.id, data: { displayOrder: aOrder } },
-      {
-        onError: onMutationError,
-        onSuccess: () =>
-          updateAward.mutate(
-            { id: b.id, data: { displayOrder: bOrder } },
-            { onSuccess: invalidate, onError: onMutationError },
-          ),
-      },
-    );
+    try {
+      for (const [i, a] of next.entries()) {
+        if (a.displayOrder !== i) {
+          await updateAward.mutateAsync({ id: a.id, data: { displayOrder: i } });
+        }
+      }
+    } catch (e) {
+      onMutationError(e);
+    } finally {
+      invalidate(false);
+    }
   };
 
   const remove = async (award: JuniorAdminAward) => {
@@ -178,11 +186,7 @@ export default function AdminJuniorAwards() {
         “Private Player”.
       </p>
 
-      {error && (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </div>
-      )}
+      {!showNew && editing == null && errorBox}
 
       {isLoading ? (
         <ListSkeleton rows={4} />
@@ -221,6 +225,7 @@ export default function AdminJuniorAwards() {
       )}
 
       <EditDrawer open={showNew} onOpenChange={setShowNew} title="New junior award">
+        {showNew && errorBox}
         {showNew && (
           <JuniorAwardForm
             initial={{
@@ -278,6 +283,7 @@ export default function AdminJuniorAwards() {
       >
         {editing && (
           <div className="space-y-6">
+            {errorBox}
             <JuniorAwardForm
               key={editing.id}
               initial={{
@@ -295,19 +301,19 @@ export default function AdminJuniorAwards() {
               onSubmit={(values) =>
                 updateAward.mutate(
                   { id: editing.id, data: values },
-                  { onSuccess: invalidate, onError: onMutationError },
+                  { onSuccess: () => invalidate(), onError: onMutationError },
                 )
               }
             />
             <JuniorWinnersManager
               award={editing}
               onError={onMutationError}
-              onChanged={invalidate}
+              onChanged={() => invalidate()}
             />
             <JuniorNomineesManager
               award={editing}
               onError={onMutationError}
-              onChanged={invalidate}
+              onChanged={() => invalidate()}
             />
           </div>
         )}

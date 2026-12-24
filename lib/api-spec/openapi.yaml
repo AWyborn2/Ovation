@@ -31084,6 +31084,12 @@ components:
         createdAt:
           type: string
           format: date-time
+        canShow:
+          type: boolean
+          description: >-
+            Whether the photo may be shown outside admin right now (every child
+            tagged on it passes the junior photo consent rule). Set by the
+            player's photo list.
 
     AddJuniorPhotoBody:
       type: object

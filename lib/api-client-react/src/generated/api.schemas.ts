@@ -13328,6 +13328,8 @@ export interface JuniorPhoto {
   thumbUrl: string | null;
   isDefault: boolean;
   createdAt: string;
+  /** Whether the photo may be shown outside admin right now (every child tagged on it passes the junior photo consent rule). Set by the player's photo list. */
+  canShow?: boolean;
 }
 
 export interface AddJuniorPhotoBody {

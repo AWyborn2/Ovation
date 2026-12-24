@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   useListClubPhotos,
   useListJuniorPhotos,
@@ -40,9 +40,11 @@ export function JuniorWinnerForm({
   winner?: JuniorAdminAwardWinner;
   pending: boolean;
   submitLabel: string;
-  onSubmit: (values: Required<Omit<JuniorAwardWinnerInput, "displayOrder">>) => void;
+  onSubmit: (values: Omit<JuniorAwardWinnerInput, "displayOrder">) => void;
   onCancel: () => void;
 }) {
+  const uid = useId();
+  const id = (name: string) => `${uid}-${name}`;
   const [season, setSeason] = useState(winner?.season ?? currentSeasonStart());
   const [people, setPeople] = useState<Person[]>(
     (winner?.people ?? []).map((p) => ({
@@ -69,6 +71,14 @@ export function JuniorWinnerForm({
   const stock = (clubPhotos.data ?? []).filter((p) => p.juniorStock && p.playerIds.length === 0);
 
   const anyPrivate = people.some((p) => p.isPrivate);
+  // A private child never has a photo shown, so their own photos aren't offered.
+  const ownPhotoChoices = anyPrivate
+    ? []
+    : (ownPhotos.data ?? []).map((p) => ({
+        id: p.id,
+        url: p.thumbUrl ?? p.url,
+        disabled: p.canShow === false,
+      }));
   const canSave = people.length > 0 || name.trim().length > 0;
 
   return (
@@ -77,9 +87,17 @@ export function JuniorWinnerForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (!canSave) return;
+        const ids = people.map((p) => p.participantId);
+        const before = winner?.participantIds ?? null;
+        // On an edit, send the players only when they changed: an unchanged link to
+        // a player who has since left the club must not block editing the rest.
+        const unchanged =
+          before != null &&
+          before.length === ids.length &&
+          ids.every((x) => before.some((b) => b.toLowerCase() === x.toLowerCase()));
         onSubmit({
           season,
-          participantIds: people.map((p) => p.participantId),
+          ...(unchanged ? {} : { participantIds: ids }),
           name: name.trim(),
           citation,
           photoId: people.length ? photoId : null,
@@ -91,16 +109,16 @@ export function JuniorWinnerForm({
     >
       <div className="grid gap-3 md:grid-cols-[140px_1fr]">
         <div className="space-y-1">
-          <Label htmlFor="junior-winner-season">Season (start year)</Label>
+          <Label htmlFor={id("season")}>Season (start year)</Label>
           <Input
-            id="junior-winner-season"
+            id={id("season")}
             type="number"
             value={season}
             onChange={(e) => setSeason(parseInt(e.target.value, 10) || 0)}
           />
         </div>
         <div className="space-y-1">
-          <Label>Junior player</Label>
+          <Label htmlFor={id("player")}>Junior player</Label>
           {people.length > 0 && (
             <ul className="mb-2 flex flex-wrap gap-2">
               {people.map((p) => (
@@ -128,6 +146,7 @@ export function JuniorWinnerForm({
           {people.length < MAX_PEOPLE && (
             <JuniorPlayerTypeahead
               includePrivate
+              inputId={id("player")}
               value={null}
               placeholder={people.length ? "Add a joint winner…" : "Search junior players…"}
               onChange={(p) => {
@@ -146,9 +165,9 @@ export function JuniorWinnerForm({
 
       {people.length === 0 && (
         <div className="space-y-1">
-          <Label htmlFor="junior-winner-name">Winner’s name</Label>
+          <Label htmlFor={id("name")}>Winner’s name</Label>
           <Input
-            id="junior-winner-name"
+            id={id("name")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Only when the winner isn't in the junior player list"
@@ -162,9 +181,9 @@ export function JuniorWinnerForm({
       )}
 
       <div className="space-y-1">
-        <Label htmlFor="junior-winner-citation">Citation (read out on the night)</Label>
+        <Label htmlFor={id("citation")}>Citation (read out on the night)</Label>
         <Textarea
-          id="junior-winner-citation"
+          id={id("citation")}
           value={citation}
           onChange={(e) => setCitation(e.target.value.slice(0, CITATION_MAX))}
           rows={3}
@@ -180,9 +199,9 @@ export function JuniorWinnerForm({
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="junior-winner-stat">Line under the name (optional)</Label>
+        <Label htmlFor={id("stat")}>Line under the name (optional)</Label>
         <Input
-          id="junior-winner-stat"
+          id={id("stat")}
           value={statLine}
           onChange={(e) => setStatLine(e.target.value)}
           placeholder="e.g. 212 runs this season"
@@ -198,17 +217,25 @@ export function JuniorWinnerForm({
         </p>
         {people.length > 0 && (
           <PhotoChoices
-            label="Player's photos"
-            name="junior-winner-photo"
+            label={
+              people.length > 1
+                ? `${people[0].displayName}'s photos (photos tagged with the first winner)`
+                : "Player's photos"
+            }
+            name={id("photo")}
             value={photoId}
             onChange={setPhotoId}
-            photos={(ownPhotos.data ?? []).map((p) => ({ id: p.id, url: p.thumbUrl ?? p.url }))}
-            emptyText="No photos of this player yet (add them in Junior photos)."
+            photos={ownPhotoChoices}
+            emptyText={
+              anyPrivate
+                ? "A private player never has a photo on the slides."
+                : "No photos of this player yet (add them in Junior photos)."
+            }
           />
         )}
         <PhotoChoices
           label="Junior stock (used when the player's photo can't be shown)"
-          name="junior-winner-stock"
+          name={id("stock")}
           value={stockPhotoId}
           onChange={setStockPhotoId}
           photos={stock.map((p) => ({ id: p.id, url: p.thumbUrl }))}
@@ -249,7 +276,7 @@ function PhotoChoices({
   name: string;
   value: number | null;
   onChange: (id: number | null) => void;
-  photos: { id: number; url: string }[];
+  photos: { id: number; url: string; disabled?: boolean }[];
   emptyText: string;
 }) {
   return (
@@ -259,7 +286,7 @@ function PhotoChoices({
         <p className="text-xs italic text-muted-foreground">{emptyText}</p>
       ) : (
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
-          <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded border text-xs">
+          <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded border text-xs focus-within:ring-2 focus-within:ring-ring">
             <input
               type="radio"
               name={name}
@@ -272,15 +299,19 @@ function PhotoChoices({
           {photos.map((p) => (
             <label
               key={p.id}
-              className={`h-16 w-16 cursor-pointer overflow-hidden rounded border-2 ${
+              title={
+                p.disabled ? "Can't be shown: a child on it is private or withheld" : undefined
+              }
+              className={`h-16 w-16 overflow-hidden rounded border-2 focus-within:ring-2 focus-within:ring-ring ${
                 value === p.id ? "border-primary" : "border-transparent"
-              }`}
+              } ${p.disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
             >
               <input
                 type="radio"
                 name={name}
                 className="sr-only"
-                aria-label={`Photo ${p.id}`}
+                aria-label={p.disabled ? `Photo ${p.id} (can't be shown)` : `Photo ${p.id}`}
+                disabled={p.disabled}
                 checked={value === p.id}
                 onChange={() => onChange(p.id)}
               />

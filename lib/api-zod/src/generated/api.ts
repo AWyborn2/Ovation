@@ -18392,7 +18392,8 @@ export const ListJuniorPhotosResponseItem = zod.object({
   "url": zod.string(),
   "thumbUrl": zod.string().nullable(),
   "isDefault": zod.boolean(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "canShow": zod.boolean().optional().describe('Whether the photo may be shown outside admin right now (every child tagged on it passes the junior photo consent rule). Set by the player\'s photo list.')
 }).describe('A junior player\'s photo the club\'s admin uploaded. `url` and `thumbUrl` are gated: they serve the image only while the player is allowed a photo (not withheld, not private) or to a signed-in admin.')
 export const ListJuniorPhotosResponse = zod.array(ListJuniorPhotosResponseItem)
 
@@ -18433,7 +18434,8 @@ export const SetDefaultJuniorPhotoResponse = zod.object({
   "url": zod.string(),
   "thumbUrl": zod.string().nullable(),
   "isDefault": zod.boolean(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "canShow": zod.boolean().optional().describe('Whether the photo may be shown outside admin right now (every child tagged on it passes the junior photo consent rule). Set by the player\'s photo list.')
 }).describe('A junior player\'s photo the club\'s admin uploaded. `url` and `thumbUrl` are gated: they serve the image only while the player is allowed a photo (not withheld, not private) or to a signed-in admin.')
 
 

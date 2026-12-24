@@ -121,4 +121,62 @@ describe("Admin junior awards", () => {
       });
     });
   });
+
+  it("shows a save error inside the open drawer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if ((init?.method ?? "GET") === "POST") {
+          return new Response(JSON.stringify({ error: "That photo can't be shown." }), {
+            status: 422,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response(
+          JSON.stringify(/awards\/all$/.test(url) ? [{ ...award, winners: [] }] : []),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+    renderAt(<AdminJuniorAwards />, "/admin/honours/junior-awards");
+    const t = await screen.findByRole("table", { name: "Junior awards" });
+    fireEvent.click(within(t).getByText("Most Improved"));
+    const d = screen.getByRole("dialog");
+    fireEvent.click(within(d).getByRole("button", { name: "Add winner" }));
+    fireEvent.change(within(d).getByLabelText("Winner’s name"), { target: { value: "Jordan" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Save winner" }));
+    expect((await within(d).findByRole("alert")).textContent).toBeTruthy();
+  });
+
+  it("reorders by renumbering the whole list, saving only rows that change", async () => {
+    const a = (id: number, title: string, displayOrder: number) => ({
+      ...award,
+      id,
+      key: title,
+      title,
+      displayOrder,
+      winners: [],
+    });
+    const requests = stubApi([
+      {
+        match: /\/api\/juniors\/awards\/all$/,
+        reply: () => [a(1, "First", 2), a(2, "Second", 3), a(3, "Third", 3)],
+      },
+      { method: "PATCH", match: /\/api\/juniors\/awards\/\d+$/, reply: () => ({}) },
+    ]);
+    renderAt(<AdminJuniorAwards />, "/admin/honours/junior-awards");
+    await screen.findByRole("table", { name: "Junior awards" });
+    fireEvent.click(screen.getByRole("button", { name: "Move Third up" }));
+    await waitFor(() => {
+      const patches = requests
+        .filter((r) => r.method === "PATCH")
+        .map((r) => [r.url.split("/").pop(), (r.body as { displayOrder: number }).displayOrder]);
+      expect(patches).toEqual([
+        ["1", 0],
+        ["3", 1],
+        ["2", 2],
+      ]);
+    });
+  });
 });
