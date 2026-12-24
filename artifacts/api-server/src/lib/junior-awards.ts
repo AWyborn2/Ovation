@@ -11,7 +11,9 @@
  *   - anywhere public (the junior awards honour board): the club's junior name
  *     style;
  *   - a private child with no admin override, or a linked id that is no longer
- *     one of the club's juniors (fails closed): "Private Player", everywhere.
+ *     one of the club's juniors (fails closed): "Private Player", everywhere;
+ *   - a typed name with no linked player: shown on the night, but "Private
+ *     Player" in public, because nothing says whether that child is private.
  *
  * Photos (decision 2): the winner's chosen junior photo only while it is
  * tagged to that winner and every child on it passes consent (ADR-007), else
@@ -118,14 +120,18 @@ export function juniorRoomName(
   return joinNames(participantIds.map((id) => roomNameOf(facts.get(lower(id)))));
 }
 
-/** The winner's name on a public page. */
+/**
+ * The winner's name on a public page. A typed name with no linked player fails
+ * closed to "Private Player": the privacy flags live on the player record, so a
+ * name that isn't linked to one can't be known to be safe to publish.
+ */
 export function juniorAwardPublicName(
   participantIds: readonly string[],
   storedName: string,
   facts: Map<string, JuniorAwardFacts>,
   style: JuniorNameStyle,
 ): string {
-  if (!participantIds.length) return formatJuniorName(storedName, style);
+  if (!participantIds.length) return storedName.trim() ? JUNIOR_WITHHELD_NAME : "";
   return joinNames(participantIds.map((id) => publicNameOf(facts.get(lower(id)), style)));
 }
 

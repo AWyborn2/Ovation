@@ -263,6 +263,10 @@ router.post("/juniors/awards", ...write, async (req, res): Promise<void> => {
   }
   const tenantId = getTenantId(req);
   const b = parsed.data;
+  if (!b.title.trim()) {
+    res.status(400).json({ error: "The award needs a title." });
+    return;
+  }
   await assertSponsorInTenant(tenantId, b.sponsorId);
   try {
     const [row] = await db
@@ -300,6 +304,10 @@ router.patch("/juniors/awards/:id", ...write, async (req, res): Promise<void> =>
     return;
   }
   const b = body.data;
+  if ((b.title !== undefined && !b.title.trim()) || (b.key !== undefined && !b.key.trim())) {
+    res.status(400).json({ error: "The award's title and key can't be blank." });
+    return;
+  }
   await assertSponsorInTenant(tenantId, b.sponsorId);
   const set: Partial<typeof juniorAwardsTable.$inferInsert> = {};
   if (b.key !== undefined) set.key = b.key.trim();
@@ -434,12 +442,18 @@ router.patch("/juniors/award-winners/:id", ...write, async (req, res): Promise<v
     photoId: b.photoId !== undefined ? b.photoId : current.photoId,
     stockPhotoId: b.stockPhotoId !== undefined ? b.stockPhotoId : current.stockPhotoId,
   };
-  // A newly chosen photo must be allowed now. A kept photo that has since become
-  // disallowed is not an error: it simply isn't shown (photoAllowed false).
+  // A newly chosen photo (or a photo kept for a newly linked set of players) must be
+  // allowed now. A kept photo that has since become disallowed is not an error: it
+  // simply isn't shown (photoAllowed false), so the admin can still edit the rest.
+  const sameIds =
+    participantIds.length === current.participantIds.length &&
+    participantIds.every((id) =>
+      current.participantIds.some((c) => c.toLowerCase() === id.toLowerCase()),
+    );
   await assertJuniorAwardPhotos(tenantId, {
     participantIds,
-    photoId: b.photoId !== undefined || b.participantIds !== undefined ? choice.photoId : null,
-    stockPhotoId: b.stockPhotoId !== undefined ? choice.stockPhotoId : null,
+    photoId: choice.photoId !== current.photoId || !sameIds ? choice.photoId : null,
+    stockPhotoId: choice.stockPhotoId !== current.stockPhotoId ? choice.stockPhotoId : null,
   });
   const [row] = await db
     .update(juniorAwardWinnersTable)

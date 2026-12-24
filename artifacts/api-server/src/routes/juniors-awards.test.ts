@@ -8,6 +8,7 @@ import {
   tenantsTable,
   sponsorsTable,
   clubPhotosTable,
+  clubPhotoPlayersTable,
   juniorParticipantsTable,
   juniorPhotosTable,
   juniorPhotoParticipantsTable,
@@ -231,11 +232,13 @@ describe("junior awards (integration)", () => {
     expect(JSON.stringify(pub.body)).toContain("Private Player");
   });
 
-  it("styles a free-text winner's name in public", async () => {
+  it("shows a typed (unlinked) name on the night but never in public", async () => {
     const res = await asA(request(app).post(`/api/juniors/awards/${awardId}/winners`))
-      .send({ season: SEASON - 1, name: "Jordan Lee" })
+      .send({ season: SEASON - 1, name: "Jordan Lee", published: true })
       .expect(201);
-    expect(res.body).toMatchObject({ roomName: "Jordan Lee", publicName: "Jordan L" });
+    expect(res.body).toMatchObject({ roomName: "Jordan Lee", publicName: "Private Player" });
+    const pub = await publicA(request(app).get("/api/juniors/awards")).expect(200);
+    expect(JSON.stringify(pub.body)).not.toContain("Jordan");
     await asA(request(app).post(`/api/juniors/awards/${awardId}/winners`))
       .send({ season: SEASON })
       .expect(400);
@@ -276,6 +279,16 @@ describe("junior awards (integration)", () => {
     expect(again.photoUrl).not.toBe(`/api/juniors/photos/${samPhoto}`);
     expect(again.photoUrl).toContain("stock-true");
 
+    // Saving the whole form again (same player, same photos) still works.
+    await asA(request(app).patch(`/api/juniors/award-winners/${w.id}`))
+      .send({
+        participantIds: [SAM],
+        photoId: samPhoto,
+        stockPhotoId: stockPhoto,
+        citation: "Edited",
+      })
+      .expect(200);
+
     // Without a stock photo the slide shows none, and the admin is told.
     const cleared = await asA(request(app).patch(`/api/juniors/award-winners/${w.id}`))
       .send({ stockPhotoId: null })
@@ -283,6 +296,9 @@ describe("junior awards (integration)", () => {
     expect(cleared.body).toMatchObject({ photoUrl: null, photoAllowed: false });
 
     // A withheld child's photo can't be newly chosen.
+    await asA(request(app).patch(`/api/juniors/award-winners/${w.id}`))
+      .send({ photoId: null })
+      .expect(200);
     await asA(request(app).patch(`/api/juniors/award-winners/${w.id}`))
       .send({ photoId: samPhoto })
       .expect(422);
@@ -298,12 +314,87 @@ describe("junior awards (integration)", () => {
       .expect(201);
     expect(res.body).toMatchObject({ placing: 2, roomName: "Private Player" });
     await asA(request(app).post(`/api/juniors/awards/${awardId}/nominees`))
+      .send({ season: SEASON, placing: 3, participantId: KAI })
+      .expect(201);
+    await asA(request(app).post(`/api/juniors/awards/${awardId}/nominees`))
       .send({ season: SEASON, placing: 1, name: "Nope" })
       .expect(400);
     const pub = await publicA(request(app).get("/api/juniors/awards")).expect(200);
-    const names = (pub.body[0].winners as { name: string }[]).map((w) => w.name);
-    expect(names).not.toContain("2nd");
-    expect(pub.body[0].winners.length).toBe(2);
+    // Runners-up never reach the public honour board.
+    expect(JSON.stringify(pub.body)).not.toContain("Kai");
+    expect(JSON.stringify(pub.body)).not.toContain("2nd");
+  });
+
+  it("names joint winners per child, collapsing private children to one 'Private Player'", async () => {
+    const one = await asA(request(app).post(`/api/juniors/awards/${awardId}/winners`))
+      .send({ season: SEASON - 2, participantIds: [PRIV, KAI] })
+      .expect(201);
+    expect(one.body).toMatchObject({
+      roomName: "Private Player & Kai Brown",
+      publicName: "Private Player & Kai B",
+    });
+    const [ghost] = await db
+      .insert(juniorParticipantsTable)
+      .values({
+        tenantId: tenantA,
+        participantId: `${PRIV}-2`,
+        displayName: "Second Hidden",
+        isPrivate: true,
+      })
+      .returning();
+    const two = await asA(request(app).post(`/api/juniors/awards/${awardId}/winners`))
+      .send({ season: SEASON - 3, participantIds: [PRIV, ghost.participantId] })
+      .expect(201);
+    expect(two.body).toMatchObject({ roomName: "Private Player", publicName: "Private Player" });
+  });
+
+  it("names a private child publicly only while an admin override is on", async () => {
+    await db
+      .update(juniorParticipantsTable)
+      .set({ privacyOverride: true })
+      .where(eq(juniorParticipantsTable.participantId, PRIV));
+    const all = await asA(request(app).get("/api/juniors/awards/all")).expect(200);
+    const w = (all.body[0].winners as Winner[]).find((x) => x.people[0]?.participantId === PRIV)!;
+    expect(w.roomName).toBe("Hidden Child");
+    expect(w.publicName).toBe("Hidden C");
+    await db
+      .update(juniorParticipantsTable)
+      .set({ privacyOverride: false })
+      .where(eq(juniorParticipantsTable.participantId, PRIV));
+  });
+
+  it("fails closed when a linked child's record is gone", async () => {
+    const gone = `test-jaw-gone-${STAMP}`;
+    await db
+      .insert(juniorParticipantsTable)
+      .values({ tenantId: tenantA, participantId: gone, displayName: "Gone Kid" });
+    const res = await asA(request(app).post(`/api/juniors/awards/${awardId}/winners`))
+      .send({ season: SEASON - 4, participantIds: [gone], published: true })
+      .expect(201);
+    await db.delete(juniorParticipantsTable).where(eq(juniorParticipantsTable.participantId, gone));
+    const all = await asA(request(app).get("/api/juniors/awards/all")).expect(200);
+    const w = (all.body[0].winners as Winner[]).find((x) => x.id === res.body.id)!;
+    expect(w).toMatchObject({ roomName: "Private Player", publicName: "Private Player" });
+    expect(w.people[0]).toMatchObject({ known: false, isPrivate: true });
+    const pub = await publicA(request(app).get("/api/juniors/awards")).expect(200);
+    expect(JSON.stringify(pub.body)).not.toContain("Gone");
+  });
+
+  it("refuses a stock photo with a player tagged on it", async () => {
+    await db
+      .insert(clubPhotoPlayersTable)
+      .values({ tenantId: tenantA, photoId: stockPhoto, playerId: 424242 });
+    await asA(request(app).post(`/api/juniors/awards/${awardId}/winners`))
+      .send({ season: SEASON, participantIds: [KAI], stockPhotoId: stockPhoto })
+      .expect(422);
+    await db.delete(clubPhotoPlayersTable).where(eq(clubPhotoPlayersTable.photoId, stockPhoto));
+  });
+
+  it("refuses a blank title or key", async () => {
+    await asA(request(app).post("/api/juniors/awards")).send({ title: "   " }).expect(400);
+    await asA(request(app).patch(`/api/juniors/awards/${awardId}`))
+      .send({ key: "  " })
+      .expect(400);
   });
 
   it("never lets another club see or change these awards", async () => {
