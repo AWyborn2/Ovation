@@ -128,10 +128,13 @@ describe("withheld junior names", () => {
       junior: true,
       names: ["Cohen Buller", "Sam Public"],
       photoUrls: ["/objects/cohen-buller.jpg"],
+      hidden: ["Cohen Buller"],
     };
     const out = redactWithheldJuniorNames(input, W, false);
     expect(out.names).toEqual(["Private Player", "Sam Public"]);
     expect(out.photoUrls).toEqual(["/objects/cohen-buller.jpg"]);
+    // Only known name lists: other string lists (layer keys and the like) are kept.
+    expect(out.hidden).toEqual(["Cohen Buller"]);
     // A senior card's list is untouched.
     const senior = { kind: "awardSlide", names: ["Cohen Buller"] };
     expect(redactWithheldJuniorNames(senior, W, false)).toBe(senior);

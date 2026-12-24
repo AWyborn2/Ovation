@@ -108,9 +108,13 @@ function redactText(value: string, w: WithheldNames): string {
 /** Keys that never hold a person's name (identifiers, styling, URLs). */
 const SKIP_KEYS = new Set(["kind", "id", "key", "grade", "ageGroup", "teamName", "opponent"]);
 
-/** A string under `key` that may hold a person's name (not an id, style or URL). */
-const nameField = (key: string | undefined) =>
-  key === undefined || (!SKIP_KEYS.has(key) && !/urls?$/i.test(key));
+/**
+ * Lists of plain names, redacted item by item (an awards night runners-up
+ * slide's `names`, a scorecard's `didNotBat`). Other string lists (layer keys,
+ * grades, logos) are never touched.
+ */
+const NAME_LIST_KEYS = new Set(["names", "didNotBat"]);
+const nameField = (key: string | undefined) => key !== undefined && NAME_LIST_KEYS.has(key);
 
 function walk(
   node: unknown,

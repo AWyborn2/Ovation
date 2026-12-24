@@ -52,6 +52,7 @@ const JUNIOR_MENU: Seed[] = [
   { label: "Premierships", target: "/juniors/premierships", iconKey: "crown" },
   { label: "Players", target: "/juniors/players", iconKey: "users" },
   { label: "Office Bearers", target: "/juniors/office-bearers", iconKey: "award" },
+  { label: "Awards", target: "/juniors/awards", iconKey: "trophy" },
 ];
 
 const JUNIOR_QUICK_LINKS: Seed[] = [

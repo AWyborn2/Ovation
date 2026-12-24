@@ -32,6 +32,7 @@ const INTERNAL_TARGETS: { value: string; label: string; section: "senior" | "jun
     { value: "/juniors/premierships", label: "Juniors Premierships", section: "junior" },
     { value: "/juniors/players", label: "Juniors Players", section: "junior" },
     { value: "/juniors/office-bearers", label: "Juniors Office Bearers", section: "junior" },
+    { value: "/juniors/awards", label: "Juniors Awards", section: "junior" },
     // Admin pages (consolidated groups; each group page is tabbed)
     { value: "/admin", label: "Admin Hub", section: "admin" },
     { value: "/admin/social", label: "Social Media", section: "admin" },
