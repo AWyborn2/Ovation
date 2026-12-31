@@ -1,19 +1,20 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { db, awardsTable, awardWinnersTable, playerImagesTable } from "@workspace/db";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { db, awardsTable, awardWinnersTable } from "@workspace/db";
 import {
   GetStatAwardLeaderboardParams,
   GetStatAwardLeaderboardQueryParams,
   FinaliseStatAwardParams,
   FinaliseStatAwardBody,
 } from "@workspace/api-zod";
-import { isGeneratedStatLine, type StatAwardRule } from "@workspace/scorecard/stat-awards";
+import type { StatAwardRule } from "@workspace/scorecard/stat-awards";
 import { requireAdmin } from "../middlewares/require-admin";
 import { requireEntitlement } from "../middlewares/require-entitlement";
 import { getTenantId } from "../middlewares/tenant-context";
 import { withAwardRecipients } from "../lib/award-recipients";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { replaceSeasonNominees, replaceSeasonWinners } from "../lib/award-presentation";
+import { defaultPlayerPhotos, stampSeasonWinners } from "../lib/award-record";
 import { statAwardBoard, type KeyedCandidate } from "../lib/stat-awards";
 
 /**
@@ -145,31 +146,10 @@ router.post(
       };
     });
 
-    // Each linked winner's own photo (their default, else their first), so the
-    // slide shows them without an admin picking one. No photo: name only.
-    const winnerIds = winners.flatMap((w) => (w.playerId == null ? [] : [w.playerId]));
-    const images =
-      winnerIds.length === 0
-        ? []
-        : await db
-            .select({
-              playerId: playerImagesTable.playerId,
-              imageUrl: playerImagesTable.imageUrl,
-            })
-            .from(playerImagesTable)
-            .where(
-              and(
-                eq(playerImagesTable.tenantId, award.tenantId),
-                inArray(playerImagesTable.playerId, winnerIds),
-              ),
-            )
-            .orderBy(
-              desc(playerImagesTable.isDefault),
-              asc(playerImagesTable.sortOrder),
-              asc(playerImagesTable.id),
-            );
-    const photoOf = new Map<number, string>();
-    for (const i of images) if (!photoOf.has(i.playerId)) photoOf.set(i.playerId, i.imageUrl);
+    const photoOf = await defaultPlayerPhotos(
+      award.tenantId,
+      winners.flatMap((w) => (w.playerId == null ? [] : [w.playerId])),
+    );
 
     // One transaction: winners, stat lines and runners-up change together.
     // Recording again (a late scorecard, a correction) replaces the winners and
@@ -182,26 +162,15 @@ router.post(
         season,
         winners.map((w) => ({ playerId: w.playerId, name: w.name, published: award.published })),
       );
-      // The rows just written, in the winners' order: each is updated by its
-      // own id, so two unlinked winners who share a name keep their own line.
-      const written = await tx
-        .select()
-        .from(awardWinnersTable)
-        .where(and(eq(awardWinnersTable.awardId, award.id), eq(awardWinnersTable.season, season)))
-        .orderBy(asc(awardWinnersTable.displayOrder), asc(awardWinnersTable.id));
-      for (const [i, w] of winners.entries()) {
-        const row = written[i];
-        if (!row) continue;
-        const line = row.statLineOverride;
-        const photo = w.playerId == null ? undefined : photoOf.get(w.playerId);
-        const set = {
-          ...(line == null || isGeneratedStatLine(line) ? { statLineOverride: w.statLine } : {}),
-          ...(photo && row.photoUrl == null ? { photoUrl: photo } : {}),
-        };
-        if (Object.keys(set).length > 0) {
-          await tx.update(awardWinnersTable).set(set).where(eq(awardWinnersTable.id, row.id));
-        }
-      }
+      await stampSeasonWinners(
+        tx,
+        award,
+        season,
+        winners.map((w) => ({
+          statLine: w.statLine,
+          photoUrl: w.playerId == null ? null : (photoOf.get(w.playerId) ?? null),
+        })),
+      );
       await replaceSeasonNominees(tx, award, season, runnersUp, (i) => runnersUp[i]?.label ?? "");
     });
 

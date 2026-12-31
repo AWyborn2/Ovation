@@ -237,6 +237,9 @@ describe("isGeneratedStatLine", () => {
     expect(isGeneratedStatLine("420 runs @ 42.00 · HS 88 · 12 innings · 12 games")).toBe(true);
     expect(isGeneratedStatLine("12 wickets @ 10.00 · 66.4 overs · 10 games")).toBe(true);
     expect(isGeneratedStatLine("1 run · 1 innings · 1 game")).toBe(true);
+    expect(isGeneratedStatLine("14 votes")).toBe(true);
+    expect(isGeneratedStatLine("14 votes · 320 runs @ 32.00 · HS 77 · 12 games")).toBe(true);
+    expect(isGeneratedStatLine("14 votes and a great season")).toBe(false);
     expect(isGeneratedStatLine("My own line")).toBe(false);
     expect(isGeneratedStatLine("612 runs and a hundred in the final")).toBe(false);
   });

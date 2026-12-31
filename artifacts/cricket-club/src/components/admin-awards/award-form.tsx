@@ -132,6 +132,7 @@ export function AwardForm({
             <option value="voted">Voted — captains vote 3-2-1</option>
             <option value="points">Points — ranked from match stats</option>
             <option value="stat">Stats — most runs, wickets or best average</option>
+            <option value="count">Vote count — uploaded from a spreadsheet</option>
           </select>
         </div>
       </div>

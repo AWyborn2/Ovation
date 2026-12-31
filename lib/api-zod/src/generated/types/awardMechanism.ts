@@ -7,7 +7,7 @@
  */
 
 /**
- * voted (captains' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club's qualifying rules) or manual (the admin records the winner).
+ * voted (captains' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club's qualifying rules), count (a vote count uploaded from the club's spreadsheet) or manual (the admin records the winner).
  */
 export type AwardMechanism = typeof AwardMechanism[keyof typeof AwardMechanism];
 
@@ -17,4 +17,5 @@ export const AwardMechanism = {
   points: 'points',
   manual: 'manual',
   stat: 'stat',
+  count: 'count',
 } as const;

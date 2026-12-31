@@ -5742,7 +5742,7 @@ export const FinaliseVotingConfigResponse = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
@@ -5891,7 +5891,7 @@ export const ListAdminAwardsResponseItem = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
@@ -6254,7 +6254,7 @@ export const FinalisePointsConfigResponse = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
@@ -6399,7 +6399,7 @@ export const FinaliseStatAwardResponse = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
@@ -6413,6 +6413,224 @@ export const FinaliseStatAwardResponse = zod.object({
   "minGames": zod.number().min(finaliseStatAwardResponseStatRuleOneMinGamesMin).max(finaliseStatAwardResponseStatRuleOneMinGamesMax).nullable(),
   "minRuns": zod.number().min(finaliseStatAwardResponseStatRuleOneMinRunsMin).max(finaliseStatAwardResponseStatRuleOneMinRunsMax).nullable(),
   "minWickets": zod.number().min(finaliseStatAwardResponseStatRuleOneMinWicketsMin).max(finaliseStatAwardResponseStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
+  "winners": zod.array(zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "playerId": zod.number().nullish(),
+  "playerIds": zod.array(zod.number()).optional().describe('Ordered linked players; playerId remains the first link for older clients.'),
+  "recipients": zod.array(zod.object({
+  "playerId": zod.number(),
+  "name": zod.string()
+})).optional(),
+  "name": zod.string(),
+  "displayOrder": zod.number(),
+  "published": zod.boolean(),
+  "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
+  "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
+  "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
+}))
+})
+
+
+/**
+ * Upload a `.xlsx` or `.csv` (max 2 MB). The server reads every sheet that
+has a PLAYERS header and returns its rounds and rows. Nothing is saved.
+Generated clients should treat the file as `Blob`; the web app posts
+FormData via raw `fetch`.
+
+ * @summary Read a vote count spreadsheet for preview (admin)
+ */
+export const ParseVoteCountFileParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ParseVoteCountFileBody = zod.object({
+  "file": zod.instanceof(File).describe('The vote count spreadsheet')
+})
+
+export const parseVoteCountFileResponseSheetsItemRowsItemNameMax = 120;
+
+export const parseVoteCountFileResponseSheetsItemRowsItemVotesItemMin = 0;
+export const parseVoteCountFileResponseSheetsItemRowsItemVotesItemMax = 99;
+
+export const parseVoteCountFileResponseSheetsItemRowsItemVotesMax = 60;
+
+
+
+export const ParseVoteCountFileResponse = zod.object({
+  "sheets": zod.array(zod.object({
+  "name": zod.string().describe('The sheet\'s name in the workbook (the file name for a CSV).'),
+  "rounds": zod.array(zod.string()),
+  "rows": zod.array(zod.object({
+  "name": zod.string().min(1).max(parseVoteCountFileResponseSheetsItemRowsItemNameMax),
+  "votes": zod.array(zod.number().min(parseVoteCountFileResponseSheetsItemRowsItemVotesItemMin).max(parseVoteCountFileResponseSheetsItemRowsItemVotesItemMax).nullable()).max(parseVoteCountFileResponseSheetsItemRowsItemVotesMax).describe('One entry per round. Null means no match that round.')
+})),
+  "warnings": zod.array(zod.string())
+})),
+  "skipped": zod.array(zod.string()).describe('Sheets with no PLAYERS header (tallies, notes), by name.')
+})
+
+
+/**
+ * @summary Save (or replace) an award's vote count for a season and grade (admin, curation)
+ */
+export const SaveVoteCountParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const saveVoteCountBodySeasonMin = 1800;
+export const saveVoteCountBodySeasonMax = 3000;
+
+export const saveVoteCountBodyGradeMax = 80;
+
+export const saveVoteCountBodyRoundsItemMax = 60;
+
+export const saveVoteCountBodyRoundsMax = 60;
+
+export const saveVoteCountBodyRowsItemNameMax = 120;
+
+export const saveVoteCountBodyRowsItemVotesItemMin = 0;
+export const saveVoteCountBodyRowsItemVotesItemMax = 99;
+
+export const saveVoteCountBodyRowsItemVotesMax = 60;
+
+export const saveVoteCountBodyRowsMax = 300;
+
+
+
+export const SaveVoteCountBody = zod.object({
+  "season": zod.number().min(saveVoteCountBodySeasonMin).max(saveVoteCountBodySeasonMax),
+  "grade": zod.string().min(1).max(saveVoteCountBodyGradeMax).describe('The grade or competition the count is for, as the club names it.'),
+  "rounds": zod.array(zod.string().min(1).max(saveVoteCountBodyRoundsItemMax)).min(1).max(saveVoteCountBodyRoundsMax),
+  "rows": zod.array(zod.object({
+  "name": zod.string().min(1).max(saveVoteCountBodyRowsItemNameMax),
+  "votes": zod.array(zod.number().min(saveVoteCountBodyRowsItemVotesItemMin).max(saveVoteCountBodyRowsItemVotesItemMax).nullable()).max(saveVoteCountBodyRowsItemVotesMax).describe('One entry per round. Null means no match that round.')
+})).min(1).max(saveVoteCountBodyRowsMax)
+})
+
+export const saveVoteCountResponseRowsItemNameMax = 120;
+
+export const saveVoteCountResponseRowsItemVotesItemMin = 0;
+export const saveVoteCountResponseRowsItemVotesItemMax = 99;
+
+export const saveVoteCountResponseRowsItemVotesMax = 60;
+
+
+
+export const SaveVoteCountResponse = zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "awardTitle": zod.string(),
+  "season": zod.number(),
+  "grade": zod.string(),
+  "rounds": zod.array(zod.string()),
+  "rows": zod.array(zod.object({
+  "name": zod.string().min(1).max(saveVoteCountResponseRowsItemNameMax),
+  "votes": zod.array(zod.number().min(saveVoteCountResponseRowsItemVotesItemMin).max(saveVoteCountResponseRowsItemVotesItemMax).nullable()).max(saveVoteCountResponseRowsItemVotesMax).describe('One entry per round. Null means no match that round.')
+})),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary The club's saved vote counts for a season (admin)
+ */
+export const listVoteCountsQuerySeasonMin = 1800;
+export const listVoteCountsQuerySeasonMax = 3000;
+
+
+
+export const ListVoteCountsQueryParams = zod.object({
+  "season": zod.coerce.number().min(listVoteCountsQuerySeasonMin).max(listVoteCountsQuerySeasonMax),
+  "awardId": zod.coerce.number().optional()
+})
+
+export const listVoteCountsResponseRowsItemNameMax = 120;
+
+export const listVoteCountsResponseRowsItemVotesItemMin = 0;
+export const listVoteCountsResponseRowsItemVotesItemMax = 99;
+
+export const listVoteCountsResponseRowsItemVotesMax = 60;
+
+
+
+export const ListVoteCountsResponseItem = zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "awardTitle": zod.string(),
+  "season": zod.number(),
+  "grade": zod.string(),
+  "rounds": zod.array(zod.string()),
+  "rows": zod.array(zod.object({
+  "name": zod.string().min(1).max(listVoteCountsResponseRowsItemNameMax),
+  "votes": zod.array(zod.number().min(listVoteCountsResponseRowsItemVotesItemMin).max(listVoteCountsResponseRowsItemVotesItemMax).nullable()).max(listVoteCountsResponseRowsItemVotesMax).describe('One entry per round. Null means no match that round.')
+})),
+  "updatedAt": zod.coerce.date()
+})
+export const ListVoteCountsResponse = zod.array(ListVoteCountsResponseItem)
+
+
+/**
+ * @summary Delete a saved vote count (admin, curation)
+ */
+export const DeleteVoteCountParams = zod.object({
+  "countId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Record a vote count's leader as the award's winner for its season (admin, curation)
+ */
+export const FinaliseVoteCountParams = zod.object({
+  "countId": zod.coerce.number()
+})
+
+export const finaliseVoteCountBodyNamesMax = 10;
+
+
+
+export const FinaliseVoteCountBody = zod.object({
+  "names": zod.array(zod.string()).max(finaliseVoteCountBodyNamesMax).optional().describe('Players to record as the winner, by their name on the count. Omit to record the leader (or level leaders).')
+})
+
+export const finaliseVoteCountResponseStatRuleOneMinGamesPercentMin = 0;
+export const finaliseVoteCountResponseStatRuleOneMinGamesPercentMax = 100;
+
+export const finaliseVoteCountResponseStatRuleOneMinGamesMin = 0;
+export const finaliseVoteCountResponseStatRuleOneMinGamesMax = 100000;
+
+export const finaliseVoteCountResponseStatRuleOneMinRunsMin = 0;
+export const finaliseVoteCountResponseStatRuleOneMinRunsMax = 100000;
+
+export const finaliseVoteCountResponseStatRuleOneMinWicketsMin = 0;
+export const finaliseVoteCountResponseStatRuleOneMinWicketsMax = 100000;
+
+
+
+export const FinaliseVoteCountResponse = zod.object({
+  "id": zod.number(),
+  "key": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "displayOrder": zod.number(),
+  "votingEnabled": zod.boolean(),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
+  "published": zod.boolean(),
+  "pointsGrade": zod.string().nullish(),
+  "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
+  "category": zod.string().nullish().describe('Grouping label, e.g. \"Club awards\" or \"Grade awards\".'),
+  "sponsorId": zod.number().nullish().describe('The club sponsor presenting the award (one of the club\'s own sponsors).'),
+  "presenterName": zod.string().nullish().describe('Who hands the award over on the night.'),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(finaliseVoteCountResponseStatRuleOneMinGamesPercentMin).max(finaliseVoteCountResponseStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(finaliseVoteCountResponseStatRuleOneMinGamesMin).max(finaliseVoteCountResponseStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(finaliseVoteCountResponseStatRuleOneMinRunsMin).max(finaliseVoteCountResponseStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(finaliseVoteCountResponseStatRuleOneMinWicketsMin).max(finaliseVoteCountResponseStatRuleOneMinWicketsMax).nullable(),
   "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
 }).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
   "winners": zod.array(zod.object({
@@ -6611,7 +6829,7 @@ export const ListAwardsResponseItem = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
@@ -6678,7 +6896,7 @@ export const CreateAwardBody = zod.object({
   "description": zod.string().optional(),
   "displayOrder": zod.number().optional(),
   "votingEnabled": zod.boolean().optional(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).optional().describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).optional().describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean().optional(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().max(createAwardBodyGradeMax).nullish(),
@@ -6731,7 +6949,7 @@ export const UpdateAwardBody = zod.object({
   "description": zod.string().optional(),
   "displayOrder": zod.number().optional(),
   "votingEnabled": zod.boolean().optional(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).optional().describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).optional().describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean().optional(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().max(updateAwardBodyGradeMax).nullish(),
@@ -6770,7 +6988,7 @@ export const UpdateAwardResponse = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat', 'count']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules), count (a vote count uploaded from the club\'s spreadsheet) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
@@ -6903,13 +7121,14 @@ export const GetAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(getAwardsNightResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(getAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -6955,13 +7174,14 @@ export const UpdateAwardsNightBody = zod.object({
   "packId": zod.string().max(updateAwardsNightBodyPackIdMax).nullish(),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(updateAwardsNightBodySlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(updateAwardsNightBodySlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateAwardsNightBodySlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateAwardsNightBodySlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')).max(updateAwardsNightBodySlidesMax).optional()
 })
 
@@ -6985,13 +7205,14 @@ export const UpdateAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(updateAwardsNightResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(updateAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7039,13 +7260,14 @@ export const RebuildAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(rebuildAwardsNightResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(rebuildAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(rebuildAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(rebuildAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7086,13 +7308,14 @@ export const CreateAwardsNightPresenterLinkResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(createAwardsNightPresenterLinkResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(createAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(createAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(createAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7132,13 +7355,14 @@ export const RevokeAwardsNightPresenterLinkResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(revokeAwardsNightPresenterLinkResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(revokeAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(revokeAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(revokeAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7180,13 +7404,14 @@ export const PublishAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(publishAwardsNightResponseNightSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(publishAwardsNightResponseNightSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(publishAwardsNightResponseNightSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(publishAwardsNightResponseNightSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7201,6 +7426,27 @@ export const PublishAwardsNightResponse = zod.object({
   "awardsPublished": zod.number().describe('Awards put on the website by this run.'),
   "draftsCreated": zod.number().describe('New announcement drafts in the Social Studio queue.')
 })
+
+
+/**
+ * @summary The season's centuries, five wicket hauls and hat-tricks, for achievement slides (admin)
+ */
+export const ListAwardsNightAchievementsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListAwardsNightAchievementsResponseItem = zod.object({
+  "key": zod.string(),
+  "kind": zod.enum(['century', 'fiveFor', 'hatTrick']),
+  "playerName": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "grade": zod.string(),
+  "matchLabel": zod.string().describe('Round and opponent, e.g. \"Round 5 v Mandurah\".'),
+  "headline": zod.string().describe('The figures, e.g. \"104\* off 87 balls\" or \"5\/23 off 8.2 overs\".'),
+  "detail": zod.string().nullable(),
+  "overs": zod.array(zod.string()).nullable().describe('The player\'s innings or spell over by over, one string per over with one mark per ball (\"2..4.1\", \"W\" for a wicket). Null when the match was not scored ball by ball.')
+})
+export const ListAwardsNightAchievementsResponse = zod.array(ListAwardsNightAchievementsResponseItem)
 
 
 /**
@@ -7228,13 +7474,14 @@ export const GetAwardsNightShowResponse = zod.object({
   "status": zod.enum(['draft', 'ready', 'presented', 'published']),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(getAwardsNightShowResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(getAwardsNightShowResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getAwardsNightShowResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getAwardsNightShowResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),
@@ -7290,13 +7537,14 @@ export const GetAwardsNightShowByTokenResponse = zod.object({
   "status": zod.enum(['draft', 'ready', 'presented', 'published']),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(getAwardsNightShowByTokenResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(getAwardsNightShowByTokenResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getAwardsNightShowByTokenResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getAwardsNightShowByTokenResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),
@@ -7958,13 +8206,14 @@ export const GetJuniorAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(getJuniorAwardsNightResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(getJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -8010,13 +8259,14 @@ export const UpdateJuniorAwardsNightBody = zod.object({
   "packId": zod.string().max(updateJuniorAwardsNightBodyPackIdMax).nullish(),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(updateJuniorAwardsNightBodySlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(updateJuniorAwardsNightBodySlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateJuniorAwardsNightBodySlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateJuniorAwardsNightBodySlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')).max(updateJuniorAwardsNightBodySlidesMax).optional()
 })
 
@@ -8040,13 +8290,14 @@ export const UpdateJuniorAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(updateJuniorAwardsNightResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(updateJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -8094,13 +8345,14 @@ export const RebuildJuniorAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(rebuildJuniorAwardsNightResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -8141,13 +8393,14 @@ export const CreateJuniorAwardsNightPresenterLinkResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(createJuniorAwardsNightPresenterLinkResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -8187,13 +8440,14 @@ export const RevokeJuniorAwardsNightPresenterLinkResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -8235,13 +8489,14 @@ export const PublishJuniorAwardsNightResponse = zod.object({
   "packId": zod.string().nullable().describe('The Social Studio look the slides use; null for the club default.'),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(publishJuniorAwardsNightResponseNightSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -8283,13 +8538,14 @@ export const GetJuniorAwardsNightShowResponse = zod.object({
   "status": zod.enum(['draft', 'ready', 'presented', 'published']),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(getJuniorAwardsNightShowResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),
@@ -8345,13 +8601,14 @@ export const GetJuniorAwardsNightShowByTokenResponse = zod.object({
   "status": zod.enum(['draft', 'ready', 'presented', 'published']),
   "slides": zod.array(zod.object({
   "id": zod.string().min(1).max(getJuniorAwardsNightShowByTokenResponseSlidesItemIdMax),
-  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text']).describe('title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
+  "type": zod.enum(['title', 'welcome', 'section', 'nominees', 'reveal', 'seasonInNumbers', 'sponsors', 'thanks', 'text', 'voteRound', 'achievement']).describe('voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as \"Grade awards\"), nominees and reveal (one award\'s runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).'),
   "awardId": zod.number().nullish().describe('The award a nominees or reveal slide shows.'),
   "heading": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
   "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
-  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.'),
+  "data": zod.record(zod.string(), zod.unknown()).nullish().describe('The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),

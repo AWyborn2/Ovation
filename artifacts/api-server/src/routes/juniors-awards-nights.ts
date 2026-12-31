@@ -318,7 +318,14 @@ async function checkSlides(
 ): Promise<AwardsNightSlide[]> {
   const ids = slides.map((s) => s.id);
   if (new Set(ids).size !== ids.length) throw bad(400, "Each slide needs its own id.");
-  const clean = slides.map((s) => (AWARD_SLIDE_TYPES.has(s.type) ? s : { ...s, awardId: null }));
+  // Vote counts and achievements are senior content: a junior deck never holds them.
+  if (slides.some((s) => s.type === "voteRound" || s.type === "achievement")) {
+    throw bad(400, "A junior awards night can't hold vote count or achievement slides.");
+  }
+  const clean = slides.map((s) => ({
+    ...(AWARD_SLIDE_TYPES.has(s.type) ? s : { ...s, awardId: null }),
+    data: null,
+  }));
   const awardIds = [...new Set(clean.flatMap((s) => (s.awardId == null ? [] : [s.awardId])))];
   if (awardIds.length === 0) return clean;
   const foreign = await db

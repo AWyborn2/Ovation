@@ -28,6 +28,7 @@ import {
   keyAction,
   showSteps,
   slideStep,
+  stageKey,
   type ShowAction,
   type ShowStep,
 } from "@/components/awards-night/show-steps";
@@ -472,7 +473,7 @@ function AudienceView({
     >
       {!blank && current && (
         <SlideStage
-          stepKey={`${show.slides[current.slide]?.id}:${current.revealed ? 1 : 0}`}
+          stepKey={stageKey(show.slides[current.slide], current)}
           entrance={entrance}
           width={box.width}
           height={box.height}

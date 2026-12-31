@@ -44,6 +44,7 @@ import { getRequestEntitlements } from "../lib/tenant";
 import { perthDate } from "../lib/availability-grades";
 import { isJuniorGradeLabel } from "@workspace/scorecard";
 import { winnerPlayerIds } from "../lib/award-recipients";
+import { assertPhotoInTenant } from "../lib/award-presentation";
 import { seasonLabel } from "../lib/grades-helpers";
 import { resolveActivePackId } from "@workspace/scorecard/queued-carousel";
 
@@ -282,13 +283,31 @@ function bad(status: number, message: string): Error {
  * the builder warns about that slide. Returns the slides with any award id
  * dropped from slide types that don't show an award.
  */
+/** Slides whose content is a snapshot in `data` (a vote round, an achievement). */
+const DATA_SLIDE_TYPES = new Set<string>(["voteRound", "achievement"]);
+const MAX_SLIDE_DATA_CHARS = 12_000;
+
 async function checkSlides(
   tenantId: number,
   slides: readonly AwardsNightSlide[],
 ): Promise<AwardsNightSlide[]> {
   const ids = slides.map((s) => s.id);
   if (new Set(ids).size !== ids.length) throw bad(400, "Each slide needs its own id.");
-  const clean = slides.map((s) => (AWARD_SLIDE_TYPES.has(s.type) ? s : { ...s, awardId: null }));
+  const clean = slides.map((s) => {
+    const base = AWARD_SLIDE_TYPES.has(s.type) ? s : { ...s, awardId: null };
+    // Only snapshot slides carry data, and a snapshot is small.
+    if (!DATA_SLIDE_TYPES.has(s.type)) return { ...base, data: null };
+    if (JSON.stringify(s.data ?? null).length > MAX_SLIDE_DATA_CHARS) {
+      throw bad(400, "A slide holds too much to save. Remove it and add it again.");
+    }
+    return base;
+  });
+  // An achievement's photo is one of this club's own photos, like a winner's.
+  for (const s of clean) {
+    const photo = s.type === "achievement" ? s.data?.photoUrl : null;
+    if (photo != null && typeof photo !== "string") throw bad(400, "That photo can't be used.");
+    if (typeof photo === "string") await assertPhotoInTenant(tenantId, photo);
+  }
   const awardIds = [...new Set(clean.flatMap((s) => (s.awardId == null ? [] : [s.awardId])))];
   if (awardIds.length === 0) return clean;
   // Serial ids are never reused, so an id that exists for another club can

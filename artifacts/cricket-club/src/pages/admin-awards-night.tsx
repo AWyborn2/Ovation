@@ -16,6 +16,7 @@ import { StatusPill } from "@/components/admin-ui";
 import { useConfirm } from "@/components/confirm-dialog";
 import { handleAdminMutationError } from "@/lib/admin-auth";
 import { currentSeasonStart, formatSeason } from "@/components/admin-awards/helpers";
+import { SeasonExtras } from "@/components/awards-night/season-extras";
 import { AwardSlideCard } from "@/components/awards-night/award-slide-card";
 import { TRANSITIONS, transitionOf } from "@/components/awards-night/slide-transitions";
 import { PresentPanel } from "@/components/awards-night/present-panel";
@@ -224,6 +225,13 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
     setSlides([...current.slice(0, at), slide, ...current.slice(at)]);
     setSelectedId(slide.id);
   };
+  /** Season content (a vote count, achievements) goes in after the selected slide. */
+  const insert = (added: AwardsNightSlide[]) => {
+    if (added.length === 0) return;
+    const at = selected ? current.findIndex((s) => s.id === selected.id) + 1 : current.length;
+    setSlides([...current.slice(0, at), ...added, ...current.slice(at)].slice(0, 150));
+    setSelectedId(added[0].id);
+  };
 
   // Unsaved slide edits live only in this page: warn before a reload or
   // closing the tab loses them.
@@ -363,6 +371,9 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
               Add slide
             </Button>
           </div>
+          {kind === "senior" && deck && (
+            <SeasonExtras deckId={id} season={deck.season} slides={current} onInsert={insert} />
+          )}
           <ol className="max-h-[60vh] divide-y divide-border overflow-y-auto rounded-md border border-border">
             {current.map((s, i) => (
               <li
@@ -572,6 +583,11 @@ function SlideEditor({
             {slide.type === "reveal" && (
               <Button size="sm" variant="outline" onClick={() => setRevealed((r) => !r)}>
                 {revealed ? "Show before reveal" : "Show winner"}
+              </Button>
+            )}
+            {slide.type === "voteRound" && (
+              <Button size="sm" variant="outline" onClick={() => setRevealed((r) => !r)}>
+                {revealed ? "Show before the ladder moves" : "Move the ladder"}
               </Button>
             )}
             <Button size="sm" variant="outline" onClick={onDuplicate}>

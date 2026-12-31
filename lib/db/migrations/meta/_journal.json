@@ -631,6 +631,13 @@
       "when": 1798697368634,
       "tag": "0089_award_stat_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798700031379,
+      "tag": "0090_award_vote_counts",
+      "breakpoints": true
     }
   ]
 }

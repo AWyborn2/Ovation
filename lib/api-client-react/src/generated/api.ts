@@ -59,6 +59,7 @@ import type {
   AwardWinnerInput,
   AwardWinnerUpdate,
   AwardsNight,
+  AwardsNightAchievement,
   AwardsNightInput,
   AwardsNightPublishResult,
   AwardsNightShow,
@@ -359,6 +360,7 @@ import type {
   ListShirtNumbersParams,
   ListSocialDraftsParams,
   ListStatsParams,
+  ListVoteCountsParams,
   LoginRequest,
   MakeCarouselSetRequest,
   MatchCardPhoto,
@@ -390,6 +392,7 @@ import type {
   NonPlayerPersonInput,
   NonPlayerPersonUpdate,
   NotificationList,
+  ParseVoteCountFileBody,
   Partnerships,
   PasswordResetInfo,
   PasswordResetSubmitBody,
@@ -575,6 +578,10 @@ import type {
   UploadUrlRequest,
   UploadUrlResponse,
   VotableAward,
+  VoteCount,
+  VoteCountFinaliseInput,
+  VoteCountInput,
+  VoteCountParseResult,
   WeekendCarouselSources,
   WeekendWrap
 } from './api.schemas';
@@ -12878,6 +12885,383 @@ export const useFinaliseStatAward = <TError = ErrorType<void>,
       return useMutation(getFinaliseStatAwardMutationOptions(options));
     }
 
+export const getParseVoteCountFileUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards/${id}/vote-counts/parse`
+}
+
+/**
+ * Upload a `.xlsx` or `.csv` (max 2 MB). The server reads every sheet that
+has a PLAYERS header and returns its rounds and rows. Nothing is saved.
+Generated clients should treat the file as `Blob`; the web app posts
+FormData via raw `fetch`.
+
+ * @summary Read a vote count spreadsheet for preview (admin)
+ */
+export const parseVoteCountFile = async (id: number,
+    parseVoteCountFileBody: ParseVoteCountFileBody, options?: RequestInit): Promise<VoteCountParseResult> => {
+    const formData = new FormData();
+formData.append(`file`, parseVoteCountFileBody.file);
+
+  return customFetch<VoteCountParseResult>(getParseVoteCountFileUrl(id),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body:
+      formData,
+  }
+);}
+
+
+
+
+export const getParseVoteCountFileMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof parseVoteCountFile>>, TError,{id: number;data: BodyType<ParseVoteCountFileBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof parseVoteCountFile>>, TError,{id: number;data: BodyType<ParseVoteCountFileBody>}, TContext> => {
+
+const mutationKey = ['parseVoteCountFile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof parseVoteCountFile>>, {id: number;data: BodyType<ParseVoteCountFileBody>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  parseVoteCountFile(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ParseVoteCountFileMutationResult = NonNullable<Awaited<ReturnType<typeof parseVoteCountFile>>>
+    export type ParseVoteCountFileMutationBody = BodyType<ParseVoteCountFileBody>
+    export type ParseVoteCountFileMutationError = ErrorType<void>
+
+    /**
+ * @summary Read a vote count spreadsheet for preview (admin)
+ */
+export const useParseVoteCountFile = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof parseVoteCountFile>>, TError,{id: number;data: BodyType<ParseVoteCountFileBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof parseVoteCountFile>>,
+        TError,
+        {id: number;data: BodyType<ParseVoteCountFileBody>},
+        TContext
+      > => {
+      return useMutation(getParseVoteCountFileMutationOptions(options));
+    }
+
+export const getSaveVoteCountUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards/${id}/vote-counts`
+}
+
+/**
+ * @summary Save (or replace) an award's vote count for a season and grade (admin, curation)
+ */
+export const saveVoteCount = async (id: number,
+    voteCountInput: VoteCountInput, options?: RequestInit): Promise<VoteCount> => {
+
+  return customFetch<VoteCount>(getSaveVoteCountUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      voteCountInput,)
+  }
+);}
+
+
+
+
+export const getSaveVoteCountMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveVoteCount>>, TError,{id: number;data: BodyType<VoteCountInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveVoteCount>>, TError,{id: number;data: BodyType<VoteCountInput>}, TContext> => {
+
+const mutationKey = ['saveVoteCount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveVoteCount>>, {id: number;data: BodyType<VoteCountInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  saveVoteCount(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveVoteCountMutationResult = NonNullable<Awaited<ReturnType<typeof saveVoteCount>>>
+    export type SaveVoteCountMutationBody = BodyType<VoteCountInput>
+    export type SaveVoteCountMutationError = ErrorType<void>
+
+    /**
+ * @summary Save (or replace) an award's vote count for a season and grade (admin, curation)
+ */
+export const useSaveVoteCount = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveVoteCount>>, TError,{id: number;data: BodyType<VoteCountInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveVoteCount>>,
+        TError,
+        {id: number;data: BodyType<VoteCountInput>},
+        TContext
+      > => {
+      return useMutation(getSaveVoteCountMutationOptions(options));
+    }
+
+export const getListVoteCountsUrl = (params: ListVoteCountsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/award-vote-counts?${stringifiedParams}` : `/api/award-vote-counts`
+}
+
+/**
+ * @summary The club's saved vote counts for a season (admin)
+ */
+export const listVoteCounts = async (params: ListVoteCountsParams, options?: RequestInit): Promise<VoteCount[]> => {
+
+  return customFetch<VoteCount[]>(getListVoteCountsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVoteCountsQueryKey = (params?: ListVoteCountsParams,) => {
+    return [
+    `/api/award-vote-counts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListVoteCountsQueryOptions = <TData = Awaited<ReturnType<typeof listVoteCounts>>, TError = ErrorType<unknown>>(params: ListVoteCountsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVoteCounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVoteCountsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVoteCounts>>> = ({ signal }) => listVoteCounts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVoteCounts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVoteCountsQueryResult = NonNullable<Awaited<ReturnType<typeof listVoteCounts>>>
+export type ListVoteCountsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The club's saved vote counts for a season (admin)
+ */
+
+export function useListVoteCounts<TData = Awaited<ReturnType<typeof listVoteCounts>>, TError = ErrorType<unknown>>(
+ params: ListVoteCountsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVoteCounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVoteCountsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getDeleteVoteCountUrl = (countId: number,) => {
+
+
+
+
+  return `/api/award-vote-counts/${countId}`
+}
+
+/**
+ * @summary Delete a saved vote count (admin, curation)
+ */
+export const deleteVoteCount = async (countId: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteVoteCountUrl(countId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteVoteCountMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVoteCount>>, TError,{countId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteVoteCount>>, TError,{countId: number}, TContext> => {
+
+const mutationKey = ['deleteVoteCount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteVoteCount>>, {countId: number}> = (props) => {
+          const {countId} = props ?? {};
+
+          return  deleteVoteCount(countId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteVoteCountMutationResult = NonNullable<Awaited<ReturnType<typeof deleteVoteCount>>>
+
+    export type DeleteVoteCountMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a saved vote count (admin, curation)
+ */
+export const useDeleteVoteCount = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVoteCount>>, TError,{countId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteVoteCount>>,
+        TError,
+        {countId: number},
+        TContext
+      > => {
+      return useMutation(getDeleteVoteCountMutationOptions(options));
+    }
+
+export const getFinaliseVoteCountUrl = (countId: number,) => {
+
+
+
+
+  return `/api/award-vote-counts/${countId}/finalise`
+}
+
+/**
+ * @summary Record a vote count's leader as the award's winner for its season (admin, curation)
+ */
+export const finaliseVoteCount = async (countId: number,
+    voteCountFinaliseInput: VoteCountFinaliseInput, options?: RequestInit): Promise<Award> => {
+
+  return customFetch<Award>(getFinaliseVoteCountUrl(countId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      voteCountFinaliseInput,)
+  }
+);}
+
+
+
+
+export const getFinaliseVoteCountMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finaliseVoteCount>>, TError,{countId: number;data: BodyType<VoteCountFinaliseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof finaliseVoteCount>>, TError,{countId: number;data: BodyType<VoteCountFinaliseInput>}, TContext> => {
+
+const mutationKey = ['finaliseVoteCount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof finaliseVoteCount>>, {countId: number;data: BodyType<VoteCountFinaliseInput>}> = (props) => {
+          const {countId,data} = props ?? {};
+
+          return  finaliseVoteCount(countId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FinaliseVoteCountMutationResult = NonNullable<Awaited<ReturnType<typeof finaliseVoteCount>>>
+    export type FinaliseVoteCountMutationBody = BodyType<VoteCountFinaliseInput>
+    export type FinaliseVoteCountMutationError = ErrorType<void>
+
+    /**
+ * @summary Record a vote count's leader as the award's winner for its season (admin, curation)
+ */
+export const useFinaliseVoteCount = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finaliseVoteCount>>, TError,{countId: number;data: BodyType<VoteCountFinaliseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof finaliseVoteCount>>,
+        TError,
+        {countId: number;data: BodyType<VoteCountFinaliseInput>},
+        TContext
+      > => {
+      return useMutation(getFinaliseVoteCountMutationOptions(options));
+    }
+
 export const getListPublicPointsLeaderboardsUrl = () => {
 
 
@@ -14480,6 +14864,83 @@ export const usePublishAwardsNight = <TError = ErrorType<void>,
       > => {
       return useMutation(getPublishAwardsNightMutationOptions(options));
     }
+
+export const getListAwardsNightAchievementsUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards-nights/${id}/achievements`
+}
+
+/**
+ * @summary The season's centuries, five wicket hauls and hat-tricks, for achievement slides (admin)
+ */
+export const listAwardsNightAchievements = async (id: number, options?: RequestInit): Promise<AwardsNightAchievement[]> => {
+
+  return customFetch<AwardsNightAchievement[]>(getListAwardsNightAchievementsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAwardsNightAchievementsQueryKey = (id: number,) => {
+    return [
+    `/api/awards-nights/${id}/achievements`
+    ] as const;
+    }
+
+
+export const getListAwardsNightAchievementsQueryOptions = <TData = Awaited<ReturnType<typeof listAwardsNightAchievements>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAwardsNightAchievements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAwardsNightAchievementsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAwardsNightAchievements>>> = ({ signal }) => listAwardsNightAchievements(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAwardsNightAchievements>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAwardsNightAchievementsQueryResult = NonNullable<Awaited<ReturnType<typeof listAwardsNightAchievements>>>
+export type ListAwardsNightAchievementsQueryError = ErrorType<void>
+
+
+/**
+ * @summary The season's centuries, five wicket hauls and hat-tricks, for achievement slides (admin)
+ */
+
+export function useListAwardsNightAchievements<TData = Awaited<ReturnType<typeof listAwardsNightAchievements>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAwardsNightAchievements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAwardsNightAchievementsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetAwardsNightShowUrl = (id: number,) => {
 

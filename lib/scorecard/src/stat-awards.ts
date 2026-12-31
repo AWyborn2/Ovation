@@ -175,6 +175,26 @@ export function statAwardStatLine(l: StatAwardLine, metric: StatAwardMetric): st
   return parts.join(" · ");
 }
 
+/**
+ * A player's whole season in a grade for a player of the year slide: batting,
+ * then bowling when they bowled, then games. Ends like a generated line, so
+ * isGeneratedStatLine knows it.
+ */
+export function seasonAllRoundLine(l: StatAwardLine): string {
+  const parts: string[] = [];
+  if (l.innings > 0) {
+    const avg = battingAverage(l);
+    parts.push(avg == null ? plural(l.runs, "run") : `${plural(l.runs, "run")} @ ${fixed2(avg)}`);
+    if (l.highScore != null) parts.push(`HS ${l.highScore}${l.highScoreNotOut ? "*" : ""}`);
+  }
+  if (l.wickets > 0) {
+    const avg = bowlingAverage(l);
+    parts.push(`${plural(l.wickets, "wicket")}${avg == null ? "" : ` @ ${fixed2(avg)}`}`);
+  }
+  parts.push(plural(l.games, "game"));
+  return parts.join(" · ");
+}
+
 function valueOf(l: StatAwardLine, metric: StatAwardMetric): number | null {
   switch (metric) {
     case "runs":
@@ -234,7 +254,10 @@ function level(a: StatAwardCandidate, b: StatAwardCandidate, metric: StatAwardMe
  * replace it) and not an admin's own words.
  */
 export function isGeneratedStatLine(line: string): boolean {
-  return /^\d+ (runs?|wickets?)( @ \d+\.\d{2})?( · .+)? · \d+ games?$/.test(line.trim());
+  const t = line.trim();
+  // A vote count's line: "14 votes", or the votes then the season's figures.
+  if (/^\d+ votes?$/.test(t)) return true;
+  return /^(\d+ votes? · )?(\d+ (runs?|wickets?)( @ \d+\.\d{2})?( · .+)? · )?\d+ games?$/.test(t);
 }
 
 /**

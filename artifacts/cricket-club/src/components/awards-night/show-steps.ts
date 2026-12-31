@@ -3,7 +3,8 @@ import type { AwardsNightSlide } from "@workspace/api-client-react";
 /**
  * The awards night show as a list of steps (plan 2026-12-23-001, Phase 4).
  * A winner reveal is two clicks: the build-up ("And the winner is…"), then the
- * winner. Every other slide is one.
+ * winner. A vote round is two as well: the votes, then the ladder moves. Every
+ * other slide is one.
  */
 export interface ShowStep {
   /** Index into the show's slides. */
@@ -14,13 +15,21 @@ export interface ShowStep {
 
 export function showSteps(slides: readonly AwardsNightSlide[]): ShowStep[] {
   return slides.flatMap((s, i) =>
-    s.type === "reveal"
+    s.type === "reveal" || s.type === "voteRound"
       ? [
           { slide: i, revealed: false },
           { slide: i, revealed: true },
         ]
       : [{ slide: i, revealed: true }],
   );
+}
+
+/**
+ * What identifies the thing on screen. A vote round keeps one key across its
+ * two steps: the slide stays mounted, so its ladder glides to the new order.
+ */
+export function stageKey(slide: Pick<AwardsNightSlide, "id" | "type">, step: ShowStep): string {
+  return slide.type === "voteRound" ? slide.id : `${slide.id}:${step.revealed ? 1 : 0}`;
 }
 
 /** Keep a step number inside the show. */

@@ -20,6 +20,7 @@ import { WinnersManager } from "@/components/admin-awards/winners-manager";
 import { VotingManager } from "@/components/admin-awards/voting-manager";
 import { PointsManager } from "@/components/admin-awards/points-manager";
 import { StatAwardManager } from "@/components/admin-awards/stat-award-manager";
+import { VoteCountManager } from "@/components/admin-awards/vote-count-manager";
 
 export default function AdminAwards() {
   const queryClient = useQueryClient();
@@ -355,6 +356,9 @@ export default function AdminAwards() {
             )}
             {editing.mechanism === "points" && (
               <PointsManager award={editing} onAwardChanged={invalidate} />
+            )}
+            {editing.mechanism === "count" && (
+              <VoteCountManager award={editing} onAwardChanged={invalidate} />
             )}
             {editing.mechanism === "stat" && (
               <StatAwardManager award={editing} onAwardChanged={invalidate} />

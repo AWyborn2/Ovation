@@ -4257,6 +4257,149 @@ paths:
         "422":
           description: A key that is not on the list
 
+  /awards/{id}/vote-counts/parse:
+    post:
+      operationId: parseVoteCountFile
+      tags: [awards]
+      summary: Read a vote count spreadsheet for preview (admin)
+      description: |
+        Upload a `.xlsx` or `.csv` (max 2 MB). The server reads every sheet that
+        has a PLAYERS header and returns its rounds and rows. Nothing is saved.
+        Generated clients should treat the file as `Blob`; the web app posts
+        FormData via raw `fetch`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The vote count spreadsheet
+      responses:
+        "200":
+          description: What the file holds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoteCountParseResult"
+        "400":
+          description: The file could not be read
+        "404":
+          description: Not found
+
+  /awards/{id}/vote-counts:
+    put:
+      operationId: saveVoteCount
+      tags: [awards]
+      summary: Save (or replace) an award's vote count for a season and grade (admin, curation)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoteCountInput"
+      responses:
+        "200":
+          description: The saved count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoteCount"
+        "404":
+          description: Not found
+        "409":
+          description: Not a vote count award
+
+  /award-vote-counts:
+    get:
+      operationId: listVoteCounts
+      tags: [awards]
+      summary: The club's saved vote counts for a season (admin)
+      parameters:
+        - name: season
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1800
+            maximum: 3000
+        - name: awardId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Saved counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VoteCount"
+
+  /award-vote-counts/{countId}:
+    delete:
+      operationId: deleteVoteCount
+      tags: [awards]
+      summary: Delete a saved vote count (admin, curation)
+      parameters:
+        - name: countId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /award-vote-counts/{countId}/finalise:
+    post:
+      operationId: finaliseVoteCount
+      tags: [awards]
+      summary: Record a vote count's leader as the award's winner for its season (admin, curation)
+      parameters:
+        - name: countId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoteCountFinaliseInput"
+      responses:
+        "200":
+          description: Updated award with the recorded winners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Award"
+        "404":
+          description: Not found
+        "422":
+          description: A name that is not on the count
+
   /award-points:
     get:
       operationId: listPublicPointsLeaderboards
@@ -4705,6 +4848,29 @@ paths:
           description: Not found
         "409":
           description: The night is still a draft, or its date hasn't come yet
+
+  /awards-nights/{id}/achievements:
+    get:
+      operationId: listAwardsNightAchievements
+      tags: [awardsNights]
+      summary: The season's centuries, five wicket hauls and hat-tricks, for achievement slides (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Achievements of the deck's season
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwardsNightAchievement"
+        "404":
+          description: Not found
 
   /awards-nights/{id}/show:
     get:
@@ -20457,11 +20623,12 @@ components:
 
     AwardMechanism:
       type: string
-      enum: [voted, points, manual, stat]
+      enum: [voted, points, manual, stat, count]
       description: >-
         voted (captains' 3-2-1 ballots), points (a points tally from match stats),
         stat (a batting or bowling measure for one grade, under the club's qualifying
-        rules) or manual (the admin records the winner).
+        rules), count (a vote count uploaded from the club's spreadsheet) or manual
+        (the admin records the winner).
 
     StatAwardRule:
       type: object
@@ -20592,6 +20759,155 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StatAwardCandidate"
+
+    VoteCountRow:
+      type: object
+      required: [name, votes]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        votes:
+          type: array
+          maxItems: 60
+          description: One entry per round. Null means no match that round.
+          items:
+            type: ["integer", "null"]
+            minimum: 0
+            maximum: 99
+
+    VoteCountInput:
+      type: object
+      required: [season, grade, rounds, rows]
+      properties:
+        season:
+          type: integer
+          minimum: 1800
+          maximum: 3000
+        grade:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: The grade or competition the count is for, as the club names it.
+        rounds:
+          type: array
+          minItems: 1
+          maxItems: 60
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 300
+          items:
+            $ref: "#/components/schemas/VoteCountRow"
+
+    VoteCount:
+      type: object
+      required: [id, awardId, awardTitle, season, grade, rounds, rows, updatedAt]
+      properties:
+        id:
+          type: integer
+        awardId:
+          type: integer
+        awardTitle:
+          type: string
+        season:
+          type: integer
+        grade:
+          type: string
+        rounds:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoteCountRow"
+        updatedAt:
+          type: string
+          format: date-time
+
+    VoteSheetPreview:
+      type: object
+      required: [name, rounds, rows, warnings]
+      properties:
+        name:
+          type: string
+          description: The sheet's name in the workbook (the file name for a CSV).
+        rounds:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoteCountRow"
+        warnings:
+          type: array
+          items:
+            type: string
+
+    VoteCountParseResult:
+      type: object
+      required: [sheets, skipped]
+      properties:
+        sheets:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoteSheetPreview"
+        skipped:
+          type: array
+          description: Sheets with no PLAYERS header (tallies, notes), by name.
+          items:
+            type: string
+
+    VoteCountFinaliseInput:
+      type: object
+      properties:
+        names:
+          type: array
+          maxItems: 10
+          description: >-
+            Players to record as the winner, by their name on the count. Omit to
+            record the leader (or level leaders).
+          items:
+            type: string
+
+    AwardsNightAchievement:
+      type: object
+      required: [key, kind, playerName, photoUrl, grade, matchLabel, headline, detail, overs]
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+          enum: [century, fiveFor, hatTrick]
+        playerName:
+          type: string
+        photoUrl:
+          type: ["string", "null"]
+        grade:
+          type: string
+        matchLabel:
+          type: string
+          description: Round and opponent, e.g. "Round 5 v Mandurah".
+        headline:
+          type: string
+          description: The figures, e.g. "104* off 87 balls" or "5/23 off 8.2 overs".
+        detail:
+          type: ["string", "null"]
+        overs:
+          type: ["array", "null"]
+          description: >-
+            The player's innings or spell over by over, one string per over with
+            one mark per ball ("2..4.1", "W" for a wicket). Null when the match
+            was not scored ball by ball.
+          items:
+            type: string
 
     StatAwardFinaliseInput:
       type: object
@@ -20843,8 +21159,24 @@ components:
 
     AwardsNightSlideType:
       type: string
-      enum: [title, welcome, section, nominees, reveal, seasonInNumbers, sponsors, thanks, text]
+      enum:
+        [
+          title,
+          welcome,
+          section,
+          nominees,
+          reveal,
+          seasonInNumbers,
+          sponsors,
+          thanks,
+          text,
+          voteRound,
+          achievement,
+        ]
       description: >-
+        voteRound (one round of a vote count: who polled, then the ladder) and
+        achievement (a century, five wicket haul or hat-trick, ball by ball) carry
+        their content in `data`, a snapshot taken when the slide was added.
         title (club and season), welcome (a message), section (a heading such as
         "Grade awards"), nominees and reveal (one award's runners-up, then its winner),
         seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
@@ -20890,6 +21222,12 @@ components:
             - $ref: "#/components/schemas/AwardsNightTransition"
             - type: "null"
           description: How this slide arrives on the big screen. Missing or null means fade.
+        data:
+          type: ["object", "null"]
+          additionalProperties: true
+          description: >-
+            The content of a voteRound or achievement slide, as it was when the slide
+            was added. Null on every other slide.
 
     AwardsNightStatus:
       type: string

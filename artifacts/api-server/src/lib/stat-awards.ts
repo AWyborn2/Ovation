@@ -225,6 +225,19 @@ export function keyCandidates(result: StatAwardResult): KeyedCandidate[] {
   });
 }
 
+/** A grade's season lines per player, from the tenant's own stats source. */
+export async function gradeSeasonLines(
+  tenantId: number,
+  grade: string,
+  season: number,
+  includeFinals: boolean,
+): Promise<SeasonStatLine[]> {
+  const data = (await tenantReadsFromCentral(tenantId))
+    ? await centralSeason(tenantId, grade, season, includeFinals)
+    : await nativeSeason(grade, season, includeFinals);
+  return data.lines;
+}
+
 /** Rank a grade's season for a stat award, from the tenant's own stats source. */
 export async function statAwardBoard(
   tenantId: number,
