@@ -8,6 +8,7 @@ import {
 } from "../central";
 import { cacheKey, withCentralCache } from "./cache";
 import { centralClubMatches } from "./club-matches";
+import { centralOversToBalls } from "./match-innings";
 import { classifyFieldingKind, classifyInnings } from "./scoring";
 import { inList } from "./where";
 
@@ -39,7 +40,8 @@ export interface CentralSeasonLine {
   participantId: string;
   matchId: number;
   batting: Array<{ runs: number; kind: "out" | "notout" | "dnb" }>;
-  bowling: Array<{ wickets: number }>;
+  /** `runs` conceded and legal `balls` (null when unknown) feed the stat awards. */
+  bowling: Array<{ wickets: number; runs: number; balls: number | null }>;
   catches: number;
   stumpings: number;
   runOuts: number;
@@ -113,6 +115,8 @@ async function centralPointsSeasonLinesImpl(
         participantId: centralMatchBowlingTable.participantId,
         matchId: centralMatchBowlingTable.matchId,
         wickets: centralMatchBowlingTable.wickets,
+        runs: centralMatchBowlingTable.runs,
+        overs: centralMatchBowlingTable.overs,
       })
       .from(centralMatchBowlingTable)
       .where(ofClub(centralMatchBowlingTable))
@@ -168,7 +172,11 @@ async function centralPointsSeasonLinesImpl(
     });
   }
   for (const b of bowling) {
-    lineFor(b.participantId, b.matchId)?.bowling.push({ wickets: b.wickets ?? 0 });
+    lineFor(b.participantId, b.matchId)?.bowling.push({
+      wickets: b.wickets ?? 0,
+      runs: b.runs ?? 0,
+      balls: centralOversToBalls(b.overs),
+    });
   }
   for (const f of fielding) {
     const cls = classifyFieldingKind(f.kind);

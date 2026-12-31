@@ -7,6 +7,7 @@
  */
 import type { AwardMechanism } from './awardMechanism';
 import type { AwardWinner } from './awardWinner';
+import type { StatAwardRule } from './statAwardRule';
 
 export interface Award {
   id: number;
@@ -39,5 +40,7 @@ export interface Award {
      * @nullable
      */
   presenterName?: string | null;
+  /** The rule for a stat award; null for every other kind. */
+  statRule?: StatAwardRule | null;
   winners: AwardWinner[];
 }

@@ -5721,6 +5721,20 @@ export const FinaliseVotingConfigParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const finaliseVotingConfigResponseStatRuleOneMinGamesPercentMin = 0;
+export const finaliseVotingConfigResponseStatRuleOneMinGamesPercentMax = 100;
+
+export const finaliseVotingConfigResponseStatRuleOneMinGamesMin = 0;
+export const finaliseVotingConfigResponseStatRuleOneMinGamesMax = 100000;
+
+export const finaliseVotingConfigResponseStatRuleOneMinRunsMin = 0;
+export const finaliseVotingConfigResponseStatRuleOneMinRunsMax = 100000;
+
+export const finaliseVotingConfigResponseStatRuleOneMinWicketsMin = 0;
+export const finaliseVotingConfigResponseStatRuleOneMinWicketsMax = 100000;
+
+
+
 export const FinaliseVotingConfigResponse = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -5728,13 +5742,22 @@ export const FinaliseVotingConfigResponse = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual']),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
   "category": zod.string().nullish().describe('Grouping label, e.g. \"Club awards\" or \"Grade awards\".'),
   "sponsorId": zod.number().nullish().describe('The club sponsor presenting the award (one of the club\'s own sponsors).'),
   "presenterName": zod.string().nullish().describe('Who hands the award over on the night.'),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(finaliseVotingConfigResponseStatRuleOneMinGamesPercentMin).max(finaliseVotingConfigResponseStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(finaliseVotingConfigResponseStatRuleOneMinGamesMin).max(finaliseVotingConfigResponseStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(finaliseVotingConfigResponseStatRuleOneMinRunsMin).max(finaliseVotingConfigResponseStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(finaliseVotingConfigResponseStatRuleOneMinWicketsMin).max(finaliseVotingConfigResponseStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
   "winners": zod.array(zod.object({
   "id": zod.number(),
   "awardId": zod.number(),
@@ -5847,6 +5870,20 @@ export const ListPublicTalliesResponse = zod.array(ListPublicTalliesResponseItem
 /**
  * @summary List all awards incl. drafts and unpublished winners (admin)
  */
+export const listAdminAwardsResponseStatRuleOneMinGamesPercentMin = 0;
+export const listAdminAwardsResponseStatRuleOneMinGamesPercentMax = 100;
+
+export const listAdminAwardsResponseStatRuleOneMinGamesMin = 0;
+export const listAdminAwardsResponseStatRuleOneMinGamesMax = 100000;
+
+export const listAdminAwardsResponseStatRuleOneMinRunsMin = 0;
+export const listAdminAwardsResponseStatRuleOneMinRunsMax = 100000;
+
+export const listAdminAwardsResponseStatRuleOneMinWicketsMin = 0;
+export const listAdminAwardsResponseStatRuleOneMinWicketsMax = 100000;
+
+
+
 export const ListAdminAwardsResponseItem = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -5854,13 +5891,22 @@ export const ListAdminAwardsResponseItem = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual']),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
   "category": zod.string().nullish().describe('Grouping label, e.g. \"Club awards\" or \"Grade awards\".'),
   "sponsorId": zod.number().nullish().describe('The club sponsor presenting the award (one of the club\'s own sponsors).'),
   "presenterName": zod.string().nullish().describe('Who hands the award over on the night.'),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(listAdminAwardsResponseStatRuleOneMinGamesPercentMin).max(listAdminAwardsResponseStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(listAdminAwardsResponseStatRuleOneMinGamesMin).max(listAdminAwardsResponseStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(listAdminAwardsResponseStatRuleOneMinRunsMin).max(listAdminAwardsResponseStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(listAdminAwardsResponseStatRuleOneMinWicketsMin).max(listAdminAwardsResponseStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
   "winners": zod.array(zod.object({
   "id": zod.number(),
   "awardId": zod.number(),
@@ -6187,6 +6233,20 @@ export const FinalisePointsConfigParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const finalisePointsConfigResponseStatRuleOneMinGamesPercentMin = 0;
+export const finalisePointsConfigResponseStatRuleOneMinGamesPercentMax = 100;
+
+export const finalisePointsConfigResponseStatRuleOneMinGamesMin = 0;
+export const finalisePointsConfigResponseStatRuleOneMinGamesMax = 100000;
+
+export const finalisePointsConfigResponseStatRuleOneMinRunsMin = 0;
+export const finalisePointsConfigResponseStatRuleOneMinRunsMax = 100000;
+
+export const finalisePointsConfigResponseStatRuleOneMinWicketsMin = 0;
+export const finalisePointsConfigResponseStatRuleOneMinWicketsMax = 100000;
+
+
+
 export const FinalisePointsConfigResponse = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -6194,13 +6254,167 @@ export const FinalisePointsConfigResponse = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual']),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
   "category": zod.string().nullish().describe('Grouping label, e.g. \"Club awards\" or \"Grade awards\".'),
   "sponsorId": zod.number().nullish().describe('The club sponsor presenting the award (one of the club\'s own sponsors).'),
   "presenterName": zod.string().nullish().describe('Who hands the award over on the night.'),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(finalisePointsConfigResponseStatRuleOneMinGamesPercentMin).max(finalisePointsConfigResponseStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(finalisePointsConfigResponseStatRuleOneMinGamesMin).max(finalisePointsConfigResponseStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(finalisePointsConfigResponseStatRuleOneMinRunsMin).max(finalisePointsConfigResponseStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(finalisePointsConfigResponseStatRuleOneMinWicketsMin).max(finalisePointsConfigResponseStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
+  "winners": zod.array(zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "playerId": zod.number().nullish(),
+  "playerIds": zod.array(zod.number()).optional().describe('Ordered linked players; playerId remains the first link for older clients.'),
+  "recipients": zod.array(zod.object({
+  "playerId": zod.number(),
+  "name": zod.string()
+})).optional(),
+  "name": zod.string(),
+  "displayOrder": zod.number(),
+  "published": zod.boolean(),
+  "citation": zod.string().optional().describe('What is read out on the night; shown on the winner\'s slide.'),
+  "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
+  "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
+}))
+})
+
+
+/**
+ * @summary A stat award's ranked list for a season, under its qualifying rules (admin)
+ */
+export const GetStatAwardLeaderboardParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const getStatAwardLeaderboardQuerySeasonMin = 1800;
+export const getStatAwardLeaderboardQuerySeasonMax = 3000;
+
+
+
+export const GetStatAwardLeaderboardQueryParams = zod.object({
+  "season": zod.coerce.number().min(getStatAwardLeaderboardQuerySeasonMin).max(getStatAwardLeaderboardQuerySeasonMax)
+})
+
+export const getStatAwardLeaderboardResponseRuleMinGamesPercentMin = 0;
+export const getStatAwardLeaderboardResponseRuleMinGamesPercentMax = 100;
+
+export const getStatAwardLeaderboardResponseRuleMinGamesMin = 0;
+export const getStatAwardLeaderboardResponseRuleMinGamesMax = 100000;
+
+export const getStatAwardLeaderboardResponseRuleMinRunsMin = 0;
+export const getStatAwardLeaderboardResponseRuleMinRunsMax = 100000;
+
+export const getStatAwardLeaderboardResponseRuleMinWicketsMin = 0;
+export const getStatAwardLeaderboardResponseRuleMinWicketsMax = 100000;
+
+
+
+export const GetStatAwardLeaderboardResponse = zod.object({
+  "awardId": zod.number(),
+  "season": zod.number(),
+  "grade": zod.string(),
+  "rule": zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(getStatAwardLeaderboardResponseRuleMinGamesPercentMin).max(getStatAwardLeaderboardResponseRuleMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(getStatAwardLeaderboardResponseRuleMinGamesMin).max(getStatAwardLeaderboardResponseRuleMinGamesMax).nullable(),
+  "minRuns": zod.number().min(getStatAwardLeaderboardResponseRuleMinRunsMin).max(getStatAwardLeaderboardResponseRuleMinRunsMax).nullable(),
+  "minWickets": zod.number().min(getStatAwardLeaderboardResponseRuleMinWicketsMin).max(getStatAwardLeaderboardResponseRuleMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),
+  "teamGames": zod.number().describe('Games the club played in the grade that season.'),
+  "gamesNeeded": zod.number(),
+  "tier": zod.enum(['qualified', 'gamesOnly', 'anyone', 'none']),
+  "explanation": zod.string(),
+  "candidates": zod.array(zod.object({
+  "key": zod.string().describe('Identifies this player on this list; pass it back to record them as the winner.'),
+  "place": zod.number(),
+  "playerId": zod.number().nullable().describe('The player\'s id in the club\'s own space; null when not linked or private.'),
+  "name": zod.string(),
+  "games": zod.number(),
+  "innings": zod.number(),
+  "notOuts": zod.number(),
+  "runs": zod.number(),
+  "wickets": zod.number(),
+  "runsConceded": zod.number(),
+  "value": zod.number().nullable(),
+  "valueLabel": zod.string(),
+  "battingAverage": zod.number().nullable(),
+  "bowlingAverage": zod.number().nullable(),
+  "qualified": zod.boolean(),
+  "reasons": zod.array(zod.string()).describe('Why the player does not qualify; empty when they do.'),
+  "statLine": zod.string().describe('The season stat line that goes on the winner\'s slide.'),
+  "suggested": zod.boolean().describe('One of the suggested winners under the rule.')
+}))
+})
+
+
+/**
+ * @summary Record a stat award's winner(s) for a season, with their stat line (admin)
+ */
+export const FinaliseStatAwardParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const finaliseStatAwardBodyCandidateKeysItemMax = 200;
+
+export const finaliseStatAwardBodyCandidateKeysMax = 10;
+
+
+
+export const FinaliseStatAwardBody = zod.object({
+  "season": zod.number(),
+  "candidateKeys": zod.array(zod.string().max(finaliseStatAwardBodyCandidateKeysItemMax)).max(finaliseStatAwardBodyCandidateKeysMax).optional().describe('The players to record as winners, by their key on the list. Omit to record the suggested winner(s).')
+})
+
+export const finaliseStatAwardResponseStatRuleOneMinGamesPercentMin = 0;
+export const finaliseStatAwardResponseStatRuleOneMinGamesPercentMax = 100;
+
+export const finaliseStatAwardResponseStatRuleOneMinGamesMin = 0;
+export const finaliseStatAwardResponseStatRuleOneMinGamesMax = 100000;
+
+export const finaliseStatAwardResponseStatRuleOneMinRunsMin = 0;
+export const finaliseStatAwardResponseStatRuleOneMinRunsMax = 100000;
+
+export const finaliseStatAwardResponseStatRuleOneMinWicketsMin = 0;
+export const finaliseStatAwardResponseStatRuleOneMinWicketsMax = 100000;
+
+
+
+export const FinaliseStatAwardResponse = zod.object({
+  "id": zod.number(),
+  "key": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "displayOrder": zod.number(),
+  "votingEnabled": zod.boolean(),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
+  "published": zod.boolean(),
+  "pointsGrade": zod.string().nullish(),
+  "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
+  "category": zod.string().nullish().describe('Grouping label, e.g. \"Club awards\" or \"Grade awards\".'),
+  "sponsorId": zod.number().nullish().describe('The club sponsor presenting the award (one of the club\'s own sponsors).'),
+  "presenterName": zod.string().nullish().describe('Who hands the award over on the night.'),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(finaliseStatAwardResponseStatRuleOneMinGamesPercentMin).max(finaliseStatAwardResponseStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(finaliseStatAwardResponseStatRuleOneMinGamesMin).max(finaliseStatAwardResponseStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(finaliseStatAwardResponseStatRuleOneMinRunsMin).max(finaliseStatAwardResponseStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(finaliseStatAwardResponseStatRuleOneMinWicketsMin).max(finaliseStatAwardResponseStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
   "winners": zod.array(zod.object({
   "id": zod.number(),
   "awardId": zod.number(),
@@ -6376,6 +6590,20 @@ public page can render without a second round-trip.
 
  * @summary List all awards with their winners
  */
+export const listAwardsResponseStatRuleOneMinGamesPercentMin = 0;
+export const listAwardsResponseStatRuleOneMinGamesPercentMax = 100;
+
+export const listAwardsResponseStatRuleOneMinGamesMin = 0;
+export const listAwardsResponseStatRuleOneMinGamesMax = 100000;
+
+export const listAwardsResponseStatRuleOneMinRunsMin = 0;
+export const listAwardsResponseStatRuleOneMinRunsMax = 100000;
+
+export const listAwardsResponseStatRuleOneMinWicketsMin = 0;
+export const listAwardsResponseStatRuleOneMinWicketsMax = 100000;
+
+
+
 export const ListAwardsResponseItem = zod.object({
   "id": zod.number(),
   "key": zod.string(),
@@ -6383,13 +6611,22 @@ export const ListAwardsResponseItem = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual']),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
   "category": zod.string().nullish().describe('Grouping label, e.g. \"Club awards\" or \"Grade awards\".'),
   "sponsorId": zod.number().nullish().describe('The club sponsor presenting the award (one of the club\'s own sponsors).'),
   "presenterName": zod.string().nullish().describe('Who hands the award over on the night.'),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(listAwardsResponseStatRuleOneMinGamesPercentMin).max(listAwardsResponseStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(listAwardsResponseStatRuleOneMinGamesMin).max(listAwardsResponseStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(listAwardsResponseStatRuleOneMinRunsMin).max(listAwardsResponseStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(listAwardsResponseStatRuleOneMinWicketsMin).max(listAwardsResponseStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
   "winners": zod.array(zod.object({
   "id": zod.number(),
   "awardId": zod.number(),
@@ -6421,6 +6658,18 @@ export const createAwardBodyCategoryMax = 60;
 
 export const createAwardBodyPresenterNameMax = 120;
 
+export const createAwardBodyStatRuleOneMinGamesPercentMin = 0;
+export const createAwardBodyStatRuleOneMinGamesPercentMax = 100;
+
+export const createAwardBodyStatRuleOneMinGamesMin = 0;
+export const createAwardBodyStatRuleOneMinGamesMax = 100000;
+
+export const createAwardBodyStatRuleOneMinRunsMin = 0;
+export const createAwardBodyStatRuleOneMinRunsMax = 100000;
+
+export const createAwardBodyStatRuleOneMinWicketsMin = 0;
+export const createAwardBodyStatRuleOneMinWicketsMax = 100000;
+
 
 
 export const CreateAwardBody = zod.object({
@@ -6429,13 +6678,22 @@ export const CreateAwardBody = zod.object({
   "description": zod.string().optional(),
   "displayOrder": zod.number().optional(),
   "votingEnabled": zod.boolean().optional(),
-  "mechanism": zod.enum(['voted', 'points', 'manual']).optional(),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).optional().describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
   "published": zod.boolean().optional(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().max(createAwardBodyGradeMax).nullish(),
   "category": zod.string().max(createAwardBodyCategoryMax).nullish(),
   "sponsorId": zod.number().min(1).nullish().describe('One of the club\'s own sponsors; anything else is rejected.'),
-  "presenterName": zod.string().max(createAwardBodyPresenterNameMax).nullish()
+  "presenterName": zod.string().max(createAwardBodyPresenterNameMax).nullish(),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(createAwardBodyStatRuleOneMinGamesPercentMin).max(createAwardBodyStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(createAwardBodyStatRuleOneMinGamesMin).max(createAwardBodyStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(createAwardBodyStatRuleOneMinRunsMin).max(createAwardBodyStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(createAwardBodyStatRuleOneMinWicketsMin).max(createAwardBodyStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional()
 })
 
 
@@ -6453,6 +6711,18 @@ export const updateAwardBodyCategoryMax = 60;
 
 export const updateAwardBodyPresenterNameMax = 120;
 
+export const updateAwardBodyStatRuleOneMinGamesPercentMin = 0;
+export const updateAwardBodyStatRuleOneMinGamesPercentMax = 100;
+
+export const updateAwardBodyStatRuleOneMinGamesMin = 0;
+export const updateAwardBodyStatRuleOneMinGamesMax = 100000;
+
+export const updateAwardBodyStatRuleOneMinRunsMin = 0;
+export const updateAwardBodyStatRuleOneMinRunsMax = 100000;
+
+export const updateAwardBodyStatRuleOneMinWicketsMin = 0;
+export const updateAwardBodyStatRuleOneMinWicketsMax = 100000;
+
 
 
 export const UpdateAwardBody = zod.object({
@@ -6461,14 +6731,37 @@ export const UpdateAwardBody = zod.object({
   "description": zod.string().optional(),
   "displayOrder": zod.number().optional(),
   "votingEnabled": zod.boolean().optional(),
-  "mechanism": zod.enum(['voted', 'points', 'manual']).optional(),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).optional().describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
   "published": zod.boolean().optional(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().max(updateAwardBodyGradeMax).nullish(),
   "category": zod.string().max(updateAwardBodyCategoryMax).nullish(),
   "sponsorId": zod.number().min(1).nullish().describe('One of the club\'s own sponsors; anything else is rejected.'),
-  "presenterName": zod.string().max(updateAwardBodyPresenterNameMax).nullish()
+  "presenterName": zod.string().max(updateAwardBodyPresenterNameMax).nullish(),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(updateAwardBodyStatRuleOneMinGamesPercentMin).max(updateAwardBodyStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(updateAwardBodyStatRuleOneMinGamesMin).max(updateAwardBodyStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(updateAwardBodyStatRuleOneMinRunsMin).max(updateAwardBodyStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(updateAwardBodyStatRuleOneMinWicketsMin).max(updateAwardBodyStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional()
 })
+
+export const updateAwardResponseStatRuleOneMinGamesPercentMin = 0;
+export const updateAwardResponseStatRuleOneMinGamesPercentMax = 100;
+
+export const updateAwardResponseStatRuleOneMinGamesMin = 0;
+export const updateAwardResponseStatRuleOneMinGamesMax = 100000;
+
+export const updateAwardResponseStatRuleOneMinRunsMin = 0;
+export const updateAwardResponseStatRuleOneMinRunsMax = 100000;
+
+export const updateAwardResponseStatRuleOneMinWicketsMin = 0;
+export const updateAwardResponseStatRuleOneMinWicketsMax = 100000;
+
+
 
 export const UpdateAwardResponse = zod.object({
   "id": zod.number(),
@@ -6477,13 +6770,22 @@ export const UpdateAwardResponse = zod.object({
   "description": zod.string(),
   "displayOrder": zod.number(),
   "votingEnabled": zod.boolean(),
-  "mechanism": zod.enum(['voted', 'points', 'manual']),
+  "mechanism": zod.enum(['voted', 'points', 'manual', 'stat']).describe('voted (captains\' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club\'s qualifying rules) or manual (the admin records the winner).'),
   "published": zod.boolean(),
   "pointsGrade": zod.string().nullish(),
   "grade": zod.string().nullish().describe('The grade the award belongs to (any mechanism). Awards night U1a.'),
   "category": zod.string().nullish().describe('Grouping label, e.g. \"Club awards\" or \"Grade awards\".'),
   "sponsorId": zod.number().nullish().describe('The club sponsor presenting the award (one of the club\'s own sponsors).'),
   "presenterName": zod.string().nullish().describe('Who hands the award over on the night.'),
+  "statRule": zod.union([zod.object({
+  "metric": zod.enum(['runs', 'battingAverage', 'wickets', 'bowlingAverage']),
+  "includeFinals": zod.boolean(),
+  "minGamesPercent": zod.number().min(updateAwardResponseStatRuleOneMinGamesPercentMin).max(updateAwardResponseStatRuleOneMinGamesPercentMax).nullable().describe('Share of the grade\'s games a player must have played (33.34 is a third).'),
+  "minGames": zod.number().min(updateAwardResponseStatRuleOneMinGamesMin).max(updateAwardResponseStatRuleOneMinGamesMax).nullable(),
+  "minRuns": zod.number().min(updateAwardResponseStatRuleOneMinRunsMin).max(updateAwardResponseStatRuleOneMinRunsMax).nullable(),
+  "minWickets": zod.number().min(updateAwardResponseStatRuleOneMinWicketsMin).max(updateAwardResponseStatRuleOneMinWicketsMax).nullable(),
+  "fallback": zod.enum(['aggregate', 'nextBest', 'none']).describe('When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).')
+}).describe('What decides a stat award and who qualifies. The grade is the award\'s pointsGrade.'),zod.null()]).optional().describe('The rule for a stat award; null for every other kind.'),
   "winners": zod.array(zod.object({
   "id": zod.number(),
   "awardId": zod.number(),

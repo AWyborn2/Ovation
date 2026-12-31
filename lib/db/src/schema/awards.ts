@@ -1,7 +1,28 @@
-import { pgTable, serial, integer, text, boolean, index, check, unique } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  serial,
+  integer,
+  text,
+  boolean,
+  jsonb,
+  index,
+  check,
+  unique,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { tenantIdColumn } from "./_tenant";
 import { sponsorsTable } from "./social_cards";
+
+/** `awards.stat_rule` as stored; see StatAwardRule in @workspace/scorecard. */
+export interface StoredStatAwardRule {
+  metric: string;
+  includeFinals: boolean;
+  minGamesPercent: number | null;
+  minGames: number | null;
+  minRuns: number | null;
+  minWickets: number | null;
+  fallback: string;
+}
 
 export const awardsTable = pgTable(
   "awards",
@@ -15,8 +36,9 @@ export const awardsTable = pgTable(
     displayOrder: integer("display_order").notNull().default(0),
     votingEnabled: boolean("voting_enabled").notNull().default(false),
     // How a season's winner is determined: 'voted' (captain 3-2-1 ballots),
-    // 'points' (auto-tallied from match stats for `pointsGrade`), or 'manual'
-    // (admin records the winner directly).
+    // 'points' (auto-tallied from match stats for `pointsGrade`), 'stat' (a
+    // batting or bowling measure for `pointsGrade`, under `statRule`), or
+    // 'manual' (admin records the winner directly).
     mechanism: text("mechanism").notNull().default("manual"),
     // Public visibility. Draft awards (published=false) are admin-only.
     published: boolean("published").notNull().default(false),
@@ -30,13 +52,18 @@ export const awardsTable = pgTable(
     category: text("category"),
     sponsorId: integer("sponsor_id").references(() => sponsorsTable.id, { onDelete: "set null" }),
     presenterName: text("presenter_name"),
+    // For 'stat' awards: what decides the winner (most runs, best average…)
+    // and the club's qualifying rules. The shape is `StatAwardRule` in
+    // @workspace/scorecard/stat-awards, checked by the API on every write.
+    // The grade it is tallied for is `pointsGrade`.
+    statRule: jsonb("stat_rule").$type<StoredStatAwardRule>(),
   },
   (t) => ({
     idxTenant: index("awards_tenant_idx").on(t.tenantId),
     uqTenantKey: unique("awards_tenant_key_unique").on(t.tenantId, t.key),
     chkMechanism: check(
       "awards_mechanism_check",
-      sql`"mechanism" IN ('voted', 'points', 'manual')`,
+      sql`"mechanism" IN ('voted', 'points', 'manual', 'stat')`,
     ),
   }),
 );

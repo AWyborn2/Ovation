@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * voted (captains' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club's qualifying rules) or manual (the admin records the winner).
+ */
 export type AwardMechanism = typeof AwardMechanism[keyof typeof AwardMechanism];
 
 
@@ -13,4 +16,5 @@ export const AwardMechanism = {
   voted: 'voted',
   points: 'points',
   manual: 'manual',
+  stat: 'stat',
 } as const;

@@ -4563,6 +4563,9 @@ export interface HonourBoardOverrideInput {
   note?: string;
 }
 
+/**
+ * voted (captains' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club's qualifying rules) or manual (the admin records the winner).
+ */
 export type AwardMechanism = typeof AwardMechanism[keyof typeof AwardMechanism];
 
 
@@ -4570,7 +4573,129 @@ export const AwardMechanism = {
   voted: 'voted',
   points: 'points',
   manual: 'manual',
+  stat: 'stat',
 } as const;
+
+export type StatAwardRuleMetric = typeof StatAwardRuleMetric[keyof typeof StatAwardRuleMetric];
+
+
+export const StatAwardRuleMetric = {
+  runs: 'runs',
+  battingAverage: 'battingAverage',
+  wickets: 'wickets',
+  bowlingAverage: 'bowlingAverage',
+} as const;
+
+/**
+ * When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).
+ */
+export type StatAwardRuleFallback = typeof StatAwardRuleFallback[keyof typeof StatAwardRuleFallback];
+
+
+export const StatAwardRuleFallback = {
+  aggregate: 'aggregate',
+  nextBest: 'nextBest',
+  none: 'none',
+} as const;
+
+/**
+ * What decides a stat award and who qualifies. The grade is the award's pointsGrade.
+ */
+export interface StatAwardRule {
+  metric: StatAwardRuleMetric;
+  includeFinals: boolean;
+  /**
+     * Share of the grade's games a player must have played (33.34 is a third).
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  minGamesPercent: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  minGames: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  minRuns: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  minWickets: number | null;
+  /** When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner). */
+  fallback: StatAwardRuleFallback;
+}
+
+export interface StatAwardCandidate {
+  /** Identifies this player on this list; pass it back to record them as the winner. */
+  key: string;
+  place: number;
+  /**
+     * The player's id in the club's own space; null when not linked or private.
+     * @nullable
+     */
+  playerId: number | null;
+  name: string;
+  games: number;
+  innings: number;
+  notOuts: number;
+  runs: number;
+  wickets: number;
+  runsConceded: number;
+  /** @nullable */
+  value: number | null;
+  valueLabel: string;
+  /** @nullable */
+  battingAverage: number | null;
+  /** @nullable */
+  bowlingAverage: number | null;
+  qualified: boolean;
+  /** Why the player does not qualify; empty when they do. */
+  reasons: string[];
+  /** The season stat line that goes on the winner's slide. */
+  statLine: string;
+  /** One of the suggested winners under the rule. */
+  suggested: boolean;
+}
+
+export type StatAwardLeaderboardTier = typeof StatAwardLeaderboardTier[keyof typeof StatAwardLeaderboardTier];
+
+
+export const StatAwardLeaderboardTier = {
+  qualified: 'qualified',
+  gamesOnly: 'gamesOnly',
+  anyone: 'anyone',
+  none: 'none',
+} as const;
+
+export interface StatAwardLeaderboard {
+  awardId: number;
+  season: number;
+  grade: string;
+  rule: StatAwardRule;
+  /** Games the club played in the grade that season. */
+  teamGames: number;
+  gamesNeeded: number;
+  tier: StatAwardLeaderboardTier;
+  explanation: string;
+  candidates: StatAwardCandidate[];
+}
+
+export interface StatAwardFinaliseInput {
+  season: number;
+  /**
+     * The players to record as winners, by their key on the list. Omit to record the suggested winner(s).
+     * @maxItems 10
+     */
+  candidateKeys?: string[];
+}
 
 export interface AwardRecipient {
   playerId: number;
@@ -4634,6 +4759,8 @@ export interface Award {
      * @nullable
      */
   presenterName?: string | null;
+  /** The rule for a stat award; null for every other kind. */
+  statRule?: StatAwardRule | null;
   winners: AwardWinner[];
 }
 
@@ -4668,6 +4795,7 @@ export interface AwardInput {
      * @nullable
      */
   presenterName?: string | null;
+  statRule?: StatAwardRule | null;
 }
 
 export interface AwardUpdate {
@@ -4701,6 +4829,7 @@ export interface AwardUpdate {
      * @nullable
      */
   presenterName?: string | null;
+  statRule?: StatAwardRule | null;
 }
 
 export interface AwardWinnerInput {
@@ -14233,6 +14362,14 @@ weekend?: string;
 
 export type ListEmailSendsParams = {
 listId?: number;
+};
+
+export type GetStatAwardLeaderboardParams = {
+/**
+ * @minimum 1800
+ * @maximum 3000
+ */
+season: number;
 };
 
 export type GetMetaConnectPendingParams = {

@@ -28,8 +28,22 @@ import {
 } from "../lib/award-recipients";
 import { assertPlayerInTenantSpace } from "../lib/curated-player-space";
 import { assertPhotoInTenant, assertSponsorInTenant } from "../lib/award-presentation";
+import { statAwardRuleProblem, type StatAwardRule } from "@workspace/scorecard/stat-awards";
 
 const router: IRouter = Router();
+
+/**
+ * The rule to store for an award: a checked rule for a stat award (required),
+ * null for every other kind. A string is the problem to send back.
+ */
+function statRuleFor(
+  mechanism: string,
+  rule: StatAwardRule | null | undefined,
+): StatAwardRule | null | string {
+  if (mechanism !== "stat") return null;
+  if (!rule) return "A stat award needs its rule.";
+  return statAwardRuleProblem(rule) ?? rule;
+}
 
 async function loadWinners(tenantId: number, awardIds: number[], publishedOnly: boolean) {
   const where = publishedOnly
@@ -97,6 +111,12 @@ router.post(
       return;
     }
     await assertSponsorInTenant(getTenantId(req), parsed.data.sponsorId);
+    const mechanism = parsed.data.mechanism ?? "manual";
+    const statRule = statRuleFor(mechanism, parsed.data.statRule);
+    if (typeof statRule === "string") {
+      res.status(400).json({ error: statRule });
+      return;
+    }
     const [row] = await db
       .insert(awardsTable)
       .values({
@@ -106,7 +126,8 @@ router.post(
         description: parsed.data.description ?? "",
         displayOrder: parsed.data.displayOrder ?? 0,
         votingEnabled: parsed.data.votingEnabled ?? false,
-        mechanism: parsed.data.mechanism ?? "manual",
+        mechanism,
+        statRule,
         published: parsed.data.published ?? false,
         pointsGrade: parsed.data.pointsGrade ?? null,
         grade: parsed.data.grade ?? null,
@@ -135,9 +156,31 @@ router.patch(
       return;
     }
     await assertSponsorInTenant(getTenantId(req), body.data.sponsorId);
+    const patch: Partial<typeof awardsTable.$inferInsert> = { ...body.data };
+    if (body.data.mechanism !== undefined || body.data.statRule !== undefined) {
+      const [current] = await db
+        .select({ mechanism: awardsTable.mechanism, statRule: awardsTable.statRule })
+        .from(awardsTable)
+        .where(and(eq(awardsTable.tenantId, getTenantId(req)), eq(awardsTable.id, params.data.id)));
+      if (!current) {
+        res.status(404).json({ error: "Award not found" });
+        return;
+      }
+      const statRule = statRuleFor(
+        body.data.mechanism ?? current.mechanism,
+        body.data.statRule === undefined
+          ? (current.statRule as StatAwardRule | null)
+          : body.data.statRule,
+      );
+      if (typeof statRule === "string") {
+        res.status(400).json({ error: statRule });
+        return;
+      }
+      patch.statRule = statRule;
+    }
     const [row] = await db
       .update(awardsTable)
-      .set(body.data)
+      .set(patch)
       .where(and(eq(awardsTable.tenantId, getTenantId(req)), eq(awardsTable.id, params.data.id)))
       .returning();
     if (!row) {

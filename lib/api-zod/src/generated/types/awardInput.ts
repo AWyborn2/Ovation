@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AwardMechanism } from './awardMechanism';
+import type { StatAwardRule } from './statAwardRule';
 
 export interface AwardInput {
   key: string;
@@ -38,4 +39,5 @@ export interface AwardInput {
      * @nullable
      */
   presenterName?: string | null;
+  statRule?: StatAwardRule | null;
 }

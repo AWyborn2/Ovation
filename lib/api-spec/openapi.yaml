@@ -4196,6 +4196,67 @@ paths:
         "404":
           description: Not found
 
+  /awards/{id}/stat-leaderboard:
+    get:
+      operationId: getStatAwardLeaderboard
+      tags: [awards]
+      summary: A stat award's ranked list for a season, under its qualifying rules (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: season
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1800
+            maximum: 3000
+      responses:
+        "200":
+          description: The ranked list, with who qualifies and the suggested winner(s)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatAwardLeaderboard"
+        "404":
+          description: Not found
+        "409":
+          description: Not a stat award, or it has no grade or rule yet
+
+  /awards/{id}/stat-finalise:
+    post:
+      operationId: finaliseStatAward
+      tags: [awards]
+      summary: Record a stat award's winner(s) for a season, with their stat line (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatAwardFinaliseInput"
+      responses:
+        "200":
+          description: Updated award with the recorded winners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Award"
+        "404":
+          description: Not found
+        "409":
+          description: Not a stat award, no grade or rule, or nobody to record
+        "422":
+          description: A key that is not on the list
+
   /award-points:
     get:
       operationId: listPublicPointsLeaderboards
@@ -20396,7 +20457,158 @@ components:
 
     AwardMechanism:
       type: string
-      enum: [voted, points, manual]
+      enum: [voted, points, manual, stat]
+      description: >-
+        voted (captains' 3-2-1 ballots), points (a points tally from match stats),
+        stat (a batting or bowling measure for one grade, under the club's qualifying
+        rules) or manual (the admin records the winner).
+
+    StatAwardRule:
+      type: object
+      description: >-
+        What decides a stat award and who qualifies. The grade is the award's pointsGrade.
+      required: [metric, includeFinals, minGamesPercent, minGames, minRuns, minWickets, fallback]
+      properties:
+        metric:
+          type: string
+          enum: [runs, battingAverage, wickets, bowlingAverage]
+        includeFinals:
+          type: boolean
+        minGamesPercent:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+          description: Share of the grade's games a player must have played (33.34 is a third).
+        minGames:
+          type: ["integer", "null"]
+          minimum: 0
+          maximum: 100000
+        minRuns:
+          type: ["integer", "null"]
+          minimum: 0
+          maximum: 100000
+        minWickets:
+          type: ["integer", "null"]
+          minimum: 0
+          maximum: 100000
+        fallback:
+          type: string
+          enum: [aggregate, nextBest, none]
+          description: >-
+            When nobody meets every rule: aggregate (most runs or wickets among players
+            with enough games), nextBest (the same measure among players with enough
+            games) or none (no suggested winner).
+
+    StatAwardCandidate:
+      type: object
+      required:
+        - key
+        - place
+        - playerId
+        - name
+        - games
+        - innings
+        - notOuts
+        - runs
+        - wickets
+        - runsConceded
+        - value
+        - valueLabel
+        - battingAverage
+        - bowlingAverage
+        - qualified
+        - reasons
+        - statLine
+        - suggested
+      properties:
+        key:
+          type: string
+          description: Identifies this player on this list; pass it back to record them as the winner.
+        place:
+          type: integer
+        playerId:
+          type: ["integer", "null"]
+          description: The player's id in the club's own space; null when not linked or private.
+        name:
+          type: string
+        games:
+          type: integer
+        innings:
+          type: integer
+        notOuts:
+          type: integer
+        runs:
+          type: integer
+        wickets:
+          type: integer
+        runsConceded:
+          type: integer
+        value:
+          type: ["number", "null"]
+        valueLabel:
+          type: string
+        battingAverage:
+          type: ["number", "null"]
+        bowlingAverage:
+          type: ["number", "null"]
+        qualified:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+          description: Why the player does not qualify; empty when they do.
+        statLine:
+          type: string
+          description: The season stat line that goes on the winner's slide.
+        suggested:
+          type: boolean
+          description: One of the suggested winners under the rule.
+
+    StatAwardLeaderboard:
+      type: object
+      required:
+        [awardId, season, grade, rule, teamGames, gamesNeeded, tier, explanation, candidates]
+      properties:
+        awardId:
+          type: integer
+        season:
+          type: integer
+        grade:
+          type: string
+        rule:
+          $ref: "#/components/schemas/StatAwardRule"
+        teamGames:
+          type: integer
+          description: Games the club played in the grade that season.
+        gamesNeeded:
+          type: integer
+        tier:
+          type: string
+          enum: [qualified, gamesOnly, anyone, none]
+        explanation:
+          type: string
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatAwardCandidate"
+
+    StatAwardFinaliseInput:
+      type: object
+      required: [season]
+      properties:
+        season:
+          type: integer
+        candidateKeys:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            maxLength: 200
+          description: >-
+            The players to record as winners, by their key on the list. Omit to record
+            the suggested winner(s).
 
     AwardWinner:
       type: object
@@ -20479,6 +20691,11 @@ components:
         presenterName:
           type: ["string", "null"]
           description: Who hands the award over on the night.
+        statRule:
+          oneOf:
+            - $ref: "#/components/schemas/StatAwardRule"
+            - type: "null"
+          description: The rule for a stat award; null for every other kind.
         winners:
           type: array
           items:
@@ -20517,6 +20734,10 @@ components:
         presenterName:
           type: ["string", "null"]
           maxLength: 120
+        statRule:
+          oneOf:
+            - $ref: "#/components/schemas/StatAwardRule"
+            - type: "null"
 
     AwardUpdate:
       type: object
@@ -20550,6 +20771,10 @@ components:
         presenterName:
           type: ["string", "null"]
           maxLength: 120
+        statRule:
+          oneOf:
+            - $ref: "#/components/schemas/StatAwardRule"
+            - type: "null"
 
     AwardWinnerInput:
       type: object

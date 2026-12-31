@@ -226,6 +226,7 @@ import type {
   GetSocialLadderRoundParams,
   GetSocialRoundResultsPrefillParams,
   GetSocialWeekendWrapPrefillParams,
+  GetStatAwardLeaderboardParams,
   GetTemplatePreviewInputParams,
   GetWeekendCarouselSourcesParams,
   GoogleDriveConfig,
@@ -519,6 +520,8 @@ import type {
   SquadSeasonSeedResult,
   StartTemplateGenerationRequest,
   Stat,
+  StatAwardFinaliseInput,
+  StatAwardLeaderboard,
   StatInput,
   StatListResponse,
   StatUpdate,
@@ -12712,6 +12715,167 @@ export const useFinalisePointsConfig = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getFinalisePointsConfigMutationOptions(options));
+    }
+
+export const getGetStatAwardLeaderboardUrl = (id: number,
+    params: GetStatAwardLeaderboardParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/awards/${id}/stat-leaderboard?${stringifiedParams}` : `/api/awards/${id}/stat-leaderboard`
+}
+
+/**
+ * @summary A stat award's ranked list for a season, under its qualifying rules (admin)
+ */
+export const getStatAwardLeaderboard = async (id: number,
+    params: GetStatAwardLeaderboardParams, options?: RequestInit): Promise<StatAwardLeaderboard> => {
+
+  return customFetch<StatAwardLeaderboard>(getGetStatAwardLeaderboardUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStatAwardLeaderboardQueryKey = (id: number,
+    params?: GetStatAwardLeaderboardParams,) => {
+    return [
+    `/api/awards/${id}/stat-leaderboard`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetStatAwardLeaderboardQueryOptions = <TData = Awaited<ReturnType<typeof getStatAwardLeaderboard>>, TError = ErrorType<void>>(id: number,
+    params: GetStatAwardLeaderboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStatAwardLeaderboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStatAwardLeaderboardQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStatAwardLeaderboard>>> = ({ signal }) => getStatAwardLeaderboard(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStatAwardLeaderboard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStatAwardLeaderboardQueryResult = NonNullable<Awaited<ReturnType<typeof getStatAwardLeaderboard>>>
+export type GetStatAwardLeaderboardQueryError = ErrorType<void>
+
+
+/**
+ * @summary A stat award's ranked list for a season, under its qualifying rules (admin)
+ */
+
+export function useGetStatAwardLeaderboard<TData = Awaited<ReturnType<typeof getStatAwardLeaderboard>>, TError = ErrorType<void>>(
+ id: number,
+    params: GetStatAwardLeaderboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStatAwardLeaderboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStatAwardLeaderboardQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getFinaliseStatAwardUrl = (id: number,) => {
+
+
+
+
+  return `/api/awards/${id}/stat-finalise`
+}
+
+/**
+ * @summary Record a stat award's winner(s) for a season, with their stat line (admin)
+ */
+export const finaliseStatAward = async (id: number,
+    statAwardFinaliseInput: StatAwardFinaliseInput, options?: RequestInit): Promise<Award> => {
+
+  return customFetch<Award>(getFinaliseStatAwardUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      statAwardFinaliseInput,)
+  }
+);}
+
+
+
+
+export const getFinaliseStatAwardMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finaliseStatAward>>, TError,{id: number;data: BodyType<StatAwardFinaliseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof finaliseStatAward>>, TError,{id: number;data: BodyType<StatAwardFinaliseInput>}, TContext> => {
+
+const mutationKey = ['finaliseStatAward'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof finaliseStatAward>>, {id: number;data: BodyType<StatAwardFinaliseInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  finaliseStatAward(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FinaliseStatAwardMutationResult = NonNullable<Awaited<ReturnType<typeof finaliseStatAward>>>
+    export type FinaliseStatAwardMutationBody = BodyType<StatAwardFinaliseInput>
+    export type FinaliseStatAwardMutationError = ErrorType<void>
+
+    /**
+ * @summary Record a stat award's winner(s) for a season, with their stat line (admin)
+ */
+export const useFinaliseStatAward = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finaliseStatAward>>, TError,{id: number;data: BodyType<StatAwardFinaliseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof finaliseStatAward>>,
+        TError,
+        {id: number;data: BodyType<StatAwardFinaliseInput>},
+        TContext
+      > => {
+      return useMutation(getFinaliseStatAwardMutationOptions(options));
     }
 
 export const getListPublicPointsLeaderboardsUrl = () => {

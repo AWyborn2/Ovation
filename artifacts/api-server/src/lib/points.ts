@@ -224,7 +224,8 @@ export type PointsCentralLine = {
   participantId: string;
   matchId: number;
   batting: Array<{ runs: number; kind: "out" | "notout" | "dnb" }>;
-  bowling: Array<{ wickets: number }>;
+  /** `runs` conceded and legal `balls` are read by the stat awards only. */
+  bowling: Array<{ wickets: number; runs?: number | null; balls?: number | null }>;
   catches: number;
   stumpings: number;
   runOuts: number;
@@ -285,25 +286,24 @@ export function tallyCentralLines(input: {
 }
 
 /**
- * A central club's lines for the grade and season, with the club's own
- * corrections applied, merges folded, names curated and privacy respected.
+ * A central club's match lines for a grade and season with the club's own
+ * corrections applied (merges not yet folded). Null before the club's
+ * boundary for the grade: there its own history rows replace central
+ * (applyClubOverlay), and those are season totals, not match lines, so an
+ * award can't be tallied from them: nothing rather than central figures the
+ * club has declared it doesn't use. Shared by the points and stat awards.
  */
-async function centralAggregates(
-  config: AwardPointsConfigRow,
-  grade: string,
+export async function centralSeasonLinesResolved(
   tenantId: number,
-): Promise<NamedAgg[]> {
+  grade: string,
+  seasonYear: number,
+) {
   const clubId = await getTenantCentralClubId(tenantId);
   const overlay = await loadClubOverlay(tenantId);
-  // Before the club's boundary its own history rows replace central for this
-  // grade (applyClubOverlay). Those are season totals, not match lines, so a
-  // points award can't be tallied from them: nothing rather than central
-  // figures the club has declared it doesn't use.
-  if (beforeBoundary(overlay.data.boundaries, grade, config.season)) return [];
+  if (beforeBoundary(overlay.data.boundaries, grade, seasonYear)) return null;
 
   const central = await import("@workspace/db/central-queries");
-  const { identity } = overlay;
-  const season = await central.centralPointsSeasonLines(clubId, grade, config.season);
+  const season = await central.centralPointsSeasonLines(clubId, grade, seasonYear);
 
   // The club's corrections replace central's figures for the lines they name
   // (the same resolved lines the scorecard and match log show).
@@ -315,6 +315,21 @@ async function centralAggregates(
     const after = new Map(resolved.lines.map((c) => [key(c.after), c.after]));
     lines = season.lines.map((l) => after.get(key(l)) ?? l);
   }
+  return { season, lines, identity: overlay.identity, central };
+}
+
+/**
+ * A central club's lines for the grade and season, with the club's own
+ * corrections applied, merges folded, names curated and privacy respected.
+ */
+async function centralAggregates(
+  config: AwardPointsConfigRow,
+  grade: string,
+  tenantId: number,
+): Promise<NamedAgg[]> {
+  const resolved = await centralSeasonLinesResolved(tenantId, grade, config.season);
+  if (!resolved) return [];
+  const { season, lines, identity, central } = resolved;
 
   const byKeeper = tallyCentralLines({
     lines,
