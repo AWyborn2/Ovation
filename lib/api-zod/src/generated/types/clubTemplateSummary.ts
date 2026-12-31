@@ -24,6 +24,8 @@ export interface ClubTemplateSummary {
   edited: boolean;
   /** A newer version of the library template it came from; null otherwise. An unedited copy takes it as it is; a copy with the club's own changes merges it (takeClubTemplateUpdate keeps the club's changes). A kind default that recorded no origin is offered the library template it is closest to (`suggested`), merged the same way. */
   updateAvailable: ClubTemplateSummaryUpdateAvailable;
+  /** "Reset to library layout": the template has the club's own changes, is on its origin's current version, and its design isn't that version's. Resetting (takeClubTemplateUpdate with `mode: reset`) takes the library's version as it is, keeping the club's own added layers. */
+  resetAvailable?: boolean;
   fitStatus: TemplateFitStatus;
   fitReport: TemplateFitReport | null;
   coverage: TemplateCoverage;

@@ -5,6 +5,7 @@
  * Halls Head Cricket Club Stats API
  * OpenAPI spec version: 0.1.0
  */
+import type { ClubTemplateUpdateMode } from './clubTemplateUpdateMode';
 import type { TemplateDocument } from './templateDocument';
 
 export interface ClubTemplateUpdatePreview {
@@ -23,8 +24,11 @@ export interface ClubTemplateUpdatePreview {
   lookName: string | null;
   /** The template recorded no origin and this is the library template it is closest to. */
   suggested: boolean;
-  /** Taking it merges, keeping the club's changes. */
+  mode?: ClubTemplateUpdateMode;
+  /** Taking it merges, keeping the club's changes; otherwise it takes the library's version as it is (with `keptLayers`). */
   merges: boolean;
+  /** The club's own added layers (ids no version of the library template has) kept alongside the library's version when it doesn't merge. */
+  keptLayers?: string[];
   /** What Take update saves, or null when the club's changes can't be merged (see `error`). */
   document: TemplateDocument | null;
   libraryDocument: TemplateDocument;

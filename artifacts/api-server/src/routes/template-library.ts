@@ -20,6 +20,7 @@ import {
   ReportLibraryTemplateBody,
   SaveClubTemplateBody,
   TakeClubTemplateUpdateBody,
+  GetClubTemplateUpdatePreviewQueryParams,
 } from "@workspace/api-zod";
 import { requireAdmin, type RequestWithAdmin } from "../middlewares/require-admin";
 import { requireEntitlement } from "../middlewares/require-entitlement";
@@ -378,8 +379,13 @@ router.post("/club-templates/:id/default", ...writes, async (req, res): Promise<
 router.get("/club-templates/:id/update-preview", requireAdmin, async (req, res): Promise<void> => {
   const id = idParam(req, res);
   if (id === null) return;
+  const query = GetClubTemplateUpdatePreviewQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
   try {
-    res.json(await previewUpdate(getTenantId(req), id));
+    res.json(await previewUpdate(getTenantId(req), id, query.data.mode ?? "update"));
   } catch (err) {
     fail(res, err);
   }
@@ -394,7 +400,13 @@ router.post("/club-templates/:id/update", ...writes, async (req, res): Promise<v
     return;
   }
   try {
-    const row = await takeUpdate(getTenantId(req), id, parsed.data.baseVersion, adminId(req));
+    const row = await takeUpdate(
+      getTenantId(req),
+      id,
+      parsed.data.baseVersion,
+      adminId(req),
+      parsed.data.mode ?? "update",
+    );
     res.json(await presentCopy(row));
   } catch (err) {
     fail(res, err);

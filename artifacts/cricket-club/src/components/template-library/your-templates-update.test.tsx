@@ -5,6 +5,13 @@
  * library copy and an unedited one alike: the look's name in the text, a
  * preview with its layers drawn, Take update sending the POST, the waiting
  * cards step after it and a visible error when it fails.
+ *
+ * Since the 2211 fix: an unedited flagged default takes the library's version
+ * as it is ("After update", or "(your additions kept)" with a layer of its
+ * own); both sides draw at Portrait (the library's games milestone changes
+ * are Portrait and Story only) with a games milestone's career values; and a
+ * copy on its origin's current version with its own changes offers "Reset to
+ * library layout".
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -31,8 +38,17 @@ function layerIds(doc: unknown, out: string[] = []): string[] {
 }
 
 vi.mock("@/components/pack-card", () => ({
-  PackCard: (props: { adjustments: unknown }) => (
-    <div data-testid="pack-card">
+  PackCard: (props: {
+    adjustments: unknown;
+    size: string;
+    input: { milestoneLabel?: string; careerRuns?: number };
+  }) => (
+    <div
+      data-testid="pack-card"
+      data-size={props.size}
+      data-milestone={props.input.milestoneLabel ?? ""}
+      data-career-runs={props.input.careerRuns ?? ""}
+    >
       {layerIds(props.adjustments).map((id) => (
         <span key={id} data-layer={id} />
       ))}
@@ -46,10 +62,14 @@ const YOURS = placeholderDocument("milestone");
 const withLayer = (id: string) => ({
   layers: [...YOURS.layers, { ...YOURS.layers[0]!, id }],
 });
-/** What Take update saves: the club's design with the library's new layer. */
+/** What Take update saves when it merges: the club's design with the library's new layer. */
 const AFTER = withLayer("card-stats-row");
 /** The library's new version as it is. */
 const LIBRARY = withLayer("library-only");
+/** The library's new version with the club's own layer kept. */
+const LIBRARY_WITH_CLUB = {
+  layers: [...LIBRARY.layers, { ...YOURS.layers[0]!, id: "club-own-badge" }],
+};
 
 const PREVIEW = { dataFor: () => ({}) as PackCardData, clubName: "Demo" };
 
@@ -78,15 +98,18 @@ const FLAGGED = summary({
     suggested: true,
   },
 });
+/** An unedited flagged default: the library's version as it is, the club's own layer kept. */
 const FLAGGED_PLAN = {
   templateId: 55,
   version: 10,
-  fromVersion: 9,
+  fromVersion: 5,
   name: "Broadcast Classic Milestone",
   lookName: "Broadcast Classic",
   suggested: true,
-  merges: true,
-  document: AFTER,
+  mode: "update",
+  merges: false,
+  keptLayers: ["club-own-badge"],
+  document: LIBRARY_WITH_CLUB,
   libraryDocument: LIBRARY,
   error: null,
 };
@@ -116,6 +139,9 @@ const EDITED_PLAN = {
   name: "Bold Type Milestone",
   lookName: "Bold Type",
   suggested: false,
+  merges: true,
+  keptLayers: [],
+  document: AFTER,
 };
 
 const UNEDITED = summary({
@@ -140,10 +166,35 @@ const UNEDITED_PLAN = {
   lookName: "Club Kit",
   suggested: false,
   merges: false,
+  keptLayers: [],
+  document: LIBRARY,
+};
+
+/** 2211 after a Take update that kept the old design: on the current version, edited, resettable. */
+const RESETTABLE = summary({
+  version: 7,
+  edited: true,
+  basedOn: {
+    templateId: 55,
+    version: 10,
+    name: "Broadcast Classic Milestone",
+    authorName: "Ovation",
+    look: { id: 2, slug: "broadcast-classic", name: "Broadcast Classic" },
+  },
+  updateAvailable: null,
+  resetAvailable: true,
+});
+const RESET_PLAN = {
+  ...FLAGGED_PLAN,
+  fromVersion: 10,
+  suggested: false,
+  mode: "reset",
+  keptLayers: [],
   document: LIBRARY,
 };
 
 type Post = { url: string; body: unknown };
+let gets: string[] = [];
 
 function setup(
   copy: ClubTemplateSummary,
@@ -162,6 +213,7 @@ function setup(
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      gets.push(String(input));
       if ((init?.method ?? "GET").toUpperCase() === "POST") {
         const url = String(input);
         posts.push({ url, body: JSON.parse(String(init?.body ?? "null")) });
@@ -191,6 +243,7 @@ const drawnLayers = (el: HTMLElement) =>
   [...el.querySelectorAll("[data-layer]")].map((n) => n.getAttribute("data-layer"));
 
 beforeEach(() => {
+  gets = [];
   // Thumbnails mount once scrolled into view: here, at once.
   vi.stubGlobal(
     "IntersectionObserver",
@@ -214,24 +267,52 @@ afterEach(() => {
 });
 
 describe("See update on a flagged (origin-less) default", () => {
-  it("names the suggested look and draws the merged result, with the library version a toggle away", async () => {
+  it("names the suggested look and draws the library's version with the club's own layer kept", async () => {
     setup(FLAGGED, FLAGGED_PLAN);
     expect(await screen.findByText("Update available (from Broadcast Classic)")).toBeVisible();
     const dialog = await openUpdate();
     expect(
       await within(dialog).findByText(/This template is based on Broadcast Classic Milestone,/),
     ).toBeInTheDocument();
+    expect(within(dialog).getByText(/uses the new version as the library made it/)).toBeVisible();
     expect(within(dialog).queryByText(/The library template/)).toBeNull();
     const after = within(dialog).getByTestId("update-after");
-    await waitFor(() => expect(drawnLayers(after)).toContain("card-stats-row"));
-    expect(drawnLayers(after).length).toBeGreaterThan(1);
-    expect(within(after).getByText("After update (your changes kept)")).toBeInTheDocument();
+    await waitFor(() => expect(drawnLayers(after)).toContain("club-own-badge"));
+    expect(drawnLayers(after)).toContain("library-only");
+    expect(within(after).getByText("After update (your additions kept)")).toBeInTheDocument();
     expect(within(dialog).getByText("Yours now")).toBeInTheDocument();
     expect(drawnLayers(within(dialog).getByTestId("update-yours")).length).toBeGreaterThan(0);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Show library version 10" }));
     expect(within(after).getByText("Library version 10, before your changes")).toBeInTheDocument();
+    await waitFor(() => expect(drawnLayers(after)).not.toContain("club-own-badge"));
+  });
+
+  it("says just After update when nothing of the club's own is kept", async () => {
+    setup(FLAGGED, { ...FLAGGED_PLAN, keptLayers: [], document: LIBRARY });
+    const dialog = await openUpdate();
+    const after = within(dialog).getByTestId("update-after");
     await waitFor(() => expect(drawnLayers(after)).toContain("library-only"));
+    expect(within(after).getByText("After update")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /Show library version/ })).toBeNull();
+  });
+
+  it("draws both sides at Portrait, as a games milestone with career values, with a size switch", async () => {
+    setup(FLAGGED, FLAGGED_PLAN);
+    const dialog = await openUpdate();
+    const cards = () => within(dialog).getAllByTestId("pack-card");
+    await waitFor(() => expect(cards()).toHaveLength(2));
+    for (const card of cards()) {
+      expect(card).toHaveAttribute("data-size", "portrait");
+      // The plain sample is a runs milestone with no career: the preview
+      // draws a games milestone with career values, so the stats row shows.
+      expect(card).toHaveAttribute("data-milestone", "Career Games");
+      expect(Number(card.getAttribute("data-career-runs"))).toBeGreaterThan(0);
+    }
+    fireEvent.click(within(dialog).getByRole("button", { name: "Square" }));
+    await waitFor(() => {
+      for (const card of cards()) expect(card).toHaveAttribute("data-size", "square");
+    });
   });
 
   it("Take update sends the POST and then offers the waiting cards", async () => {
@@ -332,5 +413,41 @@ describe("See update on library copies (same path)", () => {
     fireEvent.click(take);
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]!.url).toContain("/club-templates/400/update");
+  });
+});
+
+describe("Reset to library layout (a copy Take update left with the old design)", () => {
+  it("previews the library's layout and resets with mode reset", async () => {
+    const posts = setup(RESETTABLE, RESET_PLAN, () =>
+      json({ ...RESETTABLE, version: 8, edited: false, resetAvailable: false, waitingDrafts: 0 }),
+    );
+    expect(screen.queryByRole("button", { name: "See update" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Reset to library layout" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("Reset Milestone template to the library layout"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Elements you added yourself are kept/)).toBeVisible();
+    const after = within(dialog).getByTestId("update-after");
+    await waitFor(() => expect(drawnLayers(after)).toContain("library-only"));
+    expect(within(after).getByText("Library layout")).toBeInTheDocument();
+    expect(gets.some((u) => u.includes("/club-templates/2211/update-preview?mode=reset"))).toBe(
+      true,
+    );
+    const reset = within(dialog).getByRole("button", { name: "Reset to library layout" });
+    await waitFor(() => expect(reset).toBeEnabled());
+    fireEvent.click(reset);
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]!.url).toContain("/club-templates/2211/update");
+    expect(posts[0]!.body).toEqual({ baseVersion: 7, mode: "reset" });
+  });
+
+  it("isn't offered for a copy that already has the library's layout", async () => {
+    setup(summary({ ...RESETTABLE, resetAvailable: false }), RESET_PLAN);
+    expect(await screen.findByText("Milestone template")).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Edit Milestone template" })).toBeVisible(),
+    );
+    expect(screen.queryByRole("button", { name: "Reset to library layout" })).toBeNull();
   });
 });

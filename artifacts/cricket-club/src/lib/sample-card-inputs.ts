@@ -591,3 +591,62 @@ function withoutPhotos<T>(value: T): T {
   }
   return value;
 }
+
+/** The career fields a games milestone card carries (#720, #724). */
+const CAREER_SAMPLE = {
+  careerRuns: 4812,
+  careerWickets: 163,
+  careerCatches: 71,
+  careerStumpings: 0,
+  careerHighScore: "112*",
+  careerBestBowling: "6/31",
+  careerPremierships: 3,
+  careerPremiershipList: "A Grade 2019/20 · A Grade 2018/19 · B Grade 2015/16",
+} as const;
+
+const CAREER_KEYS = [
+  "careerRuns",
+  "careerWickets",
+  "careerCatches",
+  "careerStumpings",
+  "careerHighScore",
+  "careerBestBowling",
+] as const;
+
+/** A senior games milestone with a full career: what the games layout (stats row, premierships) is for. */
+const GAMES_MILESTONE_SAMPLE: Extract<ShareCardInput, { kind: "milestone" }> = {
+  kind: "milestone",
+  playerName: "Sample Player",
+  tierLabel: "200 Games",
+  tierIndex: 2,
+  milestoneLabel: "Career Games",
+  currentValue: 200,
+  threshold: 200,
+  headline: "200 CAREER GAMES",
+  ...CAREER_SAMPLE,
+};
+
+/**
+ * The card a template update preview draws (Dec 2026): for a milestone, a
+ * senior games milestone with career values, so the layout's games parts (the
+ * stats row and premierships line, shown only with career values) draw in
+ * both "Yours now" and "After update". The club's own games milestone card
+ * keeps its values, gaining sample ones only when it has none; any other
+ * milestone card (or the plain sample) becomes the games sample, with the
+ * card's player and photo. Other kinds, and junior cards, are left as they are.
+ */
+export function updatePreviewInput(input: ShareCardInput): ShareCardInput {
+  if (input.kind !== "milestone" || (input as { junior?: unknown }).junior === true) return input;
+  const card = input as Extract<ShareCardInput, { kind: "milestone" }> & Record<string, unknown>;
+  const games = /\bgames?\b/i.test(String(card.milestoneLabel ?? ""));
+  if (games) {
+    return CAREER_KEYS.some((k) => card[k] !== undefined && card[k] !== null && card[k] !== "")
+      ? input
+      : ({ ...card, ...CAREER_SAMPLE } as ShareCardInput);
+  }
+  return {
+    ...GAMES_MILESTONE_SAMPLE,
+    playerName: card.playerName || GAMES_MILESTONE_SAMPLE.playerName,
+    ...(card.photoUrl ? { photoUrl: card.photoUrl } : {}),
+  } as ShareCardInput;
+}

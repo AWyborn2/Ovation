@@ -40,9 +40,17 @@ import {
 import { documentCoverage } from "./coverage";
 import { copyNotFound, TemplateLibraryError } from "./errors";
 import { initialFit, requestFit } from "./fit";
-import { asVersion2, sameValue, threeWayMerge } from "./merge";
+import {
+  asVersion2,
+  documentLayerIds,
+  sameDesign,
+  sameValue,
+  threeWayMerge,
+  withClubAdditions,
+} from "./merge";
 import {
   exactLibraryMatch,
+  libraryTemplateVersions,
   libraryVersionsByKind,
   suggestedLibraryOrigin,
   type LibraryVersionRow,
@@ -62,8 +70,13 @@ export type ClubTemplateOrigin = {
   look: { id: number; slug: string; name: string } | null;
 };
 
-/** The origin's current version, for working out "update available". */
-type OriginRow = ClubTemplateOrigin & { currentVersion: number };
+/** The origin's current version, for working out "update available" and "reset". */
+type OriginRow = ClubTemplateOrigin & {
+  currentVersion: number;
+  currentDocument: unknown;
+  /** Every layer id the template has used in any version (for edited copies' reset). */
+  layerIds?: Set<string>;
+};
 
 export type ClubTemplateView = {
   id: number;
@@ -89,11 +102,21 @@ export type ClubTemplateView = {
     lookName: string | null;
     /**
      * True when the template recorded no origin and this is the library
-     * template it is closest to (`suggestedLibraryOrigin`): taking it merges,
+     * template it is closest to (`suggestedLibraryOrigin`). Taking it on a
+     * template nobody edited takes the library's version as it is, keeping
+     * only the club's own added layers; on one the club edited it merges,
      * keeping the club's changes.
      */
     suggested: boolean;
   } | null;
+  /**
+   * "Reset to library layout" (Dec 2026): a template with the club's own
+   * changes, on its origin's current version, whose design isn't that
+   * version's. Resetting takes the library's version as it is, keeping only
+   * the club's own added layers (`withClubAdditions`). Also how a template
+   * whose Take update kept the old design gets the library's layout again.
+   */
+  resetAvailable: boolean;
   fitStatus: TemplateFitStatus;
   fitReport: TemplateFitReportColumn | null;
   coverage: TemplateCoverageColumn;
@@ -121,11 +144,36 @@ async function originsFor(rows: CardTemplateRow[]): Promise<Map<number, OriginRo
       lookSlug: templateLooksTable.slug,
       lookName: templateLooksTable.name,
       authorName: tenantsTable.name,
+      kind: libraryTemplatesTable.kind,
+      currentDocument: libraryTemplateVersionsTable.document,
     })
     .from(libraryTemplatesTable)
     .leftJoin(templateLooksTable, eq(templateLooksTable.id, libraryTemplatesTable.lookId))
     .leftJoin(tenantsTable, eq(tenantsTable.id, libraryTemplatesTable.authorTenantId))
+    .leftJoin(
+      libraryTemplateVersionsTable,
+      and(
+        eq(libraryTemplateVersionsTable.templateId, libraryTemplatesTable.id),
+        eq(libraryTemplateVersionsTable.version, libraryTemplatesTable.currentVersion),
+      ),
+    )
     .where(inArray(libraryTemplatesTable.id, ids));
+  // The layer ids of every version, for templates an edited copy could be reset to.
+  const resettable = new Set(
+    rows
+      .filter((r) => r.originTemplateId !== null && r.editedAt !== null)
+      .map((r) => r.originTemplateId!),
+  );
+  const history = await libraryTemplateVersions([...resettable]);
+  const kindOf = new Map(found.map((t) => [t.id, t.kind]));
+  const idsOf = (templateId: number) => {
+    const versions = history.get(templateId);
+    if (!versions) return undefined;
+    const out = new Set<string>();
+    for (const v of versions)
+      for (const id of documentLayerIds(v.document, kindOf.get(templateId) ?? "")) out.add(id);
+    return out;
+  };
   return new Map(
     found.map((t) => [
       t.id,
@@ -133,6 +181,8 @@ async function originsFor(rows: CardTemplateRow[]): Promise<Map<number, OriginRo
         templateId: t.id,
         version: 0,
         currentVersion: t.currentVersion,
+        currentDocument: t.currentDocument ?? null,
+        layerIds: idsOf(t.id),
         name: t.name,
         authorName: t.authorName ?? OVATION_AUTHOR,
         look:
@@ -146,12 +196,13 @@ async function originsFor(rows: CardTemplateRow[]): Promise<Map<number, OriginRo
 
 /**
  * Whether a copy is one an origin can be suggested for: a kind default with
- * no recorded origin that nobody edited (`adoptLibraryOrigins` recognises the
- * exact ones; the rest are offered their closest library template).
+ * no recorded origin (`adoptLibraryOrigins` recognises the unedited exact
+ * ones; the rest are offered their closest library template). One the club
+ * edited is offered it too, as a merge from the version it was most likely
+ * made from, keeping the club's changes (Dec 2026).
  */
 const suggestible = (row: CardTemplateRow) =>
   row.originTemplateId === null &&
-  row.editedAt === null &&
   row.isKindDefault &&
   row.baseKind !== null &&
   row.source === KIND_SOURCE;
@@ -165,11 +216,23 @@ async function suggestionsFor(rows: CardTemplateRow[]): Promise<Map<number, Libr
   for (const row of want) {
     const versions = byKind.get(row.baseKind!) ?? [];
     // An exact match is recognised by the next follow, not offered as an update.
-    if (exactLibraryMatch(row.adjustments, row.baseKind!, versions)) continue;
+    if (row.editedAt === null && exactLibraryMatch(row.adjustments, row.baseKind!, versions))
+      continue;
     const suggestion = suggestedLibraryOrigin(row.adjustments, row.baseKind!, versions);
     if (suggestion) out.set(row.id, suggestion);
   }
   return out;
+}
+
+/**
+ * Whether resetting an edited copy to its origin's current version would
+ * change its design (`withClubAdditions`: the library's version plus the
+ * club's own added layers). Unedited copies follow the library instead.
+ */
+function resetChanges(row: CardTemplateRow, kind: string, origin: OriginRow): boolean {
+  if (row.editedAt === null || origin.currentDocument === null || !origin.layerIds) return false;
+  const reset = withClubAdditions(origin.currentDocument, row.adjustments, kind, origin.layerIds);
+  return reset !== null && !sameDesign(reset.document, row.adjustments, kind);
 }
 
 function present(
@@ -184,6 +247,8 @@ function present(
 ): ClubTemplateView {
   const kind = row.baseKind ?? "";
   const origin = row.originTemplateId !== null ? origins.get(row.originTemplateId) : undefined;
+  const behind =
+    !!origin && row.originVersion !== null && origin.currentVersion > row.originVersion;
   const view: ClubTemplateView = {
     id: row.id,
     kind,
@@ -202,22 +267,22 @@ function present(
         }
       : null,
     edited: row.editedAt !== null,
-    updateAvailable:
-      origin && row.originVersion !== null && origin.currentVersion > row.originVersion
+    updateAvailable: behind
+      ? {
+          version: origin.currentVersion,
+          templateId: origin.templateId,
+          lookName: origin.look?.name ?? null,
+          suggested: false,
+        }
+      : opts.suggestion
         ? {
-            version: origin.currentVersion,
-            templateId: origin.templateId,
-            lookName: origin.look?.name ?? null,
-            suggested: false,
+            version: opts.suggestion.currentVersion,
+            templateId: opts.suggestion.templateId,
+            lookName: opts.suggestion.lookName,
+            suggested: true,
           }
-        : opts.suggestion
-          ? {
-              version: opts.suggestion.currentVersion,
-              templateId: opts.suggestion.templateId,
-              lookName: opts.suggestion.lookName,
-              suggested: true,
-            }
-          : null,
+        : null,
+    resetAvailable: !behind && !!origin && resetChanges(row, kind, origin),
     fitStatus: row.fitStatus,
     fitReport: row.fitReport,
     coverage: documentCoverage(row.adjustments, kind),
@@ -720,36 +785,83 @@ const cantMerge = () =>
       "This template has your own changes and they can't be matched to the library's version, so the update can't be merged. To use the new design, choose Use as default on it in the Library.",
   });
 
+/** "update": take the library's newer version. "reset": take its current version as it is again. */
+export type UpdateMode = "update" | "reset";
+
+/**
+ * How an update is saved:
+ * - `take`: an unedited copy of a recorded origin takes the library's version as it is.
+ * - `replace`: the library's version as it is plus the club's own added layers
+ *   (`withClubAdditions`): an unedited copy with a suggested origin, and every reset.
+ * - `merge`: the three-way merge, for a copy with the club's own changes.
+ */
+type UpdateHow = "take" | "replace" | "merge";
+
 /** What taking the update would save, worked out without writing anything. */
 type PlannedUpdate = {
   row: CardTemplateRow;
   kind: string;
+  mode: UpdateMode;
+  how: UpdateHow;
   originTemplateId: number;
-  /** The library version the copy came from (or, suggested, is closest to). */
+  /** The library version the copy came from (or, suggested, was most likely made from). */
   fromVersion: number | null;
   /** The template recorded no origin; this one is the closest (`suggestedLibraryOrigin`). */
   suggested: boolean;
-  /** The club's own changes (or a suggested origin) mean the update merges. */
-  merging: boolean;
   origin: NonNullable<Awaited<ReturnType<typeof currentLibraryVersion>>>;
   /** The document taking it saves, or null when the club's changes can't be merged. */
   document: unknown;
+  /** The club's own layers kept (`replace`). */
+  kept: string[];
   fit: { fitStatus: TemplateFitStatus; fitReport: TemplateFitReportColumn | null };
+  /** The saved document isn't one the library checked: it gets its own fit check. */
+  needsFit: boolean;
+  /**
+   * `edited_at` after saving: null when the result is exactly the library's
+   * version (so the copy follows the library again), a date when it holds the
+   * club's own content, undefined to leave it as it is.
+   */
+  editedAt: Date | null | undefined;
 };
 
 /**
  * Work out the update for one of the tenant's copies, server side: the origin
  * it records or, for an origin-less default, the one suggested for it (never
  * one the client names), the library's current version, and the document
- * taking it would save (the three-way merge for a copy with the club's own
- * changes or a suggested origin). Writes nothing.
+ * taking it would save. Writes nothing.
+ *
+ * - An unedited copy of a recorded origin takes the library's version as it
+ *   is (`take`), as it always has.
+ * - An unedited copy with a suggested origin takes the library's version as
+ *   it is too (`replace`, Dec 2026): nobody changed it, so where it differs
+ *   from the library that is the library's own history (an older version, a
+ *   pilot design), not the club's choice, and a merge would keep every such
+ *   difference as if it were the club's (Halls Head's milestone 2211 kept its
+ *   old tier label, tribute line and sponsor text). Only the club's own added
+ *   layers stay: layers whose id no version of that library template ever
+ *   used.
+ * - A copy with the club's own changes merges (`merge`, `threeWayMerge`):
+ *   against its recorded origin version or, suggested, the version it was
+ *   most likely made from (`likelyBaseVersion`), so the library's changes
+ *   since then come through and the club's real edits stay.
+ * - "reset" takes the origin's current version as it is again (`replace`),
+ *   for a copy with a recorded origin whose design isn't that version's.
  */
-async function planUpdate(tenantId: number, id: number): Promise<PlannedUpdate> {
+async function planUpdate(
+  tenantId: number,
+  id: number,
+  mode: UpdateMode = "update",
+): Promise<PlannedUpdate> {
   const row = await loadCopy(tenantId, id);
   const kind = row.baseKind ?? "";
   let originTemplateId = row.originTemplateId;
   let fromVersion = row.originVersion;
-  const suggested = originTemplateId === null;
+  const suggested = mode === "update" && originTemplateId === null;
+  if (originTemplateId === null && mode === "reset") {
+    throw new TemplateLibraryError(409, {
+      error: "This template didn't come from the library.",
+    });
+  }
   if (suggested) {
     const suggestion = (await suggestionsFor([row])).get(row.id);
     if (!suggestion) {
@@ -761,15 +873,62 @@ async function planUpdate(tenantId: number, id: number): Promise<PlannedUpdate> 
     fromVersion = suggestion.version;
   }
   const origin = await currentLibraryVersion(originTemplateId!);
-  if (!origin || origin.currentVersion <= (fromVersion ?? 0)) {
+  if (!origin) {
     throw new TemplateLibraryError(409, { error: "There is no newer version to take." });
   }
-  let document: unknown = structuredClone(origin.document);
-  let fit: PlannedUpdate["fit"] = { fitStatus: origin.fitStatus, fitReport: origin.fitReport };
-  const merging = suggested || row.editedAt !== null;
-  if (merging) {
+  if (mode === "update" && origin.currentVersion <= (fromVersion ?? 0)) {
+    throw new TemplateLibraryError(409, { error: "There is no newer version to take." });
+  }
+  const how: UpdateHow =
+    mode === "reset" || (suggested && row.editedAt === null)
+      ? "replace"
+      : row.editedAt !== null
+        ? "merge"
+        : "take";
+  const plan: PlannedUpdate = {
+    row,
+    kind,
+    mode,
+    how,
+    originTemplateId: originTemplateId!,
+    fromVersion,
+    suggested,
+    origin,
+    document: structuredClone(origin.document),
+    kept: [],
+    fit: { fitStatus: origin.fitStatus, fitReport: origin.fitReport },
+    needsFit: false,
+    editedAt: undefined,
+  };
+  if (how === "replace") {
+    const history = (await libraryTemplateVersions([plan.originTemplateId])).get(
+      plan.originTemplateId,
+    );
+    const libraryIds = new Set<string>();
+    for (const v of history ?? [])
+      for (const l of documentLayerIds(v.document, kind)) libraryIds.add(l);
+    const reset = withClubAdditions(origin.document, row.adjustments, kind, libraryIds);
+    if (reset && reset.kept.length > 0) {
+      plan.document = reset.document;
+      plan.kept = reset.kept;
+      plan.fit = initialFit();
+      plan.needsFit = true;
+      // The club's own layers are its content: the copy is its own from here.
+      plan.editedAt = row.editedAt ?? new Date();
+    } else {
+      // Exactly the library's version: it follows the library again.
+      plan.editedAt = null;
+    }
+    if (mode === "reset" && sameDesign(plan.document, row.adjustments, kind)) {
+      throw new TemplateLibraryError(409, {
+        error: "This template already has the library's layout.",
+      });
+    }
+  } else if (how === "merge") {
     const base =
-      fromVersion === null ? null : await libraryVersionDocument(originTemplateId!, fromVersion);
+      fromVersion === null
+        ? null
+        : await libraryVersionDocument(plan.originTemplateId, fromVersion);
     const merged =
       base === null
         ? null
@@ -778,20 +937,11 @@ async function planUpdate(tenantId: number, id: number): Promise<PlannedUpdate> 
             mergeable(base, kind),
             mergeable(origin.document, kind),
           );
-    document = merged ? merged.document : null;
-    fit = initialFit();
+    plan.document = merged ? merged.document : null;
+    plan.fit = initialFit();
+    plan.needsFit = true;
   }
-  return {
-    row,
-    kind,
-    originTemplateId: originTemplateId!,
-    fromVersion,
-    suggested,
-    merging,
-    origin,
-    document,
-    fit,
-  };
+  return plan;
 }
 
 export type ClubTemplateUpdatePreview = {
@@ -802,8 +952,13 @@ export type ClubTemplateUpdatePreview = {
   name: string;
   lookName: string | null;
   suggested: boolean;
+  /** "update" or "reset". */
+  mode: UpdateMode;
+  /** Taking it merges, keeping the club's changes (otherwise it takes the library's version as it is). */
   merges: boolean;
-  /** What Take update saves (the merge, keeping the club's changes), or null when it can't merge. */
+  /** The club's own layers kept alongside the library's version (ids). */
+  keptLayers: string[];
+  /** What Take update saves, or null when it can't merge. */
   document: unknown;
   /** The library's new version as it is, before the club's changes. */
   libraryDocument: unknown;
@@ -812,15 +967,16 @@ export type ClubTemplateUpdatePreview = {
 };
 
 /**
- * The "See update" preview (Dec 2026): the same plan Take update saves, for the
- * same copy (the tenant's own, its origin or suggested origin resolved here),
- * without writing anything.
+ * The "See update" and "Reset to library layout" preview (Dec 2026): the
+ * same plan Take update saves, for the same copy (the tenant's own, its
+ * origin or suggested origin resolved here), without writing anything.
  */
 export async function previewUpdate(
   tenantId: number,
   id: number,
+  mode: UpdateMode = "update",
 ): Promise<ClubTemplateUpdatePreview> {
-  const plan = await planUpdate(tenantId, id);
+  const plan = await planUpdate(tenantId, id, mode);
   const [t] = await db
     .select({
       name: libraryTemplatesTable.name,
@@ -837,7 +993,9 @@ export async function previewUpdate(
     name: t ? templateDisplayName(t.name, t.kind, t.lookName) : "The library template",
     lookName: t?.lookName ?? null,
     suggested: plan.suggested,
-    merges: plan.merging,
+    mode: plan.mode,
+    merges: plan.how === "merge",
+    keptLayers: plan.kept,
     document: plan.document,
     libraryDocument: plan.origin.document,
     error: plan.document === null ? cantMerge().message : null,
@@ -845,32 +1003,35 @@ export async function previewUpdate(
 }
 
 /**
- * Take the library's newer version (ADR-011 §3, T6.1).
+ * Take the library's newer version (ADR-011 §3, T6.1), or, with "reset", its
+ * current version again (see `planUpdate` for what each copy saves).
  *
  * - An unedited copy takes the document as it is and stays unedited.
- * - A copy with the club's own changes ("Your design") merges it
- *   (`threeWayMerge` against the version it came from): every layer the club
+ * - An unedited kind default with no recorded origin takes its suggested
+ *   origin's current version as it is, plus the club's own added layers, and
+ *   records that origin. With no added layers it stays unedited, so it
+ *   follows the library from then on; with some it is the club's own.
+ * - A copy with the club's own changes merges it (`threeWayMerge` against the
+ *   version it came from, or was most likely made from): every layer the club
  *   changed keeps the club's version, layers the club left as the library
  *   made them take the new version, new library layers are added and layers
  *   the club deleted stay deleted. It stays the club's own.
- * - A kind default with no recorded origin is merged the same way against the
- *   library version it is closest to (`suggestedLibraryOrigin`), resolved here
- *   and never taken from the client. It then records that template as its
- *   origin and, holding the club's own differences, counts as the club's own
- *   from then on.
+ * - A reset takes the origin's current version as it is, plus the club's own
+ *   added layers; with none it is unedited again and follows the library.
  *
  * Either way `origin_version` moves to the current version and the copy's
  * own `version` goes up. A version 1 document is read the renderer's way and
- * saved as version 2. A merged document is new, so it gets its own fit check.
+ * saved as version 2. A document the library didn't check gets its own fit check.
  */
 export async function takeUpdate(
   tenantId: number,
   id: number,
   baseVersion: number,
   adminId: number | null,
+  mode: UpdateMode = "update",
 ): Promise<CardTemplateRow> {
-  const plan = await planUpdate(tenantId, id);
-  const { row, kind, suggested, merging, document, fit } = plan;
+  const plan = await planUpdate(tenantId, id, mode);
+  const { row, kind, suggested, document, fit } = plan;
   if (row.version !== baseVersion) throw await conflict(row);
   if (document === null) throw cantMerge();
   const [saved] = await db
@@ -881,8 +1042,7 @@ export async function takeUpdate(
       originVersion: plan.origin.currentVersion,
       version: row.version + 1,
       ...fit,
-      // A suggested origin's merge holds the club's own differences.
-      ...(suggested ? { editedAt: new Date() } : {}),
+      ...(plan.editedAt !== undefined ? { editedAt: plan.editedAt } : {}),
       updatedAt: new Date(),
       updatedByAdminId: adminId,
     })
@@ -892,15 +1052,16 @@ export async function takeUpdate(
         eq(cardTemplatesTable.id, id),
         eq(cardTemplatesTable.version, row.version),
         suggested
-          ? and(isNull(cardTemplatesTable.originTemplateId), isNull(cardTemplatesTable.editedAt))
-          : row.editedAt !== null
-            ? isNotNull(cardTemplatesTable.editedAt)
-            : isNull(cardTemplatesTable.editedAt),
+          ? isNull(cardTemplatesTable.originTemplateId)
+          : eq(cardTemplatesTable.originTemplateId, row.originTemplateId!),
+        row.editedAt !== null
+          ? isNotNull(cardTemplatesTable.editedAt)
+          : isNull(cardTemplatesTable.editedAt),
       ),
     )
     .returning();
   if (!saved) throw await conflict(await loadCopy(tenantId, id));
-  if (merging) {
+  if (plan.needsFit) {
     requestFit(
       { kind: "copy", tenantId, copyId: saved.id, version: saved.version },
       document,

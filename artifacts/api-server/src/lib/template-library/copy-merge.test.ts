@@ -463,7 +463,7 @@ describe("origin-less flat-layer defaults", () => {
     expect(card.templateRef).toEqual({ copyId: def.id, version: 7 });
   });
 
-  it("a customised flat default isn't adopted; it is offered the update and Take update merges", async () => {
+  it("a customised flat default isn't adopted; it is offered the update and Take update takes the library's version", async () => {
     const club = await tenant(7);
     const doc = flat(BC_OLD);
     const player = doc.layers.find((l) => l.id === "player-1")!;
@@ -491,19 +491,20 @@ describe("origin-less flat-layer defaults", () => {
 
     const taken = await as(club).post(`/club-templates/${def.id}/update`, { baseVersion: 6 });
     expect(taken.status).toBe(200);
+    // Nobody edited it, so its difference is the library's history, not the
+    // club's: it takes the library's version as it is and stays unedited.
     expect(taken.body).toMatchObject({
-      edited: true,
+      edited: false,
       updateAvailable: null,
       version: 7,
       basedOn: { templateId: bcTemplate, version: 2 },
     });
-    const merged = taken.body.document as Doc;
-    // Saved as version 2, with the library's new layers and the club's change kept.
-    expect(merged.formatVersion).toBe(2);
-    for (const id of BC_NEW) expect(layerIds(merged)).toContain(id);
-    expect((layer(merged, "player-1")!.style as { color: string }).color).toBe("#123456");
-    // A layer the club never changed is now the library's current one.
-    expect(layer(merged, "sponsor-1")).toEqual(layer(BC_CURRENT, "sponsor-1"));
+    const saved = taken.body.document as Doc;
+    // Saved as version 2: the library's current version, its new layers in.
+    expect(saved.formatVersion).toBe(2);
+    expect(saved).toEqual(BC_CURRENT);
+    for (const id of BC_NEW) expect(layerIds(saved)).toContain(id);
+    expect(layer(saved, "player-1")).toEqual(layer(BC_CURRENT, "player-1"));
   });
 
   it("leaves origin-less templates that aren't defaults alone (the legacy pack rows)", async () => {
@@ -521,7 +522,7 @@ describe("origin-less flat-layer defaults", () => {
     expect(row).toMatchObject({ updateAvailable: null });
   });
 
-  it("See update previews the merge for a flagged default without writing, for its own club's admins only", async () => {
+  it("See update previews a flagged default's update without writing, for its own club's admins only", async () => {
     const club = await tenant(9);
     const other = await tenant(10);
     const doc = flat(BC_OLD);
@@ -547,13 +548,15 @@ describe("origin-less flat-layer defaults", () => {
         name: "Flat Classic Milestone",
         lookName: "Flat Classic",
         suggested: true,
-        merges: true,
+        merges: false,
+        keptLayers: [],
         error: null,
       });
       expect(res.body.libraryDocument).toEqual(BC_CURRENT);
-      const merged = res.body.document as Doc;
-      for (const id of BC_NEW) expect(layerIds(merged)).toContain(id);
-      expect((layer(merged, "player-1")!.style as { color: string }).color).toBe("#abcdef");
+      // Unedited: the library's version as it is.
+      const after = res.body.document as Doc;
+      expect(after).toEqual(BC_CURRENT);
+      for (const id of BC_NEW) expect(layerIds(after)).toContain(id);
       // Nothing written.
       expect(await readCopy(def.id)).toEqual(before);
 
@@ -577,7 +580,7 @@ describe("origin-less flat-layer defaults", () => {
     }
   });
 
-  it("Take update on a flagged default records the origin, bumps the version, and follow then merges it as the club's own", async () => {
+  it("Take update on a flagged default records the origin, bumps the version, and follow then keeps it current", async () => {
     const club = await tenant(11);
     const doc = flat(BC_OLD);
     const player = doc.layers.find((l) => l.id === "player-1")!;
@@ -589,15 +592,19 @@ describe("origin-less flat-layer defaults", () => {
     expect(taken.status).toBe(200);
     expect(taken.body).toMatchObject({
       version: 7,
-      edited: true,
+      edited: false,
       isDefault: true,
       waitingDrafts: 1,
       updateAvailable: null,
       basedOn: { templateId: bcTemplate, version: 2 },
     });
     const saved = await readCopy(def.id);
-    expect(saved).toMatchObject({ originTemplateId: bcTemplate, originVersion: 2, version: 7 });
-    expect(saved.editedAt).not.toBeNull();
+    expect(saved).toMatchObject({
+      originTemplateId: bcTemplate,
+      originVersion: 2,
+      version: 7,
+      editedAt: null,
+    });
     // The waiting card is offered, then applied, at the new version.
     const applied = await as(club).post(`/club-templates/${def.id}/apply`, {
       version: 7,
@@ -607,8 +614,7 @@ describe("origin-less flat-layer defaults", () => {
     expect(applied.body.changed).toBe(1);
     expect((await readDraft(waiting.id)).templateRef).toEqual({ copyId: def.id, version: 7 });
 
-    // A later library version that only adds a layer reaches it by the edited
-    // copy's additive merge, keeping the club's change.
+    // A later library version reaches it by the follow, as any unedited copy.
     const extra = structuredClone(BC_CURRENT);
     const base = extra.pages.card!.layers[0]!;
     extra.pages.card!.layers.push({ ...base, id: "flagged-follow-new" });
@@ -624,13 +630,15 @@ describe("origin-less flat-layer defaults", () => {
       .set({ currentVersion: 3 })
       .where(eq(libraryTemplatesTable.id, bcTemplate));
     const summary = await followLibraryUpdates([bcTemplate]);
-    expect(summary.merged).toBeGreaterThanOrEqual(1);
+    expect(summary.copies).toBeGreaterThanOrEqual(1);
     const after = await readCopy(def.id);
-    expect(after).toMatchObject({ originTemplateId: bcTemplate, originVersion: 3, version: 8 });
-    expect(after.editedAt).not.toBeNull();
+    expect(after).toMatchObject({
+      originTemplateId: bcTemplate,
+      originVersion: 3,
+      version: 8,
+      editedAt: null,
+    });
+    expect(after.adjustments).toEqual(extra);
     expect(layerIds(after.adjustments)).toContain("flagged-follow-new");
-    expect((layer(after.adjustments, "player-1")!.style as { color: string }).color).toBe(
-      "#654321",
-    );
   });
 });
