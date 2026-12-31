@@ -17,6 +17,7 @@ import { handleAdminMutationError } from "@/lib/admin-auth";
 import { LoadingState } from "@/components/data-states";
 import { useConfirm } from "@/components/confirm-dialog";
 import { currentSeasonStart, formatSeason } from "./helpers";
+import { VoteCountRounds } from "./vote-count-rounds";
 
 type Draft = VoteSheetPreview & { grade: string; include: boolean };
 
@@ -282,35 +283,35 @@ export function VoteCountManager({
         ) : (
           <ul className="divide-y divide-border rounded-md border border-border bg-background">
             {(counts.data ?? []).map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
-              >
-                <span>
-                  <span className="font-medium">{c.grade}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · {c.rounds.length} rounds · {leadersText(c.rows)}
+              <li key={c.id} className="space-y-2 p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <span className="font-medium">{c.grade}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {c.rounds.length} rounds · {leadersText(c.rows)}
+                    </span>
                   </span>
-                </span>
-                <span className="flex gap-2">
-                  <Button
-                    size="sm"
-                    disabled={finalise.isPending}
-                    aria-label={`Record the ${c.grade} winner`}
-                    onClick={() => record(c)}
-                  >
-                    Record winner
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Delete the ${c.grade} count`}
-                    onClick={() => drop(c)}
-                  >
-                    Delete
-                  </Button>
-                </span>
+                  <span className="flex gap-2">
+                    <Button
+                      size="sm"
+                      disabled={finalise.isPending}
+                      aria-label={`Record the ${c.grade} winner`}
+                      onClick={() => record(c)}
+                    >
+                      Record winner
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Delete the ${c.grade} count`}
+                      onClick={() => drop(c)}
+                    >
+                      Delete
+                    </Button>
+                  </span>
+                </div>
+                <VoteCountRounds count={c} onChanged={refresh} />
               </li>
             ))}
           </ul>

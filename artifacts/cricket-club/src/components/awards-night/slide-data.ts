@@ -19,6 +19,8 @@ export interface VoteRoundData {
   grade: string;
   /** "Round 5". */
   label: string;
+  /** The match the round was: "v Mandurah · 13/12/2025". */
+  match?: string | null;
   votes: { name: string; votes: number }[];
   ladder: VoteLadderEntry[];
   dropped: { name: string; total: number; previousIndex: number }[];
@@ -60,6 +62,7 @@ export function voteRoundData(
   if (!rows.every((r) => isObject(r) && str(r.name))) return null;
   return {
     ...(d as unknown as VoteRoundData),
+    match: str(d.match) ? d.match : null,
     dropped: Array.isArray(d.dropped) ? (d.dropped as VoteRoundData["dropped"]) : [],
   };
 }
@@ -109,7 +112,15 @@ export function voteCountSlides(count: VoteCount, takenIds: ReadonlySet<string>)
     return next;
   };
   const base = { awardId: null, notes: "", skip: false, transition: null };
-  const rounds = voteCountRounds(count.rounds, count.rows);
+  const links = count.roundLinks ?? [];
+  const rounds = voteCountRounds(count.rounds, count.rows).map((r, i) => ({
+    ...r,
+    link: links[i] ?? null,
+  }));
+  // A round nobody polled in has no slide; the presenter's notes say why.
+  const quiet = rounds
+    .filter((r) => r.empty)
+    .map((r) => `${r.label}: no votes${r.link?.note ? ` (${r.link.note})` : ""}`);
   return [
     {
       ...base,
@@ -117,29 +128,35 @@ export function voteCountSlides(count: VoteCount, takenIds: ReadonlySet<string>)
       type: "section",
       heading: `${count.awardTitle} · ${count.grade}`.slice(0, 120),
       body: null,
+      notes: quiet.join("\n").slice(0, 2000),
       data: null,
     },
-    ...rounds.map((r): NewSlide => {
-      const data: VoteRoundData = {
-        kind: "voteRound",
-        title: count.awardTitle,
-        grade: count.grade,
-        label: r.label,
-        votes: r.votes,
-        ladder: r.ladder,
-        dropped: r.dropped,
-        final: r.final,
-      };
-      return {
-        ...base,
-        id: id(),
-        type: "voteRound",
-        heading: `${count.grade} · ${r.label}`.slice(0, 120),
-        body: roundBody(r),
-        notes: r.votes.map((v) => `${votesText(v.votes)}: ${v.name}`).join("\n"),
-        data: data as unknown as Record<string, unknown>,
-      };
-    }),
+    ...rounds
+      .filter((r) => !r.empty)
+      .map((r): NewSlide => {
+        const data: VoteRoundData = {
+          kind: "voteRound",
+          title: count.awardTitle,
+          grade: count.grade,
+          label: r.label,
+          match: r.link?.note ?? null,
+          votes: r.votes,
+          ladder: r.ladder,
+          dropped: r.dropped,
+          final: r.final,
+        };
+        return {
+          ...base,
+          id: id(),
+          type: "voteRound",
+          heading: `${count.grade} · ${r.label}`.slice(0, 120),
+          body: roundBody(r),
+          notes: [r.link?.note, ...r.votes.map((v) => `${votesText(v.votes)}: ${v.name}`)]
+            .filter(Boolean)
+            .join("\n"),
+          data: data as unknown as Record<string, unknown>,
+        };
+      }),
   ];
 }
 

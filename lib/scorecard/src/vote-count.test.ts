@@ -5,6 +5,9 @@ import {
   voteCountLeaders,
   voteCountRounds,
   voteRoundLabel,
+  linkVoteRounds,
+  parseVoteRoundRef,
+  type VoteRoundMatch,
 } from "./vote-count";
 
 describe("parseVoteSheet", () => {
@@ -16,13 +19,15 @@ describe("parseVoteSheet", () => {
       ["Alex Sample *", "5", "2", "0", "3", "0"],
       ["Total", "13", "5", "0", "5", "3"],
     ])!;
-    // R2: nobody polled, so the round is left out.
-    expect(sheet.rounds).toEqual(["R1", "R3", "GF"]);
+    // R2: nobody polled. The round is kept, so it can say why (a bye, a washout).
+    expect(sheet.rounds).toEqual(["R1", "R2", "R3", "GF"]);
     expect(sheet.rows).toEqual([
-      { name: "Sam Example", votes: [3, 2, 3] },
-      { name: "Alex Sample", votes: [2, 3, 0] },
+      { name: "Sam Example", votes: [3, 0, 2, 3] },
+      { name: "Alex Sample", votes: [2, 0, 3, 0] },
     ]);
-    expect(sheet.warnings).toEqual(["1 round with no votes was left out."]);
+    expect(sheet.warnings).toEqual([
+      "1 round has no votes (a bye, a washout or a forfeit). It is kept, with no slide on the night.",
+    ]);
   });
 
   it("ignores unnamed subtotal columns, mid-sheet Total rows and blank rows", () => {
@@ -50,8 +55,8 @@ describe("parseVoteSheet", () => {
       ["A One", "-", "3", "3"],
       ["B Two", "-", "2", "2"],
     ])!;
-    expect(sheet.rounds).toEqual(["Match Day 2 (T20 Rd 1)"]);
-    expect(sheet.rows[0]).toEqual({ name: "A One", votes: [3] });
+    expect(sheet.rounds).toEqual(["Match Day 1", "Match Day 2 (T20 Rd 1)"]);
+    expect(sheet.rows[0]).toEqual({ name: "A One", votes: [null, 3] });
   });
 
   it("adds a repeated player together and says so", () => {
@@ -92,6 +97,8 @@ describe("labels and names", () => {
     expect(voteRoundLabel("PF")).toBe("Preliminary Final");
     expect(voteRoundLabel("GF")).toBe("Grand Final");
     expect(voteRoundLabel("Match Day 3")).toBe("Match Day 3");
+    expect(voteRoundLabel("T20 R1")).toBe("T20 Round 1");
+    expect(voteRoundLabel("T20 SF")).toBe("T20 Semi Final");
   });
   it("drops a scorer's star", () => {
     expect(cleanVoteName("  Jo   Phelps * ")).toBe("Jo Phelps");
@@ -136,5 +143,72 @@ describe("voteCountRounds", () => {
     ];
     expect(voteCountRounds(["R1"], level)[0].ladder.map((e) => e.rank)).toEqual([1, 1, 3]);
     expect(voteCountLeaders(level).map((l) => l.name)).toEqual(["A", "B"]);
+  });
+});
+
+describe("linking rounds to matches", () => {
+  const match = (over: Partial<VoteRoundMatch> & { id: number }): VoteRoundMatch => ({
+    round: null,
+    stage: null,
+    competition: "B Grade",
+    opponent: "Mandurah",
+    matchDate: "2025-12-13",
+    abandoned: false,
+    result: "Won",
+    ...over,
+  });
+  const matches = [
+    match({ id: 1, round: 1 }),
+    match({ id: 2, round: 2, abandoned: true, result: null, opponent: "Pinjarra" }),
+    match({ id: 4, round: 4, result: "Won on forfeit" }),
+    match({ id: 11, round: 1, competition: "T20: B Grade", opponent: "Waroona" }),
+    match({ id: 12, stage: "Semi Final", competition: "T20: B Grade" }),
+    match({ id: 13, stage: "Grand Final", competition: "T20: B Grade" }),
+  ];
+
+  it("reads what a heading says about its match", () => {
+    expect(parseVoteRoundRef("R7")).toEqual({ t20: false, round: 7, stage: null });
+    expect(parseVoteRoundRef("T20 SF")).toEqual({ t20: true, round: null, stage: "Semi Final" });
+    expect(parseVoteRoundRef("Match Day 8 (T20 Rd 1)")).toEqual({
+      t20: true,
+      round: 1,
+      stage: null,
+    });
+    expect(parseVoteRoundRef("Match Day 12 (B-E Round 8)")).toEqual({
+      t20: false,
+      round: 8,
+      stage: null,
+    });
+    expect(parseVoteRoundRef("Match Day 2")).toBeNull();
+  });
+
+  it("finds each round's match in its own competition, and says why a round had no votes", () => {
+    const links = linkVoteRounds(
+      ["R1", "R2", "R3", "R4", "T20 R1", "T20 SF", "T20 F", "Gala"],
+      matches,
+    );
+    expect(links.map((l) => [l.matchId, l.status, l.note])).toEqual([
+      [1, "played", "v Mandurah · 13/12/2025"],
+      [2, "abandoned", "v Pinjarra · 13/12/2025 · abandoned"],
+      [null, "bye", "Bye, no match"],
+      [4, "forfeit", "v Mandurah · 13/12/2025 · forfeit"],
+      [11, "played", "v Waroona · 13/12/2025"],
+      [12, "played", "v Mandurah · 13/12/2025"],
+      [13, "played", "v Mandurah · 13/12/2025"],
+      [null, "unlinked", null],
+    ]);
+    expect(links.every((l) => !l.chosen)).toBe(true);
+  });
+
+  it("takes an admin's own pick over the heading, and guesses nothing without matches", () => {
+    const links = linkVoteRounds(["R1", "R2", "R3"], matches, [4, 0, null]);
+    expect(links.map((l) => [l.matchId, l.status, l.chosen])).toEqual([
+      [4, "forfeit", true],
+      [null, "bye", true],
+      [null, "bye", false],
+    ]);
+    // A pick that is no longer one of the club's matches falls back to the heading.
+    expect(linkVoteRounds(["R1"], matches, [999])[0]).toMatchObject({ matchId: 1, chosen: false });
+    expect(linkVoteRounds(["R3"], [])[0]).toMatchObject({ status: "unlinked" });
   });
 });

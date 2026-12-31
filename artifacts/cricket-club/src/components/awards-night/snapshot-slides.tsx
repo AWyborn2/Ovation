@@ -137,6 +137,15 @@ export function VoteRoundSlide({
       >
         {data.label}
       </h2>
+      {data.match && (
+        <p
+          className="absolute"
+          data-testid="vote-round-match"
+          style={{ right: "4cqw", top: "3.4cqw", fontSize: "1.5cqw", opacity: 0.75 }}
+        >
+          {data.match}
+        </p>
+      )}
 
       <div
         className="absolute flex"

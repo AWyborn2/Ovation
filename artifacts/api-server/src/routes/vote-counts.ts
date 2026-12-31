@@ -12,6 +12,9 @@ import {
   FinaliseVoteCountBody,
   FinaliseVoteCountParams,
   ListAwardsNightAchievementsParams,
+  ListVoteCountMatchesParams,
+  SetVoteCountRoundMatchesBody,
+  SetVoteCountRoundMatchesParams,
   ListVoteCountsQueryParams,
   ParseVoteCountFileParams,
   SaveVoteCountBody,
@@ -30,6 +33,7 @@ import { defaultPlayerPhotos, stampSeasonWinners } from "../lib/award-record";
 import { seasonAchievements } from "../lib/award-season-feats";
 import { gradeSeasonLines, type SeasonStatLine } from "../lib/stat-awards";
 import { readVoteCountFile, VoteCountFileError } from "../lib/vote-count-upload";
+import { countMatches, matchOptionLabel, withRoundLinks } from "../lib/vote-count-links";
 
 /**
  * Vote counts (awards night part 2): a club uploads its own count spreadsheet
@@ -131,6 +135,25 @@ router.put(
       res.status(400).json({ error: "Every player needs a name and one entry per round." });
       return;
     }
+    // A corrected upload keeps the club's own match picks while the rounds are
+    // the same; new rounds start again from their headings.
+    const [before] = await db
+      .select({
+        rounds: awardVoteCountsTable.rounds,
+        roundMatches: awardVoteCountsTable.roundMatches,
+      })
+      .from(awardVoteCountsTable)
+      .where(
+        and(
+          eq(awardVoteCountsTable.awardId, award.id),
+          eq(awardVoteCountsTable.season, body.data.season),
+          eq(awardVoteCountsTable.grade, grade),
+        ),
+      );
+    const roundMatches =
+      before && JSON.stringify(before.rounds) === JSON.stringify(rounds)
+        ? before.roundMatches
+        : null;
     const [saved] = await db
       .insert(awardVoteCountsTable)
       .values({ tenantId, awardId: award.id, season: body.data.season, grade, rounds, rows })
@@ -140,10 +163,11 @@ router.put(
           awardVoteCountsTable.season,
           awardVoteCountsTable.grade,
         ],
-        set: { rounds, rows, updatedAt: new Date() },
+        set: { rounds, rows, roundMatches, updatedAt: new Date() },
       })
       .returning();
-    res.json({ ...saved, awardTitle: award.title });
+    const [linked] = await withRoundLinks(tenantId, [saved!]);
+    res.json({ ...linked, awardTitle: award.title });
   },
 );
 
@@ -167,10 +191,79 @@ router.get("/award-vote-counts", requireAdmin, async (req, res): Promise<void> =
       ),
     )
     .orderBy(asc(awardsTable.displayOrder), asc(awardVoteCountsTable.id));
+  const linked = await withRoundLinks(
+    getTenantId(req),
+    rows.map((r) => ({ ...r.count, awardTitle: r.awardTitle })),
+  );
+  res.set("Cache-Control", "no-store").json(linked);
+});
+
+// The matches a count's rounds can be linked to: the club's own, in the
+// count's grade and season.
+router.get("/award-vote-counts/:countId/matches", requireAdmin, async (req, res): Promise<void> => {
+  const params = ListVoteCountMatchesParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const tenantId = getTenantId(req);
+  const count = await ownCount(tenantId, params.data.countId);
+  if (!count) {
+    res.status(404).json({ error: "Vote count not found" });
+    return;
+  }
+  const matches = await countMatches(tenantId, count.grade, count.season);
   res
     .set("Cache-Control", "no-store")
-    .json(rows.map((r) => ({ ...r.count, awardTitle: r.awardTitle })));
+    .json(matches.map((m) => ({ id: m.id, label: matchOptionLabel(m) })));
 });
+
+router.put(
+  "/award-vote-counts/:countId/round-matches",
+  requireAdmin,
+  requireEntitlement("curation"),
+  async (req, res): Promise<void> => {
+    const params = SetVoteCountRoundMatchesParams.safeParse(req.params);
+    const body = SetVoteCountRoundMatchesBody.safeParse(req.body);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    if (!body.success) {
+      res.status(400).json({ error: body.error.message });
+      return;
+    }
+    const tenantId = getTenantId(req);
+    const count = await ownCount(tenantId, params.data.countId);
+    if (!count) {
+      res.status(404).json({ error: "Vote count not found" });
+      return;
+    }
+    const picks = body.data.matchIds;
+    if (picks.length !== count.rounds.length) {
+      res.status(400).json({ error: "Send one entry per round." });
+      return;
+    }
+    // Only this club's own matches for the count's grade and season.
+    const own = new Set((await countMatches(tenantId, count.grade, count.season)).map((m) => m.id));
+    if (picks.some((id) => id != null && id !== 0 && !own.has(id))) {
+      res.status(422).json({ error: "That match isn't one of this club's for the grade." });
+      return;
+    }
+    const roundMatches = picks.every((id) => id == null) ? null : picks;
+    const [saved] = await db
+      .update(awardVoteCountsTable)
+      .set({ roundMatches, updatedAt: new Date() })
+      .where(eq(awardVoteCountsTable.id, count.id))
+      .returning();
+    const [award] = await db
+      .select({ title: awardsTable.title })
+      .from(awardsTable)
+      .where(eq(awardsTable.id, count.awardId));
+    const [linked] = await withRoundLinks(tenantId, [saved!]);
+    res.json({ ...linked, awardTitle: award?.title ?? "" });
+  },
+);
 
 router.delete(
   "/award-vote-counts/:countId",

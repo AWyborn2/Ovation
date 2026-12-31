@@ -4400,6 +4400,60 @@ paths:
         "422":
           description: A name that is not on the count
 
+  /award-vote-counts/{countId}/matches:
+    get:
+      operationId: listVoteCountMatches
+      tags: [awards]
+      summary: The club's matches a count's rounds can be linked to (admin)
+      parameters:
+        - name: countId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The grade's matches for the count's season, in the order played
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VoteCountMatchOption"
+        "404":
+          description: Not found
+
+  /award-vote-counts/{countId}/round-matches:
+    put:
+      operationId: setVoteCountRoundMatches
+      tags: [awards]
+      summary: Set which match each round of a count belongs to (admin, curation)
+      parameters:
+        - name: countId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoteCountRoundMatchesInput"
+      responses:
+        "200":
+          description: The count with its rounds linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoteCount"
+        "400":
+          description: Not one entry per round
+        "404":
+          description: Not found
+        "422":
+          description: A match that is not one of this club's
+
   /award-points:
     get:
       operationId: listPublicPointsLeaderboards
@@ -20807,7 +20861,7 @@ components:
 
     VoteCount:
       type: object
-      required: [id, awardId, awardTitle, season, grade, rounds, rows, updatedAt]
+      required: [id, awardId, awardTitle, season, grade, rounds, rows, roundLinks, updatedAt]
       properties:
         id:
           type: integer
@@ -20827,9 +20881,55 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/VoteCountRow"
+        roundLinks:
+          type: array
+          description: One per round, in order. The club's match for the round, and why a round had no votes.
+          items:
+            $ref: "#/components/schemas/VoteRoundLink"
         updatedAt:
           type: string
           format: date-time
+
+    VoteRoundLink:
+      type: object
+      required: [round, label, matchId, status, note, chosen]
+      properties:
+        round:
+          type: string
+        label:
+          type: string
+        matchId:
+          type: [integer, "null"]
+        status:
+          type: string
+          enum: [played, abandoned, forfeit, bye, unlinked]
+        note:
+          type: [string, "null"]
+          description: The opponent and date, or why there was no match.
+        chosen:
+          type: boolean
+          description: Set by an admin, not worked out from the round's heading.
+
+    VoteCountMatchOption:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+
+    VoteCountRoundMatchesInput:
+      type: object
+      required: [matchIds]
+      properties:
+        matchIds:
+          type: array
+          maxItems: 60
+          description: One per round. A match id, 0 for no match (a bye), or null to work it out from the heading.
+          items:
+            type: [integer, "null"]
+            minimum: 0
 
     VoteSheetPreview:
       type: object
