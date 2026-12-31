@@ -4563,6 +4563,9 @@ export interface HonourBoardOverrideInput {
   note?: string;
 }
 
+/**
+ * voted (captains' 3-2-1 ballots), points (a points tally from match stats), stat (a batting or bowling measure for one grade, under the club's qualifying rules), count (a vote count uploaded from the club's spreadsheet) or manual (the admin records the winner).
+ */
 export type AwardMechanism = typeof AwardMechanism[keyof typeof AwardMechanism];
 
 
@@ -4570,7 +4573,229 @@ export const AwardMechanism = {
   voted: 'voted',
   points: 'points',
   manual: 'manual',
+  stat: 'stat',
+  count: 'count',
 } as const;
+
+export type StatAwardRuleMetric = typeof StatAwardRuleMetric[keyof typeof StatAwardRuleMetric];
+
+
+export const StatAwardRuleMetric = {
+  runs: 'runs',
+  battingAverage: 'battingAverage',
+  wickets: 'wickets',
+  bowlingAverage: 'bowlingAverage',
+} as const;
+
+/**
+ * When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner).
+ */
+export type StatAwardRuleFallback = typeof StatAwardRuleFallback[keyof typeof StatAwardRuleFallback];
+
+
+export const StatAwardRuleFallback = {
+  aggregate: 'aggregate',
+  nextBest: 'nextBest',
+  none: 'none',
+} as const;
+
+/**
+ * What decides a stat award and who qualifies. The grade is the award's pointsGrade.
+ */
+export interface StatAwardRule {
+  metric: StatAwardRuleMetric;
+  includeFinals: boolean;
+  /**
+     * Share of the grade's games a player must have played (33.34 is a third).
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  minGamesPercent: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  minGames: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  minRuns: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  minWickets: number | null;
+  /** When nobody meets every rule: aggregate (most runs or wickets among players with enough games), nextBest (the same measure among players with enough games) or none (no suggested winner). */
+  fallback: StatAwardRuleFallback;
+}
+
+export interface StatAwardCandidate {
+  /** Identifies this player on this list; pass it back to record them as the winner. */
+  key: string;
+  place: number;
+  /**
+     * The player's id in the club's own space; null when not linked or private.
+     * @nullable
+     */
+  playerId: number | null;
+  name: string;
+  games: number;
+  innings: number;
+  notOuts: number;
+  runs: number;
+  wickets: number;
+  runsConceded: number;
+  /** @nullable */
+  value: number | null;
+  valueLabel: string;
+  /** @nullable */
+  battingAverage: number | null;
+  /** @nullable */
+  bowlingAverage: number | null;
+  qualified: boolean;
+  /** Why the player does not qualify; empty when they do. */
+  reasons: string[];
+  /** The season stat line that goes on the winner's slide. */
+  statLine: string;
+  /** One of the suggested winners under the rule. */
+  suggested: boolean;
+}
+
+export type StatAwardLeaderboardTier = typeof StatAwardLeaderboardTier[keyof typeof StatAwardLeaderboardTier];
+
+
+export const StatAwardLeaderboardTier = {
+  qualified: 'qualified',
+  gamesOnly: 'gamesOnly',
+  anyone: 'anyone',
+  none: 'none',
+} as const;
+
+export interface StatAwardLeaderboard {
+  awardId: number;
+  season: number;
+  grade: string;
+  rule: StatAwardRule;
+  /** Games the club played in the grade that season. */
+  teamGames: number;
+  gamesNeeded: number;
+  tier: StatAwardLeaderboardTier;
+  explanation: string;
+  candidates: StatAwardCandidate[];
+}
+
+export interface VoteCountRow {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * One entry per round. Null means no match that round.
+     * @maxItems 60
+     */
+  votes: (number | null)[];
+}
+
+export interface VoteCountInput {
+  /**
+     * @minimum 1800
+     * @maximum 3000
+     */
+  season: number;
+  /**
+     * The grade or competition the count is for, as the club names it.
+     * @minLength 1
+     * @maxLength 80
+     */
+  grade: string;
+  /**
+     * @minItems 1
+     * @maxItems 60
+     */
+  rounds: string[];
+  /**
+     * @minItems 1
+     * @maxItems 300
+     */
+  rows: VoteCountRow[];
+}
+
+export interface VoteCount {
+  id: number;
+  awardId: number;
+  awardTitle: string;
+  season: number;
+  grade: string;
+  rounds: string[];
+  rows: VoteCountRow[];
+  updatedAt: string;
+}
+
+export interface VoteSheetPreview {
+  /** The sheet's name in the workbook (the file name for a CSV). */
+  name: string;
+  rounds: string[];
+  rows: VoteCountRow[];
+  warnings: string[];
+}
+
+export interface VoteCountParseResult {
+  sheets: VoteSheetPreview[];
+  /** Sheets with no PLAYERS header (tallies, notes), by name. */
+  skipped: string[];
+}
+
+export interface VoteCountFinaliseInput {
+  /**
+     * Players to record as the winner, by their name on the count. Omit to record the leader (or level leaders).
+     * @maxItems 10
+     */
+  names?: string[];
+}
+
+export type AwardsNightAchievementKind = typeof AwardsNightAchievementKind[keyof typeof AwardsNightAchievementKind];
+
+
+export const AwardsNightAchievementKind = {
+  century: 'century',
+  fiveFor: 'fiveFor',
+  hatTrick: 'hatTrick',
+} as const;
+
+export interface AwardsNightAchievement {
+  key: string;
+  kind: AwardsNightAchievementKind;
+  playerName: string;
+  /** @nullable */
+  photoUrl: string | null;
+  grade: string;
+  /** Round and opponent, e.g. "Round 5 v Mandurah". */
+  matchLabel: string;
+  /** The figures, e.g. "104* off 87 balls" or "5/23 off 8.2 overs". */
+  headline: string;
+  /** @nullable */
+  detail: string | null;
+  /**
+     * The player's innings or spell over by over, one string per over with one mark per ball ("2..4.1", "W" for a wicket). Null when the match was not scored ball by ball.
+     * @nullable
+     */
+  overs: string[] | null;
+}
+
+export interface StatAwardFinaliseInput {
+  season: number;
+  /**
+     * The players to record as winners, by their key on the list. Omit to record the suggested winner(s).
+     * @maxItems 10
+     */
+  candidateKeys?: string[];
+}
 
 export interface AwardRecipient {
   playerId: number;
@@ -4634,6 +4859,8 @@ export interface Award {
      * @nullable
      */
   presenterName?: string | null;
+  /** The rule for a stat award; null for every other kind. */
+  statRule?: StatAwardRule | null;
   winners: AwardWinner[];
 }
 
@@ -4668,6 +4895,7 @@ export interface AwardInput {
      * @nullable
      */
   presenterName?: string | null;
+  statRule?: StatAwardRule | null;
 }
 
 export interface AwardUpdate {
@@ -4701,6 +4929,7 @@ export interface AwardUpdate {
      * @nullable
      */
   presenterName?: string | null;
+  statRule?: StatAwardRule | null;
 }
 
 export interface AwardWinnerInput {
@@ -4758,7 +4987,7 @@ export interface AwardWinnerUpdate {
 }
 
 /**
- * title (club and season), welcome (a message), section (a heading such as "Grade awards"), nominees and reveal (one award's runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
+ * voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as "Grade awards"), nominees and reveal (one award's runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
  */
 export type AwardsNightSlideType = typeof AwardsNightSlideType[keyof typeof AwardsNightSlideType];
 
@@ -4773,7 +5002,29 @@ export const AwardsNightSlideType = {
   sponsors: 'sponsors',
   thanks: 'thanks',
   text: 'text',
+  voteRound: 'voteRound',
+  achievement: 'achievement',
 } as const;
+
+/**
+ * How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).
+ */
+export type AwardsNightTransition = typeof AwardsNightTransition[keyof typeof AwardsNightTransition];
+
+
+export const AwardsNightTransition = {
+  none: 'none',
+  fade: 'fade',
+  slide: 'slide',
+  zoom: 'zoom',
+  rise: 'rise',
+} as const;
+
+/**
+ * The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.
+ * @nullable
+ */
+export type AwardsNightSlideData = { [key: string]: unknown } | null;
 
 /**
  * One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.
@@ -4807,6 +5058,13 @@ export interface AwardsNightSlide {
   notes: string;
   /** Kept in the deck but not shown on the night. */
   skip: boolean;
+  /** How this slide arrives on the big screen. Missing or null means fade. */
+  transition?: AwardsNightTransition | null;
+  /**
+     * The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.
+     * @nullable
+     */
+  data?: AwardsNightSlideData;
 }
 
 export type AwardsNightStatus = typeof AwardsNightStatus[keyof typeof AwardsNightStatus];
@@ -14217,6 +14475,28 @@ weekend?: string;
 
 export type ListEmailSendsParams = {
 listId?: number;
+};
+
+export type GetStatAwardLeaderboardParams = {
+/**
+ * @minimum 1800
+ * @maximum 3000
+ */
+season: number;
+};
+
+export type ParseVoteCountFileBody = {
+  /** The vote count spreadsheet */
+  file: Blob;
+};
+
+export type ListVoteCountsParams = {
+/**
+ * @minimum 1800
+ * @maximum 3000
+ */
+season: number;
+awardId?: number;
 };
 
 export type GetMetaConnectPendingParams = {

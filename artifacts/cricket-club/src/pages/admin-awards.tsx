@@ -19,6 +19,8 @@ import { NomineesManager } from "@/components/admin-awards/nominees-manager";
 import { WinnersManager } from "@/components/admin-awards/winners-manager";
 import { VotingManager } from "@/components/admin-awards/voting-manager";
 import { PointsManager } from "@/components/admin-awards/points-manager";
+import { StatAwardManager } from "@/components/admin-awards/stat-award-manager";
+import { VoteCountManager } from "@/components/admin-awards/vote-count-manager";
 
 export default function AdminAwards() {
   const queryClient = useQueryClient();
@@ -168,7 +170,7 @@ export default function AdminAwards() {
       cell: (award) => (
         <span className="capitalize">
           {MECHANISM_LABEL[award.mechanism]}
-          {award.mechanism === "points" && award.pointsGrade && (
+          {award.mechanism !== "manual" && award.pointsGrade && (
             <span className="text-muted-foreground"> · {award.pointsGrade}</span>
           )}
         </span>
@@ -331,6 +333,7 @@ export default function AdminAwards() {
                 category: editing.category ?? null,
                 sponsorId: editing.sponsorId ?? null,
                 presenterName: editing.presenterName ?? null,
+                statRule: editing.statRule ?? null,
               }}
               pending={updateAward.isPending}
               onSubmit={(values) => {
@@ -353,6 +356,12 @@ export default function AdminAwards() {
             )}
             {editing.mechanism === "points" && (
               <PointsManager award={editing} onAwardChanged={invalidate} />
+            )}
+            {editing.mechanism === "count" && (
+              <VoteCountManager award={editing} onAwardChanged={invalidate} />
+            )}
+            {editing.mechanism === "stat" && (
+              <StatAwardManager award={editing} onAwardChanged={invalidate} />
             )}
           </div>
         )}

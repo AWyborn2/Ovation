@@ -27,6 +27,10 @@ export interface StoredAwardsNightSlide {
   body?: string | null;
   notes: string;
   skip: boolean;
+  /** How the slide arrives on the big screen; missing means fade. */
+  transition?: string | null;
+  /** A voteRound or achievement slide's content, as it was when added. */
+  data?: Record<string, unknown> | null;
 }
 
 /**

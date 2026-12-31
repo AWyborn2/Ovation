@@ -5,7 +5,9 @@
  * Halls Head Cricket Club Stats API
  * OpenAPI spec version: 0.1.0
  */
+import type { AwardsNightSlideData } from './awardsNightSlideData';
 import type { AwardsNightSlideType } from './awardsNightSlideType';
+import type { AwardsNightTransition } from './awardsNightTransition';
 
 /**
  * One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.
@@ -39,4 +41,11 @@ export interface AwardsNightSlide {
   notes: string;
   /** Kept in the deck but not shown on the night. */
   skip: boolean;
+  /** How this slide arrives on the big screen. Missing or null means fade. */
+  transition?: AwardsNightTransition | null;
+  /**
+     * The content of a voteRound or achievement slide, as it was when the slide was added. Null on every other slide.
+     * @nullable
+     */
+  data?: AwardsNightSlideData;
 }

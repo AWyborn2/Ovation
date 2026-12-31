@@ -69,4 +69,5 @@ export * from "./central/squad-link";
 export * from "./central/card-names";
 export * from "./central/last-meeting";
 export * from "./central/award-points";
+export * from "./central/season-feats";
 export * from "./central/career-through";

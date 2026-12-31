@@ -1,7 +1,29 @@
-import { pgTable, serial, integer, text, boolean, index, check, unique } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  serial,
+  integer,
+  text,
+  boolean,
+  jsonb,
+  timestamp,
+  index,
+  check,
+  unique,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { tenantIdColumn } from "./_tenant";
 import { sponsorsTable } from "./social_cards";
+
+/** `awards.stat_rule` as stored; see StatAwardRule in @workspace/scorecard. */
+export interface StoredStatAwardRule {
+  metric: string;
+  includeFinals: boolean;
+  minGamesPercent: number | null;
+  minGames: number | null;
+  minRuns: number | null;
+  minWickets: number | null;
+  fallback: string;
+}
 
 export const awardsTable = pgTable(
   "awards",
@@ -15,8 +37,9 @@ export const awardsTable = pgTable(
     displayOrder: integer("display_order").notNull().default(0),
     votingEnabled: boolean("voting_enabled").notNull().default(false),
     // How a season's winner is determined: 'voted' (captain 3-2-1 ballots),
-    // 'points' (auto-tallied from match stats for `pointsGrade`), or 'manual'
-    // (admin records the winner directly).
+    // 'points' (auto-tallied from match stats for `pointsGrade`), 'stat' (a
+    // batting or bowling measure for `pointsGrade`, under `statRule`), or
+    // 'manual' (admin records the winner directly).
     mechanism: text("mechanism").notNull().default("manual"),
     // Public visibility. Draft awards (published=false) are admin-only.
     published: boolean("published").notNull().default(false),
@@ -30,13 +53,18 @@ export const awardsTable = pgTable(
     category: text("category"),
     sponsorId: integer("sponsor_id").references(() => sponsorsTable.id, { onDelete: "set null" }),
     presenterName: text("presenter_name"),
+    // For 'stat' awards: what decides the winner (most runs, best average…)
+    // and the club's qualifying rules. The shape is `StatAwardRule` in
+    // @workspace/scorecard/stat-awards, checked by the API on every write.
+    // The grade it is tallied for is `pointsGrade`.
+    statRule: jsonb("stat_rule").$type<StoredStatAwardRule>(),
   },
   (t) => ({
     idxTenant: index("awards_tenant_idx").on(t.tenantId),
     uqTenantKey: unique("awards_tenant_key_unique").on(t.tenantId, t.key),
     chkMechanism: check(
       "awards_mechanism_check",
-      sql`"mechanism" IN ('voted', 'points', 'manual')`,
+      sql`"mechanism" IN ('voted', 'points', 'manual', 'stat', 'count')`,
     ),
   }),
 );
@@ -112,6 +140,40 @@ export const awardNomineesTable = pgTable(
   }),
 );
 
+/** One player's line of an uploaded vote count; null is "no match that round". */
+export interface StoredVoteCountRow {
+  name: string;
+  votes: (number | null)[];
+}
+
+/**
+ * A vote count read from the club's own spreadsheet (awards night part 2): one
+ * row per award, season and grade, holding every round's votes per player.
+ * Imported totals, not ballots: they cannot be stored as captain ballots.
+ * Tenant-curated; never shown publicly (the count is for the awards night).
+ */
+export const awardVoteCountsTable = pgTable(
+  "award_vote_counts",
+  {
+    id: serial("id").primaryKey(),
+    tenantId: tenantIdColumn(),
+    awardId: integer("award_id")
+      .notNull()
+      .references(() => awardsTable.id, { onDelete: "cascade" }),
+    season: integer("season").notNull(),
+    // The grade or competition the count is for, as the club names it.
+    grade: text("grade").notNull(),
+    rounds: jsonb("rounds").$type<string[]>().notNull(),
+    rows: jsonb("rows").$type<StoredVoteCountRow[]>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    uniqCount: unique("award_vote_counts_award_season_grade_key").on(t.awardId, t.season, t.grade),
+    idxTenant: index("award_vote_counts_tenant_idx").on(t.tenantId),
+  }),
+);
+
+export type AwardVoteCountRow = typeof awardVoteCountsTable.$inferSelect;
 export type AwardRow = typeof awardsTable.$inferSelect;
 export type AwardWinnerRow = typeof awardWinnersTable.$inferSelect;
 export type AwardNomineeRow = typeof awardNomineesTable.$inferSelect;

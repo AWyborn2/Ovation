@@ -18,6 +18,8 @@ import {
   type DeckKind,
 } from "@/components/awards-night/deck-source";
 import { AwardSlideCard } from "@/components/awards-night/award-slide-card";
+import { SlideStage } from "@/components/awards-night/slide-stage";
+import { entranceFor } from "@/components/awards-night/slide-transitions";
 import { SLIDE_TYPE_LABEL, titleSublineFor } from "@/components/awards-night/labels";
 import {
   clampStep,
@@ -26,6 +28,7 @@ import {
   keyAction,
   showSteps,
   slideStep,
+  stageKey,
   type ShowAction,
   type ShowStep,
 } from "@/components/awards-night/show-steps";
@@ -443,6 +446,22 @@ function AudienceView({
   }, []);
 
   const current = steps[step];
+  // Where the screen came from, to pick the entrance. A blanked screen coming
+  // back counts as a fresh start (a fade).
+  const last = useRef<{ step: number; blank: boolean } | null>(null);
+  const from = last.current && !last.current.blank ? last.current.step : undefined;
+  const entrance = current
+    ? entranceFor(
+        show.slides,
+        from === undefined ? undefined : steps[from],
+        current,
+        from ?? 0,
+        step,
+      )
+    : "none";
+  useEffect(() => {
+    last.current = { step, blank };
+  }, [step, blank]);
   // Only the next step's photo is fetched ahead: never its words, so the
   // coming winner's name is nowhere in this page before the reveal.
   usePreloadPhotos(show, steps[step + 1]);
@@ -453,9 +472,14 @@ function AudienceView({
       data-testid="audience-screen"
     >
       {!blank && current && (
-        <div style={{ width: box.width, height: box.height }}>
+        <SlideStage
+          stepKey={stageKey(show.slides[current.slide], current)}
+          entrance={entrance}
+          width={box.width}
+          height={box.height}
+        >
           <ShowSlide show={show} titleSubline={titleSubline} at={current} width={box.width} />
-        </div>
+        </SlideStage>
       )}
       {rehearsal && (
         <span className="absolute left-3 top-3 rounded bg-amber-500/90 px-2 py-0.5 text-xs font-semibold text-black">

@@ -176,6 +176,31 @@ describe("awards night show", () => {
     expect(res.body.id).toBeUndefined();
   });
 
+  it("keeps each slide's animation and serves it to the show", async () => {
+    const deck = await request(app).get(`/api/awards-nights/${deckId}`).set("Cookie", cookie);
+    const slides = (deck.body.slides as Array<Slide & { transition?: string | null }>).map((s) =>
+      s.type === "title" ? { ...s, transition: "zoom" } : s,
+    );
+    await request(app)
+      .patch(`/api/awards-nights/${deckId}`)
+      .set("Cookie", cookie)
+      .send({ slides })
+      .expect(200);
+    const res = await request(app).get(`/api/awards-nights/${deckId}/show`).set("Cookie", cookie);
+    const title = (res.body.slides as Array<Slide & { transition?: string }>).find(
+      (s) => s.type === "title",
+    );
+    expect(title?.transition).toBe("zoom");
+
+    // An animation that does not exist is refused.
+    const bad = slides.map((s) => (s.type === "title" ? { ...s, transition: "spin" } : s));
+    await request(app)
+      .patch(`/api/awards-nights/${deckId}`)
+      .set("Cookie", cookie)
+      .send({ slides: bad })
+      .expect(400);
+  });
+
   it("serves the show from its secret link only while ready or presented", async () => {
     const made = await request(app)
       .post(`/api/awards-nights/${deckId}/presenter-link`)

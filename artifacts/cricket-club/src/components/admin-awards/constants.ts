@@ -4,6 +4,8 @@ export const MECHANISM_LABEL: Record<AwardMechanism, string> = {
   manual: "Manual",
   voted: "Voted (3-2-1)",
   points: "Points from stats",
+  stat: "Batting or bowling stats",
+  count: "Vote count (spreadsheet)",
 };
 
 export const POINTS_CATEGORIES: { key: keyof PointsCategories; label: string }[] = [

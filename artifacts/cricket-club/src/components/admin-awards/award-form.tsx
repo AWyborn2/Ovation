@@ -1,5 +1,7 @@
 import { useState } from "react";
-import type { AwardMechanism } from "@workspace/api-client-react";
+import type { AwardMechanism, StatAwardRule } from "@workspace/api-client-react";
+import { DEFAULT_STAT_AWARD_RULE, statAwardRuleProblem } from "@workspace/scorecard/stat-awards";
+import { StatRuleFields } from "./stat-rule-fields";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -36,10 +38,15 @@ export function AwardForm({
   const { grades: gradeOptions } = useGradeOptions({ include: [initial.pointsGrade] });
   const [pickedPointsGrade, setPointsGrade] = useState<string | null>(initial.pointsGrade ?? null);
   const pointsGrade = pickedPointsGrade ?? gradeOptions[0] ?? "A Grade";
-  // A points award starts on its points grade; "Not grade-specific" stays a real choice.
+  // A points or stat award starts on its grade; "Not grade-specific" stays a real choice.
   const [grade, setGrade] = useState<string>(
-    initial.grade ?? (initial.mechanism === "points" ? (initial.pointsGrade ?? "") : ""),
+    initial.grade ?? (initial.mechanism !== "manual" ? (initial.pointsGrade ?? "") : ""),
   );
+  const [statRule, setStatRule] = useState<StatAwardRule>(
+    initial.statRule ?? (DEFAULT_STAT_AWARD_RULE as StatAwardRule),
+  );
+  const usesGrade = mechanism === "points" || mechanism === "stat";
+  const ruleProblem = mechanism === "stat" ? statAwardRuleProblem(statRule) : null;
   const [category, setCategory] = useState(initial.category ?? "");
   const [sponsorId, setSponsorId] = useState<number | null>(initial.sponsorId ?? null);
   const [presenterName, setPresenterName] = useState(initial.presenterName ?? "");
@@ -51,7 +58,7 @@ export function AwardForm({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !effectiveKey.trim()) return;
+    if (!title.trim() || !effectiveKey.trim() || ruleProblem) return;
     onSubmit({
       key: effectiveKey.trim(),
       title: title.trim(),
@@ -60,7 +67,8 @@ export function AwardForm({
       votingEnabled,
       mechanism,
       published,
-      pointsGrade: mechanism === "points" ? pointsGrade : null,
+      pointsGrade: usesGrade ? pointsGrade : null,
+      statRule: mechanism === "stat" ? statRule : null,
       grade: grade || null,
       category: category.trim() || null,
       sponsorId,
@@ -123,13 +131,17 @@ export function AwardForm({
             <option value="manual">Manual — admin records the winner</option>
             <option value="voted">Voted — captains vote 3-2-1</option>
             <option value="points">Points — ranked from match stats</option>
+            <option value="stat">Stats — most runs, wickets or best average</option>
+            <option value="count">Vote count — uploaded from a spreadsheet</option>
           </select>
         </div>
       </div>
 
-      {mechanism === "points" && (
+      {usesGrade && (
         <div className="space-y-2">
-          <Label>Grade scored for points</Label>
+          <Label>
+            {mechanism === "stat" ? "Grade the stats come from" : "Grade scored for points"}
+          </Label>
           <select
             value={pointsGrade}
             onChange={(e) => setPointsGrade(e.target.value)}
@@ -142,9 +154,15 @@ export function AwardForm({
             ))}
           </select>
           <p className="text-xs text-muted-foreground">
-            Leaderboards are computed from this grade's match stats per season.
+            {mechanism === "stat"
+              ? "The winner is worked out from this grade's scorecards each season."
+              : "Leaderboards are computed from this grade's match stats per season."}
           </p>
         </div>
+      )}
+
+      {mechanism === "stat" && (
+        <StatRuleFields rule={statRule} onChange={setStatRule} problem={ruleProblem} />
       )}
 
       <fieldset className="space-y-3 rounded-md border border-border p-3">
@@ -227,7 +245,10 @@ export function AwardForm({
       </div>
 
       <div className="flex gap-3">
-        <Button type="submit" disabled={pending || !title.trim() || !effectiveKey.trim()}>
+        <Button
+          type="submit"
+          disabled={pending || !title.trim() || !effectiveKey.trim() || !!ruleProblem}
+        >
           {pending ? "Saving…" : submitLabel}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

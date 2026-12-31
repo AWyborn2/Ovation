@@ -1,4 +1,4 @@
-import type { AwardMechanism } from "@workspace/api-client-react";
+import type { AwardMechanism, StatAwardRule } from "@workspace/api-client-react";
 
 export type AwardFormValues = {
   key: string;
@@ -14,6 +14,8 @@ export type AwardFormValues = {
   category: string | null;
   sponsorId: number | null;
   presenterName: string | null;
+  /** The rule for a stat award; null for every other kind. */
+  statRule?: StatAwardRule | null;
 };
 
 export type WinnerFormValues = {

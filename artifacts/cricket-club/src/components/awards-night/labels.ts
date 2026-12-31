@@ -11,6 +11,8 @@ export const SLIDE_TYPE_LABEL: Record<AwardsNightSlideType, string> = {
   sponsors: "Sponsors",
   thanks: "Thank you",
   text: "Text slide",
+  voteRound: "Vote count round",
+  achievement: "Achievement",
 };
 
 /** Types the admin can add by hand, in menu order. */

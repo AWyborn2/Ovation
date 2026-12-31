@@ -7,7 +7,7 @@
  */
 
 /**
- * title (club and season), welcome (a message), section (a heading such as "Grade awards"), nominees and reveal (one award's runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
+ * voteRound (one round of a vote count: who polled, then the ladder) and achievement (a century, five wicket haul or hat-trick, ball by ball) carry their content in `data`, a snapshot taken when the slide was added. title (club and season), welcome (a message), section (a heading such as "Grade awards"), nominees and reveal (one award's runners-up, then its winner), seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
  */
 export type AwardsNightSlideType = typeof AwardsNightSlideType[keyof typeof AwardsNightSlideType];
 
@@ -22,4 +22,6 @@ export const AwardsNightSlideType = {
   sponsors: 'sponsors',
   thanks: 'thanks',
   text: 'text',
+  voteRound: 'voteRound',
+  achievement: 'achievement',
 } as const;

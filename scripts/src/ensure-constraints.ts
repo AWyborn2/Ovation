@@ -213,7 +213,7 @@ const CHECKS: { table: string; name: string; sql: string }[] = [
   {
     table: "awards",
     name: "awards_mechanism_check",
-    sql: `"mechanism" IN ('voted', 'points', 'manual')`,
+    sql: `"mechanism" IN ('voted', 'points', 'manual', 'stat', 'count')`,
   },
   {
     table: "nav_items",

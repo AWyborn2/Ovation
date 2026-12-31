@@ -10,6 +10,8 @@ import { WIDESCREEN_FRAME } from "@/lib/pack-render/tokens";
 import type { SlideAward, SlideNominee } from "./slide-input";
 import { AWARDS_NIGHT_PACK_ID, awardSlideRender } from "./slide-render";
 import { useDeckKind, useDeckNominees } from "./deck-source";
+import { achievementData, voteRoundData } from "./slide-data";
+import { AchievementSlide, VoteRoundSlide } from "./snapshot-slides";
 
 export { AWARDS_NIGHT_PACK_ID };
 
@@ -67,6 +69,29 @@ export function AwardSlideCard({
     [slide, awards, season, revealed, titleSubline, nomineeRows, forAudience, bundle, kind],
   );
 
+  const votes = voteRoundData(slide);
+  if (votes) {
+    return (
+      <VoteRoundSlide
+        data={votes}
+        revealed={revealed}
+        brand={bundle?.brand}
+        width={width}
+        className={className}
+      />
+    );
+  }
+  const achievement = achievementData(slide);
+  if (achievement) {
+    return (
+      <AchievementSlide
+        data={achievement}
+        brand={bundle?.brand}
+        width={width}
+        className={className}
+      />
+    );
+  }
   return (
     <PackCard
       input={input}

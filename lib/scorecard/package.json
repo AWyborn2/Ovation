@@ -22,7 +22,9 @@
     "./card-sponsors": "./src/card-sponsors.ts",
     "./render-contract": "./src/render-contract.ts",
     "./design-sizes": "./src/design-sizes.ts",
-    "./awards-night": "./src/awards-night.ts"
+    "./awards-night": "./src/awards-night.ts",
+    "./stat-awards": "./src/stat-awards.ts",
+    "./vote-count": "./src/vote-count.ts"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*"
