@@ -27,7 +27,7 @@ import { shirtNumberFileUpload, type MulterRequest } from "../lib/import-upload"
 import { withAwardRecipients } from "../lib/award-recipients";
 import { replaceSeasonNominees, replaceSeasonWinners } from "../lib/award-presentation";
 import { defaultPlayerPhotos, stampSeasonWinners } from "../lib/award-record";
-import { seasonAchievements } from "../lib/award-achievements";
+import { seasonAchievements } from "../lib/award-season-feats";
 import { gradeSeasonLines, type SeasonStatLine } from "../lib/stat-awards";
 import { readVoteCountFile, VoteCountFileError } from "../lib/vote-count-upload";
 

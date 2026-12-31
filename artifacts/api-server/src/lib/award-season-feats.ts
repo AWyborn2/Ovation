@@ -1,5 +1,5 @@
 import type { CentralSeasonFeat } from "@workspace/db/central-queries";
-import { FILL_IN_ID_FLOOR, loadClubOverlay } from "./club-overlay";
+import { FILL_IN_ID_FLOOR, loadClubIdentity } from "./club-overlay";
 import { getTenantCentralClubId } from "./tenant";
 import { defaultPlayerPhotos } from "./award-record";
 
@@ -64,12 +64,12 @@ export async function seasonAchievements(
     return []; // a club with no shared scorecards has nothing to list
   }
   const central = await import("@workspace/db/central-queries");
-  const [feats, overlay] = await Promise.all([
+  // Identity only (who is who): the list is the season's scorecards as played.
+  const [feats, identity] = await Promise.all([
     central.centralSeasonFeats(clubId, season),
-    loadClubOverlay(tenantId),
+    loadClubIdentity(tenantId),
   ]);
   if (feats.length === 0) return [];
-  const { identity } = overlay;
   const keeperOf = (f: CentralSeasonFeat) => identity.canonicalOf(f.participantId);
   const keepers = [...new Set(feats.map(keeperOf))];
   const names = await central.centralPlayerNames(keepers, identity.merges);

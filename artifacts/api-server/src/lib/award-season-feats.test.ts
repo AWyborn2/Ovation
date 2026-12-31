@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CentralSeasonFeat } from "@workspace/db/central-queries";
-import { achievementWords } from "./award-achievements";
+import { achievementWords } from "./award-season-feats";
 
 const base: CentralSeasonFeat = {
   kind: "century",
