@@ -162,6 +162,26 @@ describe("Awards night show", () => {
     expect(await screen.findByText("Rehearsal")).toBeInTheDocument();
     expect(calls.some((u) => u.includes("/api/awards-nights/7/show"))).toBe(true);
   });
+
+  it("a junior link reads only the junior show, never the senior one", async () => {
+    const calls = installShowApi();
+    renderAt(<AwardsNightShowPage />, `/juniors/present/${TOKEN}?view=presenter`);
+    await waitFor(() =>
+      expect(calls.some((u) => u.includes(`/api/juniors/awards-night-show/${TOKEN}`))).toBe(true),
+    );
+    expect(await screen.findByText("Welcome everyone.")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "PageDown" });
+    expect(await screen.findByText("Next click reveals: Sam Star")).toBeInTheDocument();
+    expect(calls.some((u) => /\/api\/awards-night-show\//.test(u))).toBe(false);
+  });
+
+  it("a junior rehearsal reads the junior rehearsal show", async () => {
+    const calls = installShowApi();
+    renderAt(<AwardsNightShowPage />, "/admin/junior-awards-night/7/rehearse?view=presenter");
+    expect(await screen.findByText("Rehearsal")).toBeInTheDocument();
+    expect(calls.some((u) => u.includes("/api/juniors/awards-nights/7/show"))).toBe(true);
+    expect(calls.some((u) => u.includes("/api/awards-nights/7/show"))).toBe(false);
+  });
 });
 
 describe("show sync between windows", () => {

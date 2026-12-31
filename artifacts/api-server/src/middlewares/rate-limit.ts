@@ -192,6 +192,17 @@ export const awardsNightShowRateLimiter = rateLimit({
   },
 });
 
+/** The junior awards night link's own budget, so a venue running both nights isn't halved. */
+export const juniorAwardsNightShowRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: "Too many requests. Please wait a few minutes and try again.",
+  },
+});
+
 export const availabilityLinkRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 120,

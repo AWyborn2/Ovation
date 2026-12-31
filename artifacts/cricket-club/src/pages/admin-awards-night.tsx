@@ -1,16 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  getGetAwardsNightQueryKey,
-  getListAwardsNightsQueryKey,
-  useCreateAwardsNight,
-  useDeleteAwardsNight,
-  useGetAwardsNight,
-  useListAdminAwards,
-  useListAwardsNights,
-  useRebuildAwardsNight,
-  useUpdateAwardsNight,
-  type Award,
   type AwardsNight,
   type AwardsNightSlide,
   type AwardsNightSlideType,
@@ -27,6 +17,13 @@ import { handleAdminMutationError } from "@/lib/admin-auth";
 import { currentSeasonStart, formatSeason } from "@/components/admin-awards/helpers";
 import { AwardSlideCard } from "@/components/awards-night/award-slide-card";
 import { PresentPanel } from "@/components/awards-night/present-panel";
+import {
+  useDeckAwards,
+  useDeckKind,
+  useDeckMutations,
+  useDeckQueries,
+} from "@/components/awards-night/deck-source";
+import type { SlideAward } from "@/components/awards-night/slide-input";
 import {
   ADDABLE_SLIDE_TYPES,
   AWARD_SLIDE_TYPES,
@@ -67,8 +64,10 @@ export default function AdminAwardsNight() {
 
 function DeckList({ onOpen }: { onOpen: (id: number) => void }) {
   const qc = useQueryClient();
-  const { data: decks, isLoading, isError, refetch } = useListAwardsNights();
-  const create = useCreateAwardsNight();
+  const kind = useDeckKind();
+  const queries = useDeckQueries(kind, null);
+  const { data: decks, isLoading, isError, refetch } = queries.list;
+  const { create } = useDeckMutations(kind);
   const [season, setSeason] = useState(currentSeasonStart());
   const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +77,7 @@ function DeckList({ onOpen }: { onOpen: (id: number) => void }) {
       { data: { season } },
       {
         onSuccess: (deck) => {
-          void qc.invalidateQueries({ queryKey: getListAwardsNightsQueryKey() });
+          void qc.invalidateQueries({ queryKey: queries.listKey });
           onOpen(deck.id);
         },
         onError: (e) => setError(errorText(e, "Couldn't start the slide show.")),
@@ -89,9 +88,20 @@ function DeckList({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <div className="space-y-5">
       <p className="max-w-[75ch] text-[15px] text-muted-foreground">
-        Build the slide show for your end-of-season awards night. It starts from your awards,
-        runners-up and winners for the season, in your club colours. Winners you add later appear on
-        their slides automatically.
+        {kind === "junior" ? (
+          <>
+            Build the slide show for your junior presentation night. It starts from your junior
+            awards, runners-up and winners for the season, in your club colours. Junior winners show
+            with their full name on the night and a private player as “Private Player”; only photos
+            a child’s family has allowed are used. Junior and senior slide shows are kept apart.
+          </>
+        ) : (
+          <>
+            Build the slide show for your end-of-season awards night. It starts from your awards,
+            runners-up and winners for the season, in your club colours. Winners you add later
+            appear on their slides automatically.
+          </>
+        )}
       </p>
       <div className="flex flex-wrap items-end gap-3 rounded-md border border-border p-4">
         <div className="space-y-1">
@@ -151,18 +161,11 @@ function DeckList({ onOpen }: { onOpen: (id: number) => void }) {
 function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
-  const {
-    data: deck,
-    isLoading,
-    isError,
-    refetch,
-  } = useGetAwardsNight(id, {
-    query: { queryKey: getGetAwardsNightQueryKey(id) },
-  });
-  const { data: awards = [] } = useListAdminAwards();
-  const update = useUpdateAwardsNight();
-  const rebuild = useRebuildAwardsNight();
-  const remove = useDeleteAwardsNight();
+  const kind = useDeckKind();
+  const queries = useDeckQueries(kind, id);
+  const { data: deck, isLoading, isError, refetch } = queries.deck;
+  const { awards, ordered: sortedAwards } = useDeckAwards(kind);
+  const { update, rebuild, remove } = useDeckMutations(kind);
 
   // Slides are edited locally and saved together, so reordering is instant.
   const [slides, setSlides] = useState<AwardsNightSlide[] | null>(null);
@@ -177,10 +180,6 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
   const dirty =
     deck != null && slides != null && JSON.stringify(slides) !== JSON.stringify(deck.slides);
   const selected = current.find((s) => s.id === selectedId) ?? current[0];
-  const sortedAwards = useMemo(
-    () => [...awards].sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id),
-    [awards],
-  );
 
   /**
    * After a save or rebuild. The local slides are replaced only when the
@@ -188,8 +187,8 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
    * must never throw away slide edits that haven't been saved yet.
    */
   const onSaved = (next: AwardsNight, replaceSlides: boolean) => {
-    qc.setQueryData(getGetAwardsNightQueryKey(id), next);
-    void qc.invalidateQueries({ queryKey: getListAwardsNightsQueryKey() });
+    qc.setQueryData(queries.deckKey(id), next);
+    void qc.invalidateQueries({ queryKey: queries.listKey });
     if (replaceSlides) setSlides(next.slides);
     setError(null);
   };
@@ -299,7 +298,7 @@ function DeckEditor({ id, onClose }: { id: number; onClose: () => void }) {
                 { id },
                 {
                   onSuccess: () => {
-                    void qc.invalidateQueries({ queryKey: getListAwardsNightsQueryKey() });
+                    void qc.invalidateQueries({ queryKey: queries.listKey });
                     onClose();
                   },
                   onError: onFail,
@@ -529,7 +528,7 @@ function SlideEditor({
 }: {
   slide: AwardsNightSlide;
   index: number;
-  awards: readonly Award[];
+  awards: readonly SlideAward[];
   season: number;
   titleSubline: string;
   onChange: (patch: Partial<AwardsNightSlide>) => void;

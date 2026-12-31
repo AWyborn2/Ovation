@@ -114,6 +114,18 @@ const CONSTRAINTS: ConstraintSpec[] = [
     columns: ["presenter_token"],
   },
   {
+    // Junior awards (plan 2026-12-23-001 Phase 7): one key per club, and one
+    // presenter link per junior slide show.
+    table: "junior_awards",
+    name: "junior_awards_tenant_key_unique",
+    columns: ["tenant_id", "key"],
+  },
+  {
+    table: "junior_award_presentations",
+    name: "junior_award_presentations_presenter_token_unique",
+    columns: ["presenter_token"],
+  },
+  {
     table: "team_of_decade_boards",
     name: "team_of_decade_boards_tenant_key_unique",
     columns: ["tenant_id", "key"],
@@ -160,6 +172,16 @@ const CHECKS: { table: string; name: string; sql: string }[] = [
   {
     table: "award_presentations",
     name: "award_presentations_status_check",
+    sql: `"status" IN ('draft', 'ready', 'presented', 'published')`,
+  },
+  {
+    table: "junior_award_nominees",
+    name: "junior_award_nominees_placing_check",
+    sql: `"placing" >= 2`,
+  },
+  {
+    table: "junior_award_presentations",
+    name: "junior_award_presentations_status_check",
     sql: `"status" IN ('draft', 'ready', 'presented', 'published')`,
   },
   {
@@ -551,6 +573,33 @@ const INDEXES: { name: string; table: string; columns: string[] }[] = [
   {
     name: "award_presentations_tenant_season_idx",
     table: "award_presentations",
+    columns: ["tenant_id", "season"],
+  },
+  // Junior awards (plan 2026-12-23-001 Phase 7).
+  { name: "junior_awards_tenant_idx", table: "junior_awards", columns: ["tenant_id"] },
+  {
+    name: "junior_award_winners_award_season_idx",
+    table: "junior_award_winners",
+    columns: ["award_id", "season"],
+  },
+  {
+    name: "junior_award_winners_tenant_idx",
+    table: "junior_award_winners",
+    columns: ["tenant_id"],
+  },
+  {
+    name: "junior_award_nominees_award_season_idx",
+    table: "junior_award_nominees",
+    columns: ["award_id", "season"],
+  },
+  {
+    name: "junior_award_nominees_tenant_idx",
+    table: "junior_award_nominees",
+    columns: ["tenant_id"],
+  },
+  {
+    name: "junior_award_presentations_tenant_season_idx",
+    table: "junior_award_presentations",
     columns: ["tenant_id", "season"],
   },
   { name: "shirt_numbers_player_idx", table: "shirt_numbers", columns: ["player_id"] },

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderAt } from "../test/render";
 import AdminAwardsNight from "./admin-awards-night";
+import AdminJuniorAwardsNight from "./admin-junior-awards-night";
 
 const slide = (id: string, type: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -63,6 +64,42 @@ const awards = [
   },
 ];
 
+const juniorAwards = [
+  {
+    id: 11,
+    key: "best-junior",
+    title: "Best Junior",
+    description: "",
+    ageGroup: "Year 6",
+    category: null,
+    sponsorId: null,
+    presenterName: null,
+    displayOrder: 1,
+    published: true,
+    winners: [
+      {
+        id: 91,
+        awardId: 11,
+        season: 2026,
+        participantIds: ["p-1"],
+        people: [],
+        name: "",
+        roomName: "Private Player",
+        publicName: "Private Player",
+        citation: "",
+        photoId: null,
+        stockPhotoId: null,
+        photoUrl: null,
+        photoAllowed: true,
+        statLineOverride: null,
+        displayOrder: 0,
+        published: false,
+      },
+    ],
+    nominees: [],
+  },
+];
+
 /** A fetch stub that answers the builder's calls and records what it sends. */
 function installBuilderApi(
   opts: { failSlidesWith?: { status: number; error: string }; status?: string } = {},
@@ -86,6 +123,7 @@ function installBuilderApi(
       }
       if (url.includes("/tenant-brand")) res = { name: "Seaview CC", logoUrl: null };
       else if (url.includes("/admin/awards")) res = awards;
+      else if (url.includes("/juniors/awards/all")) res = juniorAwards;
       else if (url.includes("/publish") && method === "POST")
         res = {
           night: { ...current, status: "published" },
@@ -94,9 +132,9 @@ function installBuilderApi(
           draftsCreated: 1,
         };
       else if (url.includes("/presenter-link") && method === "POST")
-        res = { ...deck, presenterToken: "secretcode0123456789abcdefghij" };
+        res = { ...current, presenterToken: "secretcode0123456789abcdefghij" };
       else if (url.includes("/presenter-link") && method === "DELETE")
-        res = { ...deck, presenterToken: null };
+        res = { ...current, presenterToken: null };
       else if (url.includes("/awards-nights/7") && method === "PATCH")
         res = { ...current, ...body };
       else if (url.includes("/awards-nights/7")) res = current;
@@ -278,5 +316,63 @@ describe("Awards night builder", () => {
     expect(
       screen.getByText("Save your slide changes first: publishing uses the saved slides."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Junior awards night builder", () => {
+  it("reads only the junior endpoints and offers junior awards", async () => {
+    const sent = installBuilderApi();
+    renderAt(<AdminJuniorAwardsNight />, "/admin/honours/junior-awards-night");
+    expect(await screen.findByText(/junior presentation night/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByText(deck.title));
+    await screen.findByText("Before the night");
+    await waitFor(() =>
+      expect(sent.some((r) => r.url.includes("/api/juniors/awards/all"))).toBe(true),
+    );
+    expect(sent.some((r) => r.url.includes("/api/juniors/awards-nights/7"))).toBe(true);
+    // Never the senior decks or awards.
+    expect(sent.some((r) => /\/api\/awards-nights|\/api\/admin\/awards/.test(r.url))).toBe(false);
+    expect(screen.getAllByText("Best Junior").length).toBeGreaterThan(0);
+  });
+
+  it("opens the junior presenter view on the junior link, never the senior one", async () => {
+    installBuilderApi({ status: "ready" });
+    const opened = vi.fn();
+    vi.stubGlobal("open", opened);
+    renderAt(<AdminJuniorAwardsNight />, "/admin/honours/junior-awards-night");
+    fireEvent.click(await screen.findByText(deck.title));
+    await screen.findByText("Before the night");
+    fireEvent.click(screen.getByRole("button", { name: "Make presenter link" }));
+    const link = (await screen.findByLabelText("Presenter link")) as HTMLInputElement;
+    // Masked until asked for, on the junior path too.
+    expect(link.value).toMatch(/\/juniors\/present\/•+$/);
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(link.value).toMatch(/\/juniors\/present\/secretcode0123456789abcdefghij$/);
+    fireEvent.click(screen.getByRole("button", { name: "Open presenter view" }));
+    expect(opened).toHaveBeenCalledTimes(1);
+    const url = String(opened.mock.calls[0][0]);
+    expect(url).toMatch(/\/juniors\/present\/secretcode0123456789abcdefghij\?view=presenter$/);
+    expect(url).not.toMatch(/(^|[^s])\/present\//);
+  });
+
+  it("publishes a junior night to the junior honour board only, with no posts", async () => {
+    const sent = installBuilderApi({ status: "presented" });
+    renderAt(<AdminJuniorAwardsNight />, "/admin/honours/junior-awards-night");
+    fireEvent.click(await screen.findByText(deck.title));
+    await screen.findByText("Before the night");
+    fireEvent.click(screen.getByRole("button", { name: "Publish results" }));
+    expect(
+      await screen.findByText(/A winner you hid after it was public stays hidden/),
+    ).toBeTruthy();
+    const confirmButtons = await screen.findAllByRole("button", { name: "Publish results" });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+    expect(await screen.findByText(/newly on the junior awards honour board/)).toBeTruthy();
+    expect(screen.queryByText(/Social Studio queue/)).toBeNull();
+    expect(
+      sent.some(
+        (r) => r.method === "POST" && r.url.includes("/api/juniors/awards-nights/7/publish"),
+      ),
+    ).toBe(true);
+    expect(sent.some((r) => /\/api\/awards-nights\/7\/publish/.test(r.url))).toBe(false);
   });
 });

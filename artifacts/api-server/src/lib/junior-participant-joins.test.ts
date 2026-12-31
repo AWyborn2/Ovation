@@ -45,10 +45,12 @@ const PARTICIPANT_TABLES = [
   "juniorShirtNumbersTable",
   "juniorParticipantMergesTable",
   "juniorStatCorrectionsTable",
+  "juniorAwardWinnersTable",
+  "juniorAwardNomineesTable",
 ];
 
 const RAW_PARTICIPANT_TABLES =
-  /\bjunior_(match_batting|match_bowling|match_rosters|premiership_players|office_bearers|shirt_numbers|participant_merges|stat_corrections)\b/;
+  /\bjunior_(match_batting|match_bowling|match_rosters|premiership_players|office_bearers|shirt_numbers|participant_merges|stat_corrections|award_winners|award_nominees)\b/;
 
 /**
  * Rule 4's accepted scopes for `table`: its own tenant column, a joined junior match or
@@ -262,7 +264,7 @@ function scanSource(source: string): Violation[] {
   for (const table of PARTICIPANT_TABLES) {
     const re = new RegExp(`\\.(from|update|delete)\\(\\s*${table}\\s*\\)`, "g");
     const byParticipant = new RegExp(
-      `${table}\\.(participantId|duplicateParticipantId|keeperParticipantId)\\b`,
+      `${table}\\.(participantIds?|duplicateParticipantId|keeperParticipantId)\\b`,
     );
     while ((m = re.exec(text))) {
       const window = chainWindow(text, m.index);
@@ -289,7 +291,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const JUNIOR_TOKEN =
-  /juniorParticipantsTable|junior_participants|juniorMatch(Batting|Bowling|Rosters)Table|juniorPremiershipPlayersTable|juniorParticipantMergesTable|juniorShirtNumbersTable|juniorStatCorrectionsTable|juniorOfficeBearersTable|junior_match_|junior_premiership_players/;
+  /juniorParticipantsTable|junior_participants|juniorMatch(Batting|Bowling|Rosters)Table|juniorPremiershipPlayersTable|juniorParticipantMergesTable|juniorShirtNumbersTable|juniorStatCorrectionsTable|juniorOfficeBearersTable|juniorAward(Winners|Nominees)Table|junior_award_|junior_match_|junior_premiership_players/;
 
 // ---------------------------------------------------------------------------
 // The one-off loader (scripts/sql/juniors-etl.sql)

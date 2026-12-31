@@ -93,6 +93,13 @@ const JUNIOR_NAV_FALLBACK: ResolvedNavItem[] = [
     iconKey: "award",
     description: "",
   },
+  {
+    label: "Awards",
+    target: "/juniors/awards",
+    isExternal: false,
+    iconKey: "trophy",
+    description: "",
+  },
 ];
 
 const HOME_ITEM: ResolvedNavItem = {

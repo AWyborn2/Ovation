@@ -329,6 +329,25 @@ router.post(
             ),
           )
           .returning({ id: juniorOfficeBearersTable.id });
+        // Junior award winners and runners-up (awards night Phase 7) follow the
+        // keeper too; a winner linked to both profiles keeps the keeper once.
+        await tx.execute(sql`
+          UPDATE junior_award_winners
+          SET participant_ids = ARRAY(
+            SELECT s.pid FROM (
+              SELECT CASE WHEN lower(u.p) = lower(${duplicateId}) THEN ${keeperId} ELSE u.p END AS pid,
+                     min(u.ord) AS ord
+              FROM unnest(participant_ids) WITH ORDINALITY AS u(p, ord)
+              GROUP BY 1
+            ) s ORDER BY s.ord
+          )
+          WHERE tenant_id = ${tenantId}
+            AND EXISTS (SELECT 1 FROM unnest(participant_ids) AS x(p) WHERE lower(x.p) = lower(${duplicateId}))
+        `);
+        await tx.execute(sql`
+          UPDATE junior_award_nominees SET participant_id = ${keeperId}
+          WHERE tenant_id = ${tenantId} AND lower(participant_id) = lower(${duplicateId})
+        `);
 
         // Keeper's directory name flows onto its (now combined) HH lines so
         // scorecards keep matching the directory — mirrors the rename
@@ -337,13 +356,44 @@ router.post(
           await renameClubLines(tx, tenantId, keeperId, keeper.displayName);
         }
 
-        // Carry the senior cross-link (keeper's own wins) and privacy
-        // (sticky: private if either side was private).
+        // The duplicate's photos (its own and the ones it is tagged in) move to
+        // the keeper; a photo already tagged with both keeps one tag. Kept
+        // apart from the consent rule: the flag below decides if they show.
+        await tx.execute(sql`
+          DELETE FROM junior_photo_participants d
+          WHERE d.tenant_id = ${tenantId} AND lower(d.participant_id) = lower(${duplicateId})
+            AND EXISTS (
+              SELECT 1 FROM junior_photo_participants k
+              WHERE k.tenant_id = ${tenantId} AND k.photo_id = d.photo_id
+                AND lower(k.participant_id) = lower(${keeperId})
+            )
+        `);
+        await tx.execute(sql`
+          UPDATE junior_photo_participants SET participant_id = ${keeperId}
+          WHERE tenant_id = ${tenantId} AND lower(participant_id) = lower(${duplicateId})
+        `);
+        await tx.execute(sql`
+          UPDATE junior_photos SET participant_id = ${keeperId}, is_default = false
+          WHERE tenant_id = ${tenantId} AND lower(participant_id) = lower(${duplicateId})
+        `);
+
+        // Carry the senior cross-link (keeper's own wins), privacy and the
+        // photo-withheld flag (both sticky: if either side was private or had
+        // its photo withheld, the keeper is too).
+        const photoWithheld = keeper.photoWithheld || dup.photoWithheld;
+        const withheldFrom = keeper.photoWithheld ? keeper : dup;
         const [updatedKeeper] = await tx
           .update(juniorParticipantsTable)
           .set({
             seniorPlayerId: keeper.seniorPlayerId ?? dup.seniorPlayerId,
             isPrivate: keeper.isPrivate || dup.isPrivate,
+            photoWithheld,
+            ...(photoWithheld
+              ? {
+                  photoWithheldBy: withheldFrom.photoWithheldBy,
+                  photoWithheldAt: withheldFrom.photoWithheldAt,
+                }
+              : {}),
           })
           .where(juniorParticipantKey(tenantId, keeperId))
           .returning();
