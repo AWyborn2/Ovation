@@ -204,6 +204,76 @@ describe("vote counts (integration)", () => {
     ]);
   });
 
+  it("links each round to the club's match, and says why a round had no votes", async () => {
+    const list = await request(app)
+      .get(`/api/award-vote-counts?season=${SEASON}&awardId=${awardId}`)
+      .set("Cookie", cookie);
+    const links = list.body[0].roundLinks as Array<Record<string, unknown>>;
+    // The season has matches for rounds 1 and 2 only. R3 has votes, so it is
+    // a match the records lack, never a bye.
+    expect(links.map((l) => [l.label, l.status, l.chosen])).toEqual([
+      ["Round 1", "played", false],
+      ["Round 2", "played", false],
+      ["Round 3", "unlinked", false],
+    ]);
+    const options = await request(app)
+      .get(`/api/award-vote-counts/${countId}/matches`)
+      .set("Cookie", cookie);
+    expect(options.status).toBe(200);
+    expect(options.body).toHaveLength(2);
+    expect(options.body[0].label).toMatch(/^Round 1 · /);
+    const [first, second] = options.body.map((m: { id: number }) => m.id);
+
+    // The admin says round 3 was really the round 1 match, and round 2 a bye.
+    const set = await request(app)
+      .put(`/api/award-vote-counts/${countId}/round-matches`)
+      .set("Cookie", cookie)
+      .send({ matchIds: [null, 0, first] });
+    expect(set.status).toBe(200);
+    expect(
+      (set.body.roundLinks as Array<Record<string, unknown>>).map((l) => [
+        l.matchId,
+        l.status,
+        l.chosen,
+      ]),
+    ).toEqual([
+      [first, "played", false],
+      [null, "bye", true],
+      [first, "played", true],
+    ]);
+
+    // One entry per round, and only this club's own matches for the grade.
+    await request(app)
+      .put(`/api/award-vote-counts/${countId}/round-matches`)
+      .set("Cookie", cookie)
+      .send({ matchIds: [second] })
+      .expect(400);
+    await request(app)
+      .put(`/api/award-vote-counts/${countId}/round-matches`)
+      .set("Cookie", cookie)
+      .send({ matchIds: [987654321, null, null] })
+      .expect(422);
+    // Another club can neither read nor set them.
+    await request(app)
+      .get(`/api/award-vote-counts/${countId}/matches`)
+      .set("x-tenant-id", String(otherTenantId))
+      .set("Cookie", otherCookie)
+      .expect(404);
+    await request(app)
+      .put(`/api/award-vote-counts/${countId}/round-matches`)
+      .set("x-tenant-id", String(otherTenantId))
+      .set("Cookie", otherCookie)
+      .send({ matchIds: [null, null, null] })
+      .expect(404);
+
+    // Back to the headings.
+    const reset = await request(app)
+      .put(`/api/award-vote-counts/${countId}/round-matches`)
+      .set("Cookie", cookie)
+      .send({ matchIds: [null, null, null] });
+    expect(reset.body.roundLinks.every((l: { chosen: boolean }) => !l.chosen)).toBe(true);
+  });
+
   it("refreshes the votes on the winner's line when a corrected count is recorded again", async () => {
     const before = await request(app)
       .get(`/api/award-vote-counts?season=${SEASON}&awardId=${awardId}`)

@@ -6531,6 +6531,14 @@ export const SaveVoteCountResponse = zod.object({
   "name": zod.string().min(1).max(saveVoteCountResponseRowsItemNameMax),
   "votes": zod.array(zod.number().min(saveVoteCountResponseRowsItemVotesItemMin).max(saveVoteCountResponseRowsItemVotesItemMax).nullable()).max(saveVoteCountResponseRowsItemVotesMax).describe('One entry per round. Null means no match that round.')
 })),
+  "roundLinks": zod.array(zod.object({
+  "round": zod.string(),
+  "label": zod.string(),
+  "matchId": zod.number().nullable(),
+  "status": zod.enum(['played', 'abandoned', 'forfeit', 'bye', 'unlinked']),
+  "note": zod.string().nullable().describe('The opponent and date, or why there was no match.'),
+  "chosen": zod.boolean().describe('Set by an admin, not worked out from the round\'s heading.')
+})).describe('One per round, in order. The club\'s match for the round, and why a round had no votes.'),
   "updatedAt": zod.coerce.date()
 })
 
@@ -6568,6 +6576,14 @@ export const ListVoteCountsResponseItem = zod.object({
   "name": zod.string().min(1).max(listVoteCountsResponseRowsItemNameMax),
   "votes": zod.array(zod.number().min(listVoteCountsResponseRowsItemVotesItemMin).max(listVoteCountsResponseRowsItemVotesItemMax).nullable()).max(listVoteCountsResponseRowsItemVotesMax).describe('One entry per round. Null means no match that round.')
 })),
+  "roundLinks": zod.array(zod.object({
+  "round": zod.string(),
+  "label": zod.string(),
+  "matchId": zod.number().nullable(),
+  "status": zod.enum(['played', 'abandoned', 'forfeit', 'bye', 'unlinked']),
+  "note": zod.string().nullable().describe('The opponent and date, or why there was no match.'),
+  "chosen": zod.boolean().describe('Set by an admin, not worked out from the round\'s heading.')
+})).describe('One per round, in order. The club\'s match for the round, and why a round had no votes.'),
   "updatedAt": zod.coerce.date()
 })
 export const ListVoteCountsResponse = zod.array(ListVoteCountsResponseItem)
@@ -6650,6 +6666,69 @@ export const FinaliseVoteCountResponse = zod.object({
   "photoUrl": zod.string().nullish().describe('The winner\'s slide photo (one of the club\'s own player images or library photos).'),
   "statLineOverride": zod.string().nullish().describe('Replaces the automatic stat line on the slide.')
 }))
+})
+
+
+/**
+ * @summary The club's matches a count's rounds can be linked to (admin)
+ */
+export const ListVoteCountMatchesParams = zod.object({
+  "countId": zod.coerce.number()
+})
+
+export const ListVoteCountMatchesResponseItem = zod.object({
+  "id": zod.number(),
+  "label": zod.string()
+})
+export const ListVoteCountMatchesResponse = zod.array(ListVoteCountMatchesResponseItem)
+
+
+/**
+ * @summary Set which match each round of a count belongs to (admin, curation)
+ */
+export const SetVoteCountRoundMatchesParams = zod.object({
+  "countId": zod.coerce.number()
+})
+
+export const setVoteCountRoundMatchesBodyMatchIdsItemMin = 0;
+
+export const setVoteCountRoundMatchesBodyMatchIdsMax = 60;
+
+
+
+export const SetVoteCountRoundMatchesBody = zod.object({
+  "matchIds": zod.array(zod.number().min(setVoteCountRoundMatchesBodyMatchIdsItemMin).nullable()).max(setVoteCountRoundMatchesBodyMatchIdsMax).describe('One per round. A match id, 0 for no match (a bye), or null to work it out from the heading.')
+})
+
+export const setVoteCountRoundMatchesResponseRowsItemNameMax = 120;
+
+export const setVoteCountRoundMatchesResponseRowsItemVotesItemMin = 0;
+export const setVoteCountRoundMatchesResponseRowsItemVotesItemMax = 99;
+
+export const setVoteCountRoundMatchesResponseRowsItemVotesMax = 60;
+
+
+
+export const SetVoteCountRoundMatchesResponse = zod.object({
+  "id": zod.number(),
+  "awardId": zod.number(),
+  "awardTitle": zod.string(),
+  "season": zod.number(),
+  "grade": zod.string(),
+  "rounds": zod.array(zod.string()),
+  "rows": zod.array(zod.object({
+  "name": zod.string().min(1).max(setVoteCountRoundMatchesResponseRowsItemNameMax),
+  "votes": zod.array(zod.number().min(setVoteCountRoundMatchesResponseRowsItemVotesItemMin).max(setVoteCountRoundMatchesResponseRowsItemVotesItemMax).nullable()).max(setVoteCountRoundMatchesResponseRowsItemVotesMax).describe('One entry per round. Null means no match that round.')
+})),
+  "roundLinks": zod.array(zod.object({
+  "round": zod.string(),
+  "label": zod.string(),
+  "matchId": zod.number().nullable(),
+  "status": zod.enum(['played', 'abandoned', 'forfeit', 'bye', 'unlinked']),
+  "note": zod.string().nullable().describe('The opponent and date, or why there was no match.'),
+  "chosen": zod.boolean().describe('Set by an admin, not worked out from the round\'s heading.')
+})).describe('One per round, in order. The club\'s match for the round, and why a round had no votes.'),
+  "updatedAt": zod.coerce.date()
 })
 
 

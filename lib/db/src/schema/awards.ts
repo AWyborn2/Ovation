@@ -165,6 +165,9 @@ export const awardVoteCountsTable = pgTable(
     grade: text("grade").notNull(),
     rounds: jsonb("rounds").$type<string[]>().notNull(),
     rows: jsonb("rows").$type<StoredVoteCountRow[]>().notNull(),
+    // The club's own pick of match per round: a central match id, 0 for "no
+    // match (a bye)", null to work it out from the round's heading.
+    roundMatches: jsonb("round_matches").$type<(number | null)[]>(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({

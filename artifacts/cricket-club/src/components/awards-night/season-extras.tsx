@@ -91,26 +91,30 @@ export function SeasonExtras({
             </p>
           ) : (
             <ul className="space-y-1">
-              {(counts.data ?? []).map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-2">
-                  <span>
-                    {c.awardTitle} · {c.grade}{" "}
-                    <span className="text-muted-foreground">({c.rounds.length} rounds)</span>
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={c.rounds.length + 1 > room}
-                    aria-label={`Add ${c.awardTitle} ${c.grade} round by round`}
-                    onClick={() => {
-                      onInsert(voteCountSlides(c, taken()));
-                      setOpen(null);
-                    }}
-                  >
-                    Add {c.rounds.length + 1} slides
-                  </Button>
-                </li>
-              ))}
+              {(counts.data ?? []).map((c) => {
+                // A round nobody polled in has no slide.
+                const slides = voteCountSlides(c, taken()).length;
+                return (
+                  <li key={c.id} className="flex items-center justify-between gap-2">
+                    <span>
+                      {c.awardTitle} · {c.grade}{" "}
+                      <span className="text-muted-foreground">({c.rounds.length} rounds)</span>
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={slides > room}
+                      aria-label={`Add ${c.awardTitle} ${c.grade} round by round`}
+                      onClick={() => {
+                        onInsert(voteCountSlides(c, taken()));
+                        setOpen(null);
+                      }}
+                    >
+                      Add {slides} slides
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <p className="text-xs text-muted-foreground">

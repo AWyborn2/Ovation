@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { VoteCountRow } from './voteCountRow';
+import type { VoteRoundLink } from './voteRoundLink';
 
 export interface VoteCount {
   id: number;
@@ -15,5 +16,7 @@ export interface VoteCount {
   grade: string;
   rounds: string[];
   rows: VoteCountRow[];
+  /** One per round, in order. The club's match for the round, and why a round had no votes. */
+  roundLinks: VoteRoundLink[];
   updatedAt: Date;
 }

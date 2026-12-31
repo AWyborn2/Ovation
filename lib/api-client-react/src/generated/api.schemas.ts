@@ -4726,6 +4726,32 @@ export interface VoteCountInput {
   rows: VoteCountRow[];
 }
 
+export type VoteRoundLinkStatus = typeof VoteRoundLinkStatus[keyof typeof VoteRoundLinkStatus];
+
+
+export const VoteRoundLinkStatus = {
+  played: 'played',
+  abandoned: 'abandoned',
+  forfeit: 'forfeit',
+  bye: 'bye',
+  unlinked: 'unlinked',
+} as const;
+
+export interface VoteRoundLink {
+  round: string;
+  label: string;
+  /** @nullable */
+  matchId: number | null;
+  status: VoteRoundLinkStatus;
+  /**
+     * The opponent and date, or why there was no match.
+     * @nullable
+     */
+  note: string | null;
+  /** Set by an admin, not worked out from the round's heading. */
+  chosen: boolean;
+}
+
 export interface VoteCount {
   id: number;
   awardId: number;
@@ -4734,7 +4760,22 @@ export interface VoteCount {
   grade: string;
   rounds: string[];
   rows: VoteCountRow[];
+  /** One per round, in order. The club's match for the round, and why a round had no votes. */
+  roundLinks: VoteRoundLink[];
   updatedAt: string;
+}
+
+export interface VoteCountMatchOption {
+  id: number;
+  label: string;
+}
+
+export interface VoteCountRoundMatchesInput {
+  /**
+     * One per round. A match id, 0 for no match (a bye), or null to work it out from the heading.
+     * @maxItems 60
+     */
+  matchIds: (number | null)[];
 }
 
 export interface VoteSheetPreview {

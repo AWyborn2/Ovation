@@ -23,6 +23,7 @@ const count: VoteCount = {
     { name: "B Two", votes: [2, 3, 0] },
     { name: "C Three", votes: [1, 3, null] },
   ],
+  roundLinks: [],
   updatedAt: "2026-01-01T00:00:00Z",
 };
 
@@ -59,6 +60,52 @@ describe("voteCountSlides", () => {
     ]);
     expect(stageKey(slides[1], steps[1])).toBe(stageKey(slides[1], steps[2]));
     expect(stageKey(slides[0], steps[0])).toBe(`${slides[0].id}:1`);
+  });
+});
+
+describe("voteCountSlides with linked rounds", () => {
+  const link = (round: string, label: string, status: string, note: string | null) => ({
+    round,
+    label,
+    matchId: note ? 1 : null,
+    status,
+    note,
+    chosen: false,
+  });
+  const withBye: VoteCount = {
+    ...count,
+    rounds: ["R1", "R2", "R3", "T20 R1"],
+    rows: [
+      { name: "A One", votes: [3, 0, 0, 3] },
+      { name: "B Two", votes: [2, 0, null, 2] },
+    ],
+    roundLinks: [
+      link("R1", "Round 1", "played", "v Mandurah · 13/12/2025"),
+      link("R2", "Round 2", "abandoned", "v Pinjarra · 20/12/2025 · abandoned"),
+      link("R3", "Round 3", "bye", "Bye, no match"),
+      link("T20 R1", "T20 Round 1", "played", "v Waroona · 10/01/2026"),
+    ] as VoteCount["roundLinks"],
+  };
+  const slides = voteCountSlides(withBye, new Set());
+
+  it("gives a round with no votes no slide, and tells the presenter why", () => {
+    expect(slides.map((s) => s.heading)).toEqual([
+      "Club Medal · A Grade",
+      "A Grade · Round 1",
+      "A Grade · T20 Round 1",
+    ]);
+    expect(slides[0].notes).toBe(
+      "Round 2: no votes (v Pinjarra · 20/12/2025 · abandoned)\nRound 3: no votes (Bye, no match)",
+    );
+    expect(voteRoundData(slides[2])).toMatchObject({
+      final: true,
+      match: "v Waroona · 10/01/2026",
+    });
+  });
+
+  it("shows the match on the slide", () => {
+    render(<VoteRoundSlide data={voteRoundData(slides[1])!} revealed={false} />);
+    expect(screen.getByTestId("vote-round-match")).toHaveTextContent("v Mandurah · 13/12/2025");
   });
 });
 

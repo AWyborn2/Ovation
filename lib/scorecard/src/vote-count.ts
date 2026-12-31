@@ -145,19 +145,17 @@ export function parseVoteSheet(grid: readonly (readonly unknown[])[]): ParsedVot
     rows.push(line);
   }
 
-  // Rounds nobody polled in (a bye, a washout, not yet played) are left out.
-  const keep = roundCols.map((_, i) => rows.some((row) => (row.votes[i] ?? 0) > 0));
-  const dropped = keep.filter((k) => !k).length;
-  if (dropped > 0 && rows.length > 0) {
+  // Rounds nobody polled in (a bye, a washout, a forfeit) are kept, so each can
+  // be linked to its match and say why.
+  const empty = roundCols.filter((_, i) => !rows.some((row) => (row.votes[i] ?? 0) > 0)).length;
+  if (empty > 0 && rows.length > 0) {
     warnings.push(
-      `${dropped} round${dropped === 1 ? "" : "s"} with no votes ${dropped === 1 ? "was" : "were"} left out.`,
+      `${empty} round${empty === 1 ? " has" : "s have"} no votes (a bye, a washout or a forfeit). ${empty === 1 ? "It is" : "They are"} kept, with no slide on the night.`,
     );
   }
   return {
-    rounds: roundCols.map((c) => cell(header, c)).filter((_, i) => keep[i]),
-    rows: rows
-      .map((row) => ({ name: row.name, votes: row.votes.filter((_, i) => keep[i]) }))
-      .filter((row) => row.votes.some((v) => (v ?? 0) > 0)),
+    rounds: roundCols.map((c) => cell(header, c)),
+    rows: rows.filter((row) => row.votes.some((v) => (v ?? 0) > 0)),
     warnings,
   };
 }
@@ -165,6 +163,8 @@ export function parseVoteSheet(grid: readonly (readonly unknown[])[]): ParsedVot
 /** "R5" reads "Round 5" on the big screen; a club's own label is kept. */
 export function voteRoundLabel(raw: string): string {
   const t = raw.trim();
+  const t20 = /^t20[\s:-]*(.+)$/i.exec(t);
+  if (t20) return `T20 ${voteRoundLabel(t20[1]!)}`;
   let m = /^(?:r|rd|round)\s*(\d+)$/i.exec(t);
   if (m) return `Round ${m[1]}`;
   m = /^fr\s*(\d+)$/i.exec(t);
@@ -201,6 +201,8 @@ export interface VoteRoundSummary {
   /** Who was on the ladder before this round and fell off it. */
   dropped: { name: string; total: number; previousIndex: number }[];
   final: boolean;
+  /** Nobody polled: a bye, a washout, a forfeit. No slide on the night. */
+  empty: boolean;
 }
 
 function standings(rows: readonly VoteCountRow[], upTo: number) {
@@ -219,6 +221,8 @@ export function voteCountRounds(
   rows: readonly VoteCountRow[],
   top = 10,
 ): VoteRoundSummary[] {
+  const polled = (i: number) => rows.some((r) => (r.votes[i] ?? 0) > 0);
+  const last = rounds.reduce((at, _, i) => (polled(i) ? i : at), -1);
   return rounds.map((round, i) => {
     const before = i === 0 ? [] : standings(rows, i - 1);
     const after = standings(rows, i);
@@ -246,7 +250,8 @@ export function voteCountRounds(
         .slice(0, top)
         .map((r, previousIndex) => ({ name: r.name, total: r.total, previousIndex }))
         .filter((r) => !ladder.some((l) => l.name === r.name)),
-      final: i === rounds.length - 1,
+      final: i === last,
+      empty: !polled(i),
     };
   });
 }
@@ -260,4 +265,142 @@ export function voteCountLeaders(rows: readonly VoteCountRow[]): { name: string;
 /** The whole table of a finished count, leaders first. */
 export function voteCountTable(rows: readonly VoteCountRow[]): { name: string; total: number }[] {
   return standings(rows, Number.MAX_SAFE_INTEGER);
+}
+
+/** What a round's heading says about its match: "T20 SF", "Match Day 12 (B-E Round 8)". */
+export interface VoteRoundRef {
+  t20: boolean;
+  round: number | null;
+  /** "Semi Final", "Grand Final" and so on. */
+  stage: string | null;
+}
+
+/** Read a round heading. Null when it names neither a round number nor a final. */
+export function parseVoteRoundRef(raw: string): VoteRoundRef | null {
+  // A bracket says which competition round a match day was: it wins.
+  const inner = /\(([^)]+)\)/.exec(raw)?.[1] ?? raw;
+  const t20 = /\bt20\b/i.test(inner);
+  const rest = inner
+    .replace(/\bt20\b[\s:-]*/i, "")
+    .replace(/^[a-z](?:\s*-\s*[a-z])?\s+(?=r)/i, "") // "B-E Round 8"
+    .trim();
+  const label = voteRoundLabel(rest);
+  let m = /^Round (\d+)$/.exec(label);
+  if (m) return { t20, round: Number(m[1]), stage: null };
+  m = /^(?:rd|round)\.?\s*(\d+)$/i.exec(rest);
+  if (m) return { t20, round: Number(m[1]), stage: null };
+  if (/final/i.test(label) && label !== rest) return { t20, round: null, stage: label };
+  if (/^(quarter|elimination|semi|preliminary|grand)?\s*-?\s*final$/i.test(rest)) {
+    return { t20, round: null, stage: rest };
+  }
+  return null;
+}
+
+/** A club match a round can be linked to. */
+export interface VoteRoundMatch {
+  id: number;
+  round: number | null;
+  stage: string | null;
+  /** The competition's own name, which says whether it is the T20 one. */
+  competition: string | null;
+  opponent: string | null;
+  matchDate: string | null;
+  abandoned: boolean;
+  result: string | null;
+  /** The source's own status where it has one: COMPLETED, FORFEIT, CANCELLED. */
+  status?: string | null;
+}
+
+export type VoteRoundStatus = "played" | "abandoned" | "forfeit" | "bye" | "unlinked";
+
+export interface VoteRoundLink {
+  round: string;
+  label: string;
+  matchId: number | null;
+  status: VoteRoundStatus;
+  /** "v Mandurah · 13/12/2025", or why there was no match. */
+  note: string | null;
+  /** Set by an admin, not worked out from the heading. */
+  chosen: boolean;
+}
+
+const stageKey = (s: string) => {
+  const k = s.toLowerCase().replace(/[^a-z]/g, "");
+  return k === "final" ? "grandfinal" : k;
+};
+const isT20 = (competition: string | null) => /\bt20\b|\b20 match\b/i.test(competition ?? "");
+
+function matchDay(date: string | null): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
+}
+
+/** A match as a round's note, and whether it was played. Pure. */
+export function voteRoundMatchNote(m: VoteRoundMatch): { status: VoteRoundStatus; note: string } {
+  const said = `${m.status ?? ""} ${m.result ?? ""}`;
+  const cancelled = /cancel/i.test(m.status ?? "");
+  const status: VoteRoundStatus = /forfeit/i.test(said)
+    ? "forfeit"
+    : m.abandoned || cancelled || /abandon|wash/i.test(m.status ?? "")
+      ? "abandoned"
+      : "played";
+  const why =
+    status === "forfeit"
+      ? "forfeit"
+      : status === "abandoned"
+        ? cancelled
+          ? "cancelled"
+          : "abandoned"
+        : null;
+  return {
+    status,
+    note: [m.opponent ? `v ${m.opponent}` : "Match", matchDay(m.matchDate), why]
+      .filter(Boolean)
+      .join(" · "),
+  };
+}
+
+/**
+ * Link each round of a count to the club's match for it. `chosen[i]` is the
+ * admin's own pick: a match id, 0 for "no match (a bye)", or null to work it
+ * out from the heading (the same competition, the same round or final). A
+ * round nobody polled in, numbered before the competition's last round, with
+ * no match of its own, reads as a bye; a round with votes (`polled[i]`) or one
+ * past the last match played never does. Pure.
+ */
+export function linkVoteRounds(
+  rounds: readonly string[],
+  matches: readonly VoteRoundMatch[],
+  chosen: readonly (number | null)[] | null = null,
+  polled: readonly boolean[] | null = null,
+): VoteRoundLink[] {
+  const byId = new Map(matches.map((m) => [m.id, m]));
+  return rounds.map((round, i) => {
+    const base = { round, label: voteRoundLabel(round) };
+    const pick = chosen?.[i] ?? null;
+    if (pick === 0) {
+      return { ...base, matchId: null, status: "bye", note: "Bye, no match", chosen: true };
+    }
+    const picked = pick == null ? undefined : byId.get(pick);
+    if (picked) return { ...base, matchId: picked.id, ...voteRoundMatchNote(picked), chosen: true };
+    const ref = parseVoteRoundRef(round);
+    const sameFormat = ref ? matches.filter((m) => isT20(m.competition) === ref.t20) : [];
+    // A grade that is all T20 heads its rounds plainly: "R1".
+    const pool = ref && !ref.t20 && sameFormat.length === 0 ? matches : sameFormat;
+    const found = !ref
+      ? []
+      : pool.filter((m) =>
+          ref.round != null
+            ? m.round === ref.round && m.stage == null
+            : m.stage != null && stageKey(m.stage) === stageKey(ref.stage ?? ""),
+        );
+    if (found.length === 1) {
+      return { ...base, matchId: found[0]!.id, ...voteRoundMatchNote(found[0]!), chosen: false };
+    }
+    const lastRound = Math.max(0, ...pool.map((m) => m.round ?? 0));
+    if (ref?.round != null && found.length === 0 && ref.round < lastRound && !polled?.[i]) {
+      return { ...base, matchId: null, status: "bye", note: "Bye, no match", chosen: false };
+    }
+    return { ...base, matchId: null, status: "unlinked", note: null, chosen: false };
+  });
 }

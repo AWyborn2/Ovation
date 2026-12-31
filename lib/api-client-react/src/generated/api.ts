@@ -581,7 +581,9 @@ import type {
   VoteCount,
   VoteCountFinaliseInput,
   VoteCountInput,
+  VoteCountMatchOption,
   VoteCountParseResult,
+  VoteCountRoundMatchesInput,
   WeekendCarouselSources,
   WeekendWrap
 } from './api.schemas';
@@ -13260,6 +13262,155 @@ export const useFinaliseVoteCount = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getFinaliseVoteCountMutationOptions(options));
+    }
+
+export const getListVoteCountMatchesUrl = (countId: number,) => {
+
+
+
+
+  return `/api/award-vote-counts/${countId}/matches`
+}
+
+/**
+ * @summary The club's matches a count's rounds can be linked to (admin)
+ */
+export const listVoteCountMatches = async (countId: number, options?: RequestInit): Promise<VoteCountMatchOption[]> => {
+
+  return customFetch<VoteCountMatchOption[]>(getListVoteCountMatchesUrl(countId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVoteCountMatchesQueryKey = (countId: number,) => {
+    return [
+    `/api/award-vote-counts/${countId}/matches`
+    ] as const;
+    }
+
+
+export const getListVoteCountMatchesQueryOptions = <TData = Awaited<ReturnType<typeof listVoteCountMatches>>, TError = ErrorType<void>>(countId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVoteCountMatches>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVoteCountMatchesQueryKey(countId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVoteCountMatches>>> = ({ signal }) => listVoteCountMatches(countId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(countId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVoteCountMatches>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVoteCountMatchesQueryResult = NonNullable<Awaited<ReturnType<typeof listVoteCountMatches>>>
+export type ListVoteCountMatchesQueryError = ErrorType<void>
+
+
+/**
+ * @summary The club's matches a count's rounds can be linked to (admin)
+ */
+
+export function useListVoteCountMatches<TData = Awaited<ReturnType<typeof listVoteCountMatches>>, TError = ErrorType<void>>(
+ countId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVoteCountMatches>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVoteCountMatchesQueryOptions(countId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSetVoteCountRoundMatchesUrl = (countId: number,) => {
+
+
+
+
+  return `/api/award-vote-counts/${countId}/round-matches`
+}
+
+/**
+ * @summary Set which match each round of a count belongs to (admin, curation)
+ */
+export const setVoteCountRoundMatches = async (countId: number,
+    voteCountRoundMatchesInput: VoteCountRoundMatchesInput, options?: RequestInit): Promise<VoteCount> => {
+
+  return customFetch<VoteCount>(getSetVoteCountRoundMatchesUrl(countId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      voteCountRoundMatchesInput,)
+  }
+);}
+
+
+
+
+export const getSetVoteCountRoundMatchesMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setVoteCountRoundMatches>>, TError,{countId: number;data: BodyType<VoteCountRoundMatchesInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setVoteCountRoundMatches>>, TError,{countId: number;data: BodyType<VoteCountRoundMatchesInput>}, TContext> => {
+
+const mutationKey = ['setVoteCountRoundMatches'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setVoteCountRoundMatches>>, {countId: number;data: BodyType<VoteCountRoundMatchesInput>}> = (props) => {
+          const {countId,data} = props ?? {};
+
+          return  setVoteCountRoundMatches(countId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetVoteCountRoundMatchesMutationResult = NonNullable<Awaited<ReturnType<typeof setVoteCountRoundMatches>>>
+    export type SetVoteCountRoundMatchesMutationBody = BodyType<VoteCountRoundMatchesInput>
+    export type SetVoteCountRoundMatchesMutationError = ErrorType<void>
+
+    /**
+ * @summary Set which match each round of a count belongs to (admin, curation)
+ */
+export const useSetVoteCountRoundMatches = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setVoteCountRoundMatches>>, TError,{countId: number;data: BodyType<VoteCountRoundMatchesInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setVoteCountRoundMatches>>,
+        TError,
+        {countId: number;data: BodyType<VoteCountRoundMatchesInput>},
+        TContext
+      > => {
+      return useMutation(getSetVoteCountRoundMatchesMutationOptions(options));
     }
 
 export const getListPublicPointsLeaderboardsUrl = () => {
