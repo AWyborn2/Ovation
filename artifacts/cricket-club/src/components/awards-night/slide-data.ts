@@ -113,10 +113,13 @@ export function voteCountSlides(count: VoteCount, takenIds: ReadonlySet<string>)
   };
   const base = { awardId: null, notes: "", skip: false, transition: null };
   const links = count.roundLinks ?? [];
-  const rounds = voteCountRounds(count.rounds, count.rows).map((r, i) => ({
-    ...r,
-    link: links[i] ?? null,
-  }));
+  const rounds = voteCountRounds(count.rounds, count.rows)
+    .map((r, i) => ({
+      ...r,
+      link: links[i] ?? null,
+    }))
+    // A round with votes never reads as a bye on the screen.
+    .map((r) => ({ ...r, played: r.link?.matchId != null ? (r.link.note ?? null) : null }));
   // A round nobody polled in has no slide; the presenter's notes say why.
   const quiet = rounds
     .filter((r) => r.empty)
@@ -139,7 +142,7 @@ export function voteCountSlides(count: VoteCount, takenIds: ReadonlySet<string>)
           title: count.awardTitle,
           grade: count.grade,
           label: r.label,
-          match: r.link?.note ?? null,
+          match: r.played,
           votes: r.votes,
           ladder: r.ladder,
           dropped: r.dropped,
@@ -151,7 +154,7 @@ export function voteCountSlides(count: VoteCount, takenIds: ReadonlySet<string>)
           type: "voteRound",
           heading: `${count.grade} · ${r.label}`.slice(0, 120),
           body: roundBody(r),
-          notes: [r.link?.note, ...r.votes.map((v) => `${votesText(v.votes)}: ${v.name}`)]
+          notes: [r.played, ...r.votes.map((v) => `${votesText(v.votes)}: ${v.name}`)]
             .filter(Boolean)
             .join("\n"),
           data: data as unknown as Record<string, unknown>,

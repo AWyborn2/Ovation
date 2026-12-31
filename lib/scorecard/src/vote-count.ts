@@ -307,6 +307,8 @@ export interface VoteRoundMatch {
   matchDate: string | null;
   abandoned: boolean;
   result: string | null;
+  /** The source's own status where it has one: COMPLETED, FORFEIT, CANCELLED. */
+  status?: string | null;
 }
 
 export type VoteRoundStatus = "played" | "abandoned" | "forfeit" | "bye" | "unlinked";
@@ -335,12 +337,21 @@ function matchDay(date: string | null): string | null {
 
 /** A match as a round's note, and whether it was played. Pure. */
 export function voteRoundMatchNote(m: VoteRoundMatch): { status: VoteRoundStatus; note: string } {
-  const status: VoteRoundStatus = /forfeit/i.test(m.result ?? "")
+  const said = `${m.status ?? ""} ${m.result ?? ""}`;
+  const cancelled = /cancel/i.test(m.status ?? "");
+  const status: VoteRoundStatus = /forfeit/i.test(said)
     ? "forfeit"
-    : m.abandoned
+    : m.abandoned || cancelled || /abandon|wash/i.test(m.status ?? "")
       ? "abandoned"
       : "played";
-  const why = status === "forfeit" ? "forfeit" : status === "abandoned" ? "abandoned" : null;
+  const why =
+    status === "forfeit"
+      ? "forfeit"
+      : status === "abandoned"
+        ? cancelled
+          ? "cancelled"
+          : "abandoned"
+        : null;
   return {
     status,
     note: [m.opponent ? `v ${m.opponent}` : "Match", matchDay(m.matchDate), why]
@@ -353,12 +364,15 @@ export function voteRoundMatchNote(m: VoteRoundMatch): { status: VoteRoundStatus
  * Link each round of a count to the club's match for it. `chosen[i]` is the
  * admin's own pick: a match id, 0 for "no match (a bye)", or null to work it
  * out from the heading (the same competition, the same round or final). A
- * heading that names a round the club has no match for reads as a bye. Pure.
+ * round nobody polled in, numbered before the competition's last round, with
+ * no match of its own, reads as a bye; a round with votes (`polled[i]`) or one
+ * past the last match played never does. Pure.
  */
 export function linkVoteRounds(
   rounds: readonly string[],
   matches: readonly VoteRoundMatch[],
   chosen: readonly (number | null)[] | null = null,
+  polled: readonly boolean[] | null = null,
 ): VoteRoundLink[] {
   const byId = new Map(matches.map((m) => [m.id, m]));
   return rounds.map((round, i) => {
@@ -370,7 +384,9 @@ export function linkVoteRounds(
     const picked = pick == null ? undefined : byId.get(pick);
     if (picked) return { ...base, matchId: picked.id, ...voteRoundMatchNote(picked), chosen: true };
     const ref = parseVoteRoundRef(round);
-    const pool = ref ? matches.filter((m) => isT20(m.competition) === ref.t20) : [];
+    const sameFormat = ref ? matches.filter((m) => isT20(m.competition) === ref.t20) : [];
+    // A grade that is all T20 heads its rounds plainly: "R1".
+    const pool = ref && !ref.t20 && sameFormat.length === 0 ? matches : sameFormat;
     const found = !ref
       ? []
       : pool.filter((m) =>
@@ -381,7 +397,8 @@ export function linkVoteRounds(
     if (found.length === 1) {
       return { ...base, matchId: found[0]!.id, ...voteRoundMatchNote(found[0]!), chosen: false };
     }
-    if (ref?.round != null && found.length === 0 && pool.length > 0) {
+    const lastRound = Math.max(0, ...pool.map((m) => m.round ?? 0));
+    if (ref?.round != null && found.length === 0 && ref.round < lastRound && !polled?.[i]) {
       return { ...base, matchId: null, status: "bye", note: "Bye, no match", chosen: false };
     }
     return { ...base, matchId: null, status: "unlinked", note: null, chosen: false };

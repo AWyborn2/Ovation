@@ -209,11 +209,12 @@ describe("vote counts (integration)", () => {
       .get(`/api/award-vote-counts?season=${SEASON}&awardId=${awardId}`)
       .set("Cookie", cookie);
     const links = list.body[0].roundLinks as Array<Record<string, unknown>>;
-    // The season has matches for rounds 1 and 2 only: R3 reads as a bye.
+    // The season has matches for rounds 1 and 2 only. R3 has votes, so it is
+    // a match the records lack, never a bye.
     expect(links.map((l) => [l.label, l.status, l.chosen])).toEqual([
       ["Round 1", "played", false],
       ["Round 2", "played", false],
-      ["Round 3", "bye", false],
+      ["Round 3", "unlinked", false],
     ]);
     const options = await request(app)
       .get(`/api/award-vote-counts/${countId}/matches`)

@@ -211,4 +211,26 @@ describe("linking rounds to matches", () => {
     expect(linkVoteRounds(["R1"], matches, [999])[0]).toMatchObject({ matchId: 1, chosen: false });
     expect(linkVoteRounds(["R3"], [])[0]).toMatchObject({ status: "unlinked" });
   });
+
+  it("calls a round a bye only when it had no votes and the season went on past it", () => {
+    // R3 has votes: the match is missing from the records, not a bye.
+    expect(linkVoteRounds(["R3"], matches, null, [true])[0]).toMatchObject({ status: "unlinked" });
+    // R15 is past the last match played: an unused column, not a bye.
+    expect(linkVoteRounds(["R15"], matches, null, [false])[0]).toMatchObject({
+      status: "unlinked",
+    });
+  });
+
+  it("reads a forfeit or a cancellation from the match's status, and plain rounds in a T20 grade", () => {
+    const t20Only = [
+      match({ id: 21, round: 1, competition: "Ladies T20", status: "FORFEIT", result: "Won" }),
+      match({ id: 22, round: 2, competition: "Ladies T20", status: "CANCELLED", result: null }),
+    ];
+    expect(linkVoteRounds(["R1", "R2"], t20Only).map((l) => [l.matchId, l.status, l.note])).toEqual(
+      [
+        [21, "forfeit", "v Mandurah · 13/12/2025 · forfeit"],
+        [22, "abandoned", "v Mandurah · 13/12/2025 · cancelled"],
+      ],
+    );
+  });
 });

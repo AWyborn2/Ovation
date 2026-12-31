@@ -14,7 +14,7 @@ import { getTenantCentralClubId, tenantReadsFromCentral } from "./tenant";
  * the tenant's own club's, in the count's grade and season, from the shared
  * scorecards. A club with no shared scorecards gets its rounds back unlinked.
  */
-type CountRef = Pick<AwardVoteCountRow, "grade" | "season" | "rounds" | "roundMatches">;
+type CountRef = Pick<AwardVoteCountRow, "grade" | "season" | "rounds" | "rows" | "roundMatches">;
 
 /** The club's matches for a grade's season, in the order played. */
 export async function countMatches(
@@ -44,6 +44,7 @@ export async function countMatches(
         matchDate: m.matchDate,
         abandoned: m.abandoned,
         result: m.result,
+        status: m.status ?? null,
       }));
   } else {
     // A club on its own match records (the same source its stats read).
@@ -81,10 +82,16 @@ export async function withRoundLinks<T extends CountRef>(
     return cache.get(k)!;
   };
   return Promise.all(
-    counts.map(async (c) => ({
-      ...c,
-      roundLinks: linkVoteRounds(c.rounds, await matchesOf(c), c.roundMatches),
-    })),
+    counts.map(async (c) => {
+      // A count is the club's own record: it still reads when the match
+      // records cannot be reached, with its rounds unlinked.
+      const matches = await matchesOf(c).catch((e: unknown) => {
+        console.warn("vote count rounds: matches unavailable, rounds left unlinked", e);
+        return [] as VoteRoundMatch[];
+      });
+      const polled = c.rounds.map((_, i) => c.rows.some((r) => (r.votes[i] ?? 0) > 0));
+      return { ...c, roundLinks: linkVoteRounds(c.rounds, matches, c.roundMatches, polled) };
+    }),
   );
 }
 

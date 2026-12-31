@@ -168,6 +168,8 @@ export interface CentralMatchSummary {
   clubScore: string | null;
   opponentScore: string | null;
   abandoned: boolean;
+  /** Central's own status (COMPLETED, ABANDONED, FORFEIT, CANCELLED), when given. */
+  status?: string | null;
   playerCount: number;
   opponentClub: {
     id: number;
@@ -340,6 +342,7 @@ async function centralClubMatchesImpl(
       clubScore: isHome ? m.homeScore : m.awayScore,
       opponentScore: isHome ? m.awayScore : m.homeScore,
       abandoned: /abandon/i.test(m.status ?? ""),
+      status: m.status,
       playerCount: countByMatch.get(m.matchId) ?? 0,
       opponentClub: opp
         ? {
