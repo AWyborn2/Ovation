@@ -6606,7 +6606,8 @@ export const GetAwardsNightResponse = zod.object({
   "heading": zod.string().max(getAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -6657,7 +6658,8 @@ export const UpdateAwardsNightBody = zod.object({
   "heading": zod.string().max(updateAwardsNightBodySlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateAwardsNightBodySlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateAwardsNightBodySlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')).max(updateAwardsNightBodySlidesMax).optional()
 })
 
@@ -6686,7 +6688,8 @@ export const UpdateAwardsNightResponse = zod.object({
   "heading": zod.string().max(updateAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -6739,7 +6742,8 @@ export const RebuildAwardsNightResponse = zod.object({
   "heading": zod.string().max(rebuildAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(rebuildAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(rebuildAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -6785,7 +6789,8 @@ export const CreateAwardsNightPresenterLinkResponse = zod.object({
   "heading": zod.string().max(createAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(createAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(createAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -6830,7 +6835,8 @@ export const RevokeAwardsNightPresenterLinkResponse = zod.object({
   "heading": zod.string().max(revokeAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(revokeAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(revokeAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -6877,7 +6883,8 @@ export const PublishAwardsNightResponse = zod.object({
   "heading": zod.string().max(publishAwardsNightResponseNightSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(publishAwardsNightResponseNightSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(publishAwardsNightResponseNightSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -6924,7 +6931,8 @@ export const GetAwardsNightShowResponse = zod.object({
   "heading": zod.string().max(getAwardsNightShowResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getAwardsNightShowResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getAwardsNightShowResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),
@@ -6985,7 +6993,8 @@ export const GetAwardsNightShowByTokenResponse = zod.object({
   "heading": zod.string().max(getAwardsNightShowByTokenResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getAwardsNightShowByTokenResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getAwardsNightShowByTokenResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),
@@ -7652,7 +7661,8 @@ export const GetJuniorAwardsNightResponse = zod.object({
   "heading": zod.string().max(getJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7703,7 +7713,8 @@ export const UpdateJuniorAwardsNightBody = zod.object({
   "heading": zod.string().max(updateJuniorAwardsNightBodySlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateJuniorAwardsNightBodySlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateJuniorAwardsNightBodySlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')).max(updateJuniorAwardsNightBodySlidesMax).optional()
 })
 
@@ -7732,7 +7743,8 @@ export const UpdateJuniorAwardsNightResponse = zod.object({
   "heading": zod.string().max(updateJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(updateJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(updateJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7785,7 +7797,8 @@ export const RebuildJuniorAwardsNightResponse = zod.object({
   "heading": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(rebuildJuniorAwardsNightResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7831,7 +7844,8 @@ export const CreateJuniorAwardsNightPresenterLinkResponse = zod.object({
   "heading": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(createJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7876,7 +7890,8 @@ export const RevokeJuniorAwardsNightPresenterLinkResponse = zod.object({
   "heading": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(revokeJuniorAwardsNightPresenterLinkResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7923,7 +7938,8 @@ export const PublishJuniorAwardsNightResponse = zod.object({
   "heading": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(publishJuniorAwardsNightResponseNightSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "warnings": zod.array(zod.object({
   "kind": zod.enum(['noWinner', 'noPhoto', 'longCitation', 'publicWinner', 'missingAward']),
@@ -7970,7 +7986,8 @@ export const GetJuniorAwardsNightShowResponse = zod.object({
   "heading": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getJuniorAwardsNightShowResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),
@@ -8031,7 +8048,8 @@ export const GetJuniorAwardsNightShowByTokenResponse = zod.object({
   "heading": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemHeadingMax).nullish(),
   "body": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemBodyMax).nullish(),
   "notes": zod.string().max(getJuniorAwardsNightShowByTokenResponseSlidesItemNotesMax).describe('What the MC says; shown only on the presenter view.'),
-  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.')
+  "skip": zod.boolean().describe('Kept in the deck but not shown on the night.'),
+  "transition": zod.union([zod.enum(['none', 'fade', 'slide', 'zoom', 'rise']).describe('How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).'),zod.null()]).optional().describe('How this slide arrives on the big screen. Missing or null means fade.')
 }).describe('One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.')),
   "awards": zod.array(zod.object({
   "id": zod.number(),

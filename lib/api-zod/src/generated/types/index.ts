@@ -70,6 +70,7 @@ export * from './awardsNightSlide';
 export * from './awardsNightSlideType';
 export * from './awardsNightStatus';
 export * from './awardsNightSummary';
+export * from './awardsNightTransition';
 export * from './awardsNightUpdate';
 export * from './awardsNightUpdateStatus';
 export * from './awardsNightWarning';

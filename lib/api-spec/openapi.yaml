@@ -20624,6 +20624,13 @@ components:
         "Grade awards"), nominees and reveal (one award's runners-up, then its winner),
         seasonInNumbers (club season stats), sponsors, thanks, text (any heading and body).
 
+    AwardsNightTransition:
+      type: string
+      enum: [none, fade, slide, zoom, rise]
+      description: >-
+        How a slide arrives on the big screen: none (a straight cut), fade, slide (in
+        from the right), zoom (grows in) or rise (up from below).
+
     AwardsNightSlide:
       type: object
       description: >-
@@ -20653,6 +20660,11 @@ components:
         skip:
           type: boolean
           description: Kept in the deck but not shown on the night.
+        transition:
+          oneOf:
+            - $ref: "#/components/schemas/AwardsNightTransition"
+            - type: "null"
+          description: How this slide arrives on the big screen. Missing or null means fade.
 
     AwardsNightStatus:
       type: string

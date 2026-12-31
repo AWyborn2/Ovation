@@ -4776,6 +4776,20 @@ export const AwardsNightSlideType = {
 } as const;
 
 /**
+ * How a slide arrives on the big screen: none (a straight cut), fade, slide (in from the right), zoom (grows in) or rise (up from below).
+ */
+export type AwardsNightTransition = typeof AwardsNightTransition[keyof typeof AwardsNightTransition];
+
+
+export const AwardsNightTransition = {
+  none: 'none',
+  fade: 'fade',
+  slide: 'slide',
+  zoom: 'zoom',
+  rise: 'rise',
+} as const;
+
+/**
  * One slide. Slides hold data references (awardId), never baked content, so a winner added later or a change of look shows on every slide.
  */
 export interface AwardsNightSlide {
@@ -4807,6 +4821,8 @@ export interface AwardsNightSlide {
   notes: string;
   /** Kept in the deck but not shown on the night. */
   skip: boolean;
+  /** How this slide arrives on the big screen. Missing or null means fade. */
+  transition?: AwardsNightTransition | null;
 }
 
 export type AwardsNightStatus = typeof AwardsNightStatus[keyof typeof AwardsNightStatus];
