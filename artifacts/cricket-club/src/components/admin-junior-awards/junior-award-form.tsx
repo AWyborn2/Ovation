@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useListSponsors, type JuniorAwardInput } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -34,12 +34,15 @@ export function JuniorAwardForm({
   submitLabel,
   onSubmit,
   onCancel,
+  onDirtyChange,
 }: {
   initial: JuniorAwardFormValues;
   pending: boolean;
   submitLabel: string;
   onSubmit: (values: JuniorAwardFormValues) => void;
   onCancel: () => void;
+  /** Told whenever the form gains or loses unsaved changes. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const sponsors = useListSponsors();
   const [title, setTitle] = useState(initial.title);
@@ -49,6 +52,18 @@ export function JuniorAwardForm({
   const [sponsorId, setSponsorId] = useState<number | null>(initial.sponsorId);
   const [presenterName, setPresenterName] = useState(initial.presenterName ?? "");
   const [published, setPublished] = useState(initial.published);
+  const dirty =
+    title !== initial.title ||
+    description !== initial.description ||
+    ageGroup !== (initial.ageGroup ?? "") ||
+    category !== (initial.category ?? "") ||
+    sponsorId !== initial.sponsorId ||
+    presenterName !== (initial.presenterName ?? "") ||
+    published !== initial.published;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   return (
     <form

@@ -39,6 +39,7 @@ import { requireEntitlement } from "../middlewares/require-entitlement";
 import { getTenantId } from "../middlewares/tenant-context";
 import { assertSponsorInTenant } from "../lib/award-presentation";
 import { getJuniorNameStyle } from "../lib/junior-helpers";
+import { loadWithheldJuniorNames, redactJuniorText } from "../lib/junior-name-redaction";
 import {
   assertJuniorAwardPhotos,
   assertJuniorParticipants,
@@ -219,20 +220,23 @@ router.get("/juniors/awards", async (req, res): Promise<void> => {
       awards.map((a) => a.id),
     )
   ).filter((w) => w.published);
-  const [facts, style] = await Promise.all([
+  const [facts, style, withheld] = await Promise.all([
     loadJuniorAwardFacts(
       tenantId,
       winners.flatMap((w) => w.participantIds),
     ),
     getJuniorNameStyle(tenantId),
+    loadWithheldJuniorNames(tenantId),
   ]);
+  // Typed award text can name a private child too.
+  const text = (v: string) => redactJuniorText(v, withheld);
   res.json(
     awards.map((a) => ({
       id: a.id,
-      title: a.title,
-      description: a.description,
+      title: text(a.title),
+      description: text(a.description),
       ageGroup: a.ageGroup,
-      category: a.category,
+      category: a.category == null ? null : text(a.category),
       displayOrder: a.displayOrder,
       winners: winners
         .filter((w) => w.awardId === a.id)
@@ -268,27 +272,41 @@ router.post("/juniors/awards", ...write, async (req, res): Promise<void> => {
     return;
   }
   await assertSponsorInTenant(tenantId, b.sponsorId);
-  try {
-    const [row] = await db
-      .insert(juniorAwardsTable)
-      .values({
-        tenantId,
-        key: b.key?.trim() || keyFrom(b.title),
-        title: b.title.trim(),
-        description: b.description ?? "",
-        ageGroup: b.ageGroup?.trim() || null,
-        category: b.category?.trim() || null,
-        sponsorId: b.sponsorId ?? null,
-        presenterName: b.presenterName?.trim() || null,
-        displayOrder: b.displayOrder ?? 0,
-        published: b.published ?? false,
-      })
-      .returning();
-    res.status(201).json(await presentOne(tenantId, row.id));
-  } catch (err) {
-    if (!isUniqueViolation(err)) throw err;
-    res.status(409).json({ error: "Another junior award already uses that key." });
+  const typedKey = b.key?.trim();
+  // The form never sends a key: make one from the title and age group, and on a
+  // clash try "-2", "-3"... A typed key that clashes is the admin's to change.
+  const base = keyFrom([b.title, b.ageGroup ?? ""].join(" "));
+  const candidates = typedKey
+    ? [typedKey]
+    : [base, ...Array.from({ length: 49 }, (_, i) => `${base}-${i + 2}`)];
+  for (const key of candidates) {
+    try {
+      const [row] = await db
+        .insert(juniorAwardsTable)
+        .values({
+          tenantId,
+          key,
+          title: b.title.trim(),
+          description: b.description ?? "",
+          ageGroup: b.ageGroup?.trim() || null,
+          category: b.category?.trim() || null,
+          sponsorId: b.sponsorId ?? null,
+          presenterName: b.presenterName?.trim() || null,
+          displayOrder: b.displayOrder ?? 0,
+          published: b.published ?? false,
+        })
+        .returning();
+      res.status(201).json(await presentOne(tenantId, row.id));
+      return;
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+    }
   }
+  res.status(409).json({
+    error: typedKey
+      ? "Another junior award already uses that key."
+      : "Too many junior awards share this title and age group.",
+  });
 });
 
 router.patch("/juniors/awards/:id", ...write, async (req, res): Promise<void> => {
@@ -401,6 +419,7 @@ router.post("/juniors/awards/:id/winners", ...write, async (req, res): Promise<v
       statLineOverride: b.statLineOverride?.trim() || null,
       displayOrder: b.displayOrder ?? 0,
       published: b.published ?? false,
+      firstPublishedAt: b.published ? new Date() : null,
     })
     .returning();
   res.status(201).json((await presentJuniorWinners(tenantId, [row]))[0]);
@@ -467,6 +486,8 @@ router.patch("/juniors/award-winners/:id", ...write, async (req, res): Promise<v
         : {}),
       ...(b.displayOrder !== undefined ? { displayOrder: b.displayOrder } : {}),
       ...(b.published !== undefined ? { published: b.published } : {}),
+      // Remember the first time it went public (never cleared).
+      ...(b.published && current.firstPublishedAt == null ? { firstPublishedAt: new Date() } : {}),
     })
     .where(
       and(
@@ -475,6 +496,10 @@ router.patch("/juniors/award-winners/:id", ...write, async (req, res): Promise<v
       ),
     )
     .returning();
+  if (!row) {
+    res.status(404).json({ error: "Junior award winner not found" });
+    return;
+  }
   res.json((await presentJuniorWinners(tenantId, [row]))[0]);
 });
 
@@ -588,6 +613,10 @@ router.patch("/juniors/award-nominees/:id", ...write, async (req, res): Promise<
       ),
     )
     .returning();
+  if (!row) {
+    res.status(404).json({ error: "Junior award runner-up not found" });
+    return;
+  }
   res.json((await presentJuniorNominees(tenantId, [row]))[0]);
 });
 

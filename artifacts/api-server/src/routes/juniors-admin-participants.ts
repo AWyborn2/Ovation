@@ -356,13 +356,44 @@ router.post(
           await renameClubLines(tx, tenantId, keeperId, keeper.displayName);
         }
 
-        // Carry the senior cross-link (keeper's own wins) and privacy
-        // (sticky: private if either side was private).
+        // The duplicate's photos (its own and the ones it is tagged in) move to
+        // the keeper; a photo already tagged with both keeps one tag. Kept
+        // apart from the consent rule: the flag below decides if they show.
+        await tx.execute(sql`
+          DELETE FROM junior_photo_participants d
+          WHERE d.tenant_id = ${tenantId} AND lower(d.participant_id) = lower(${duplicateId})
+            AND EXISTS (
+              SELECT 1 FROM junior_photo_participants k
+              WHERE k.tenant_id = ${tenantId} AND k.photo_id = d.photo_id
+                AND lower(k.participant_id) = lower(${keeperId})
+            )
+        `);
+        await tx.execute(sql`
+          UPDATE junior_photo_participants SET participant_id = ${keeperId}
+          WHERE tenant_id = ${tenantId} AND lower(participant_id) = lower(${duplicateId})
+        `);
+        await tx.execute(sql`
+          UPDATE junior_photos SET participant_id = ${keeperId}, is_default = false
+          WHERE tenant_id = ${tenantId} AND lower(participant_id) = lower(${duplicateId})
+        `);
+
+        // Carry the senior cross-link (keeper's own wins), privacy and the
+        // photo-withheld flag (both sticky: if either side was private or had
+        // its photo withheld, the keeper is too).
+        const photoWithheld = keeper.photoWithheld || dup.photoWithheld;
+        const withheldFrom = keeper.photoWithheld ? keeper : dup;
         const [updatedKeeper] = await tx
           .update(juniorParticipantsTable)
           .set({
             seniorPlayerId: keeper.seniorPlayerId ?? dup.seniorPlayerId,
             isPrivate: keeper.isPrivate || dup.isPrivate,
+            photoWithheld,
+            ...(photoWithheld
+              ? {
+                  photoWithheldBy: withheldFrom.photoWithheldBy,
+                  photoWithheldAt: withheldFrom.photoWithheldAt,
+                }
+              : {}),
           })
           .where(juniorParticipantKey(tenantId, keeperId))
           .returning();

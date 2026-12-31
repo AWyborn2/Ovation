@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListAllJuniorAwards,
@@ -38,6 +38,40 @@ export default function AdminJuniorAwards() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savedCount, setSavedCount] = useState(0);
+  // Unsaved changes in an open form (the award's details, or a winner).
+  const [dirtyForms, setDirtyForms] = useState<Record<string, boolean>>({});
+  const dirty = Object.values(dirtyForms).some(Boolean);
+  const markDirty = useCallback(
+    (key: string) => (d: boolean) => setDirtyForms((m) => (m[key] === d ? m : { ...m, [key]: d })),
+    [],
+  );
+  const onAwardDirty = useMemo(() => markDirty("award"), [markDirty]);
+  const onWinnersDirty = useMemo(() => markDirty("winners"), [markDirty]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  /** Close a drawer, asking first when a form in it has unsaved changes. */
+  const closeDrawer = async (close: () => void) => {
+    if (
+      dirty &&
+      !(await confirm({
+        title: "Leave without saving?",
+        description: "Your changes in this drawer haven't been saved.",
+        confirmText: "Leave",
+        destructive: true,
+      }))
+    )
+      return;
+    setDirtyForms({});
+    close();
+  };
 
   const invalidate = (clearError = true) => {
     queryClient.invalidateQueries({ queryKey: getListAllJuniorAwardsQueryKey() });
@@ -53,7 +87,12 @@ export default function AdminJuniorAwards() {
     </div>
   ) : null;
   const onMutationError = (e: unknown) => {
-    const msg = handleAdminMutationError(e);
+    // The server's own words (without the "HTTP 422 …" prefix), like the builder.
+    const serverMessage = (e as { data?: { error?: unknown } } | null)?.data?.error;
+    const msg =
+      typeof serverMessage === "string" && serverMessage
+        ? serverMessage
+        : handleAdminMutationError(e);
     if (msg) setError(msg);
   };
 
@@ -224,7 +263,11 @@ export default function AdminJuniorAwards() {
         />
       )}
 
-      <EditDrawer open={showNew} onOpenChange={setShowNew} title="New junior award">
+      <EditDrawer
+        open={showNew}
+        onOpenChange={(o) => (o ? setShowNew(true) : void closeDrawer(() => setShowNew(false)))}
+        title="New junior award"
+      >
         {showNew && errorBox}
         {showNew && (
           <JuniorAwardForm
@@ -239,7 +282,8 @@ export default function AdminJuniorAwards() {
             }}
             pending={createAward.isPending}
             submitLabel="Create award"
-            onCancel={() => setShowNew(false)}
+            onDirtyChange={onAwardDirty}
+            onCancel={() => void closeDrawer(() => setShowNew(false))}
             onSubmit={(values) =>
               createAward.mutate(
                 {
@@ -264,7 +308,7 @@ export default function AdminJuniorAwards() {
       <EditDrawer
         wide
         open={editing != null}
-        onOpenChange={(o) => !o && setEditingId(null)}
+        onOpenChange={(o) => !o && void closeDrawer(() => setEditingId(null))}
         title={editing?.title ?? ""}
         description={editing ? (editing.ageGroup ?? "All juniors") : undefined}
         footer={
@@ -285,7 +329,7 @@ export default function AdminJuniorAwards() {
           <div className="space-y-6">
             {errorBox}
             <JuniorAwardForm
-              key={editing.id}
+              key={`${editing.id}-${savedCount}`}
               initial={{
                 title: editing.title,
                 description: editing.description,
@@ -297,15 +341,24 @@ export default function AdminJuniorAwards() {
               }}
               pending={updateAward.isPending}
               submitLabel="Save changes"
-              onCancel={() => setEditingId(null)}
+              onDirtyChange={onAwardDirty}
+              onCancel={() => void closeDrawer(() => setEditingId(null))}
               onSubmit={(values) =>
                 updateAward.mutate(
                   { id: editing.id, data: values },
-                  { onSuccess: () => invalidate(), onError: onMutationError },
+                  {
+                    onSuccess: () => {
+                      // Start the form again from what was saved (no longer unsaved).
+                      setSavedCount((n) => n + 1);
+                      invalidate();
+                    },
+                    onError: onMutationError,
+                  },
                 )
               }
             />
             <JuniorWinnersManager
+              onDirtyChange={onWinnersDirty}
               award={editing}
               onError={onMutationError}
               onChanged={() => invalidate()}

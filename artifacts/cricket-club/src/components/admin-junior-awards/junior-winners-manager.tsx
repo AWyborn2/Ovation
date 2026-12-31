@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import {
   useCreateJuniorAwardWinner,
   useUpdateJuniorAwardWinner,
@@ -27,10 +27,13 @@ export function JuniorWinnersManager({
   award,
   onError,
   onChanged,
+  onDirtyChange,
 }: {
   award: JuniorAdminAward;
   onError: (e: unknown) => void;
   onChanged: () => void;
+  /** Told whenever an open winner form gains or loses unsaved changes. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const confirm = useConfirm();
   const create = useCreateJuniorAwardWinner();
@@ -38,12 +41,38 @@ export function JuniorWinnersManager({
   const remove = useDeleteJuniorAwardWinner();
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const onFormDirty = useCallback(
+    (d: boolean) => {
+      setDirty(d);
+      onDirtyChange?.(d);
+    },
+    [onDirtyChange],
+  );
+  /** Close an open form, asking first when it has unsaved changes. */
+  const discard = async (close: () => void) => {
+    if (
+      dirty &&
+      !(await confirm({
+        title: "Discard changes?",
+        description: "This winner's changes haven't been saved.",
+        confirmText: "Discard",
+        destructive: true,
+      }))
+    )
+      return;
+    close();
+  };
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Winners</h4>
-        <Button size="sm" variant="secondary" onClick={() => setAdding((v) => !v)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => (adding ? void discard(() => setAdding(false)) : setAdding(true))}
+        >
           {adding ? "Cancel" : "Add winner"}
         </Button>
       </div>
@@ -55,7 +84,8 @@ export function JuniorWinnersManager({
         <JuniorWinnerForm
           pending={create.isPending}
           submitLabel="Save winner"
-          onCancel={() => setAdding(false)}
+          onDirtyChange={onFormDirty}
+          onCancel={() => void discard(() => setAdding(false))}
           onSubmit={(data) =>
             create.mutate(
               { id: award.id, data },
@@ -82,7 +112,8 @@ export function JuniorWinnersManager({
                   winner={w}
                   pending={update.isPending}
                   submitLabel="Save changes"
-                  onCancel={() => setEditingId(null)}
+                  onDirtyChange={onFormDirty}
+                  onCancel={() => void discard(() => setEditingId(null))}
                   onSubmit={(data) =>
                     update.mutate(
                       { id: w.id, data },

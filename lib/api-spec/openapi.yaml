@@ -21608,6 +21608,8 @@ components:
           maxLength: 120
         displayOrder:
           type: integer
+          minimum: 0
+          maximum: 100000
         published:
           type: boolean
 
@@ -21639,6 +21641,8 @@ components:
           maxLength: 120
         displayOrder:
           type: integer
+          minimum: 0
+          maximum: 100000
         published:
           type: boolean
 
@@ -21675,6 +21679,8 @@ components:
           maxLength: 120
         displayOrder:
           type: integer
+          minimum: 0
+          maximum: 100000
         published:
           type: boolean
 
@@ -21709,6 +21715,8 @@ components:
           maxLength: 120
         displayOrder:
           type: integer
+          minimum: 0
+          maximum: 100000
         published:
           type: boolean
 

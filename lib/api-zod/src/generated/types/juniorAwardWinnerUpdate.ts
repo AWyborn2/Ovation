@@ -33,6 +33,10 @@ export interface JuniorAwardWinnerUpdate {
      * @nullable
      */
   statLineOverride?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
   displayOrder?: number;
   published?: boolean;
 }

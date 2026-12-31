@@ -49,8 +49,8 @@ export function PublishPanel({
       title: done ? "Publish again?" : "Publish the results?",
       description: junior
         ? done
-          ? "Any junior winner added since goes on the junior awards honour board. Nothing already published changes."
-          : "The winners of every junior award revealed on the night go on the public junior awards honour board, in your junior name style, with private players as “Private Player”. The presenter link stops working. No social posts are drafted for junior awards."
+          ? "Any junior winner added since goes on the junior awards honour board. A winner you hid after it was public stays hidden. Nothing already published changes."
+          : "The winners of every junior award revealed on the night go on the public junior awards honour board, in your junior name style, with private players as “Private Player”. A junior award still hidden from the honour board becomes public too, with any earlier winners it holds that were published. A winner you hid after it was public stays hidden. The presenter link stops working. No social posts are drafted for junior awards."
         : done
           ? "Any winner added since goes on the website, with a post drafted for review. Nothing already published changes."
           : "The winners of every award revealed on the night go on the club's website. An award still hidden from the website becomes public too, with any past winners it holds. The presenter link stops working, and a post is drafted for each winner (not junior awards) in the Social Studio queue. Nothing posts until you approve it.",
@@ -86,7 +86,8 @@ export function PublishPanel({
       </Button>
       {result && (
         <p className="text-sm" role="status">
-          {plural(result.winnersPublished, "winner")} newly on the website.{" "}
+          {plural(result.winnersPublished, "winner")} newly on the{" "}
+          {junior ? "junior awards honour board" : "website"}.{" "}
           {junior ? null : result.draftsCreated > 0 ? (
             <>
               {plural(result.draftsCreated, "post")} waiting for you in the{" "}

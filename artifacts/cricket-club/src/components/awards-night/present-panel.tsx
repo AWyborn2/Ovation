@@ -137,7 +137,7 @@ export function PresentPanel({
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                onClick={() => open(`/present/${encodeURIComponent(token)}?view=presenter`)}
+                onClick={() => open(`${paths.present(token)}?view=presenter`)}
                 disabled={!live}
               >
                 Open presenter view

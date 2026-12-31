@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   useListClubPhotos,
   useListJuniorPhotos,
@@ -36,12 +36,15 @@ export function JuniorWinnerForm({
   submitLabel,
   onSubmit,
   onCancel,
+  onDirtyChange,
 }: {
   winner?: JuniorAdminAwardWinner;
   pending: boolean;
   submitLabel: string;
   onSubmit: (values: Omit<JuniorAwardWinnerInput, "displayOrder">) => void;
   onCancel: () => void;
+  /** Told whenever the form gains or loses unsaved changes (unsaved-changes guard). */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
@@ -81,6 +84,24 @@ export function JuniorWinnerForm({
       }));
   const canSave = people.length > 0 || name.trim().length > 0;
 
+  // Unsaved changes: compared with what the form opened with.
+  const snapshot = JSON.stringify([
+    season,
+    people.map((p) => p.participantId),
+    name,
+    citation,
+    statLine,
+    photoId,
+    stockPhotoId,
+    published,
+  ]);
+  const [initial] = useState(snapshot);
+  const dirty = snapshot !== initial;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
   return (
     <form
       className="space-y-4 rounded-md border border-border p-3"
@@ -98,9 +119,11 @@ export function JuniorWinnerForm({
         onSubmit({
           season,
           ...(unchanged ? {} : { participantIds: ids }),
-          name: name.trim(),
+          // A typed name only counts for a winner with no linked player.
+          name: people.length ? "" : name.trim(),
           citation,
-          photoId: people.length ? photoId : null,
+          // A private player never has a photo shown: don't keep an earlier choice.
+          photoId: people.length && !anyPrivate ? photoId : null,
           stockPhotoId,
           statLineOverride: statLine.trim() || null,
           published,
@@ -196,6 +219,13 @@ export function JuniorWinnerForm({
           {citation.length}/{CITATION_MAX}
           {citation.length > CITATION_ADVISED && " (long for one slide; under 250 reads best)"}
         </p>
+        {anyPrivate && (
+          <p className="text-xs text-amber-700" role="note">
+            This player is private: don’t use their name (even just a first name) in the citation or
+            the line under the name. Full names are caught on the screen, but a first name on its
+            own can’t be.
+          </p>
+        )}
       </div>
 
       <div className="space-y-1">

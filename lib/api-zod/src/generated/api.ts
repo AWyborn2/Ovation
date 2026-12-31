@@ -8098,6 +8098,9 @@ export const createJuniorAwardBodyCategoryMax = 60;
 
 export const createJuniorAwardBodyPresenterNameMax = 120;
 
+export const createJuniorAwardBodyDisplayOrderMin = 0;
+export const createJuniorAwardBodyDisplayOrderMax = 100000;
+
 
 
 export const CreateJuniorAwardBody = zod.object({
@@ -8108,7 +8111,7 @@ export const CreateJuniorAwardBody = zod.object({
   "category": zod.string().max(createJuniorAwardBodyCategoryMax).nullish(),
   "sponsorId": zod.number().min(1).nullish(),
   "presenterName": zod.string().max(createJuniorAwardBodyPresenterNameMax).nullish(),
-  "displayOrder": zod.number().optional(),
+  "displayOrder": zod.number().min(createJuniorAwardBodyDisplayOrderMin).max(createJuniorAwardBodyDisplayOrderMax).optional(),
   "published": zod.boolean().optional()
 })
 
@@ -8185,6 +8188,9 @@ export const updateJuniorAwardBodyCategoryMax = 60;
 
 export const updateJuniorAwardBodyPresenterNameMax = 120;
 
+export const updateJuniorAwardBodyDisplayOrderMin = 0;
+export const updateJuniorAwardBodyDisplayOrderMax = 100000;
+
 
 
 export const UpdateJuniorAwardBody = zod.object({
@@ -8195,7 +8201,7 @@ export const UpdateJuniorAwardBody = zod.object({
   "category": zod.string().max(updateJuniorAwardBodyCategoryMax).nullish(),
   "sponsorId": zod.number().min(1).nullish(),
   "presenterName": zod.string().max(updateJuniorAwardBodyPresenterNameMax).nullish(),
-  "displayOrder": zod.number().optional(),
+  "displayOrder": zod.number().min(updateJuniorAwardBodyDisplayOrderMin).max(updateJuniorAwardBodyDisplayOrderMax).optional(),
   "published": zod.boolean().optional()
 })
 
@@ -8280,6 +8286,9 @@ export const createJuniorAwardWinnerBodyCitationMax = 600;
 
 export const createJuniorAwardWinnerBodyStatLineOverrideMax = 120;
 
+export const createJuniorAwardWinnerBodyDisplayOrderMin = 0;
+export const createJuniorAwardWinnerBodyDisplayOrderMax = 100000;
+
 
 
 export const CreateJuniorAwardWinnerBody = zod.object({
@@ -8290,7 +8299,7 @@ export const CreateJuniorAwardWinnerBody = zod.object({
   "photoId": zod.number().min(1).nullish(),
   "stockPhotoId": zod.number().min(1).nullish(),
   "statLineOverride": zod.string().max(createJuniorAwardWinnerBodyStatLineOverrideMax).nullish(),
-  "displayOrder": zod.number().optional(),
+  "displayOrder": zod.number().min(createJuniorAwardWinnerBodyDisplayOrderMin).max(createJuniorAwardWinnerBodyDisplayOrderMax).optional(),
   "published": zod.boolean().optional()
 })
 
@@ -8317,6 +8326,9 @@ export const updateJuniorAwardWinnerBodyCitationMax = 600;
 
 export const updateJuniorAwardWinnerBodyStatLineOverrideMax = 120;
 
+export const updateJuniorAwardWinnerBodyDisplayOrderMin = 0;
+export const updateJuniorAwardWinnerBodyDisplayOrderMax = 100000;
+
 
 
 export const UpdateJuniorAwardWinnerBody = zod.object({
@@ -8327,7 +8339,7 @@ export const UpdateJuniorAwardWinnerBody = zod.object({
   "photoId": zod.number().min(1).nullish(),
   "stockPhotoId": zod.number().min(1).nullish(),
   "statLineOverride": zod.string().max(updateJuniorAwardWinnerBodyStatLineOverrideMax).nullish(),
-  "displayOrder": zod.number().optional(),
+  "displayOrder": zod.number().min(updateJuniorAwardWinnerBodyDisplayOrderMin).max(updateJuniorAwardWinnerBodyDisplayOrderMax).optional(),
   "published": zod.boolean().optional()
 })
 

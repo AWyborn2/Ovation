@@ -84,6 +84,12 @@ export const juniorAwardWinnersTable = pgTable(
     statLineOverride: text("stat_line_override"),
     displayOrder: integer("display_order").notNull().default(0),
     published: boolean("published").notNull().default(false),
+    /**
+     * When the winner first went public (never cleared). "Publish results" only
+     * puts out winners that have never been public, so a winner an admin hid
+     * after it was public (a parent's request, say) is never put back by it.
+     */
+    firstPublishedAt: timestamp("first_published_at", { withTimezone: true }),
   },
   (t) => ({
     idxAwardSeason: index("junior_award_winners_award_season_idx").on(t.awardId, t.season),

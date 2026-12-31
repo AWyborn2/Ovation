@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
-import { eq, inArray } from "drizzle-orm";
-import app from "../app";
+import { and, eq, inArray } from "drizzle-orm";
+import app, { logUrl } from "../app";
 import {
   db,
   adminsTable,
   tenantsTable,
   awardPresentationsTable,
+  awardsTable,
   juniorParticipantsTable,
   juniorPhotosTable,
   clubPhotosTable,
@@ -352,12 +353,137 @@ describe("junior awards nights (integration)", () => {
     token = last.body.presenterToken;
   });
 
+  it("redacts a private child's name in typed text on the live link, read at show time", async () => {
+    const [typed] = await db
+      .insert(juniorAwardWinnersTable)
+      .values({
+        tenantId: tenantA,
+        awardId,
+        season: SEASON,
+        name: "Hidden Child",
+        citation: "Well done Hidden Child, a great season",
+        statLineOverride: "Hidden Child: 40 runs",
+        displayOrder: 5,
+      })
+      .returning();
+    await db
+      .insert(juniorAwardNomineesTable)
+      .values({ tenantId: tenantA, awardId, season: SEASON, placing: 3, name: "Hidden Child" });
+    const deck = await asA(request(app).get(`/api/juniors/awards-nights/${deckId}`)).expect(200);
+    const slides = [
+      ...deck.body.slides,
+      {
+        id: "typed-text",
+        type: "text",
+        heading: "For Hidden Child",
+        body: "Hidden Child",
+        notes: "Thank Hidden Child",
+        skip: false,
+      },
+    ];
+    await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+      .send({ slides })
+      .expect(200);
+
+    const show = await publicA(request(app).get(`/api/juniors/awards-night-show/${token}`)).expect(
+      200,
+    );
+    expect(JSON.stringify(show.body)).not.toContain("Hidden Child");
+    const w = (show.body as Show).awards[0].winners.find((x) => x.name === "Private Player");
+    expect(w).toBeDefined();
+
+    // A child made private after the deck was built shows as "Private Player" too.
+    await db
+      .update(juniorParticipantsTable)
+      .set({ isPrivate: true })
+      .where(eq(juniorParticipantsTable.participantId, SAM));
+    const later = await publicA(request(app).get(`/api/juniors/awards-night-show/${token}`)).expect(
+      200,
+    );
+    expect(JSON.stringify(later.body)).not.toContain("Sam Wilson");
+    await db
+      .update(juniorParticipantsTable)
+      .set({ isPrivate: false })
+      .where(eq(juniorParticipantsTable.participantId, SAM));
+
+    // Put the deck back for the tests that follow.
+    await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+      .send({ slides: deck.body.slides })
+      .expect(200);
+    await db.delete(juniorAwardWinnersTable).where(eq(juniorAwardWinnersTable.id, typed.id));
+    await db
+      .delete(juniorAwardNomineesTable)
+      .where(
+        and(eq(juniorAwardNomineesTable.awardId, awardId), eq(juniorAwardNomineesTable.placing, 3)),
+      );
+  });
+
+  it("keeps the junior link out of the request logs", () => {
+    expect(logUrl("/api/juniors/awards-night-show/abcDEF123_-xyz?x=1")).toBe(
+      "/api/juniors/awards-night-show/[token]",
+    );
+    expect(logUrl("/juniors/present/abcDEF123_-xyz")).toBe("/juniors/present/[token]");
+  });
+
+  it("leaves out a slide naming a senior award's id", async () => {
+    const [senior] = await db
+      .insert(awardsTable)
+      .values({ tenantId: tenantA, key: `senior-${STAMP}`, title: "Senior Club Champion" })
+      .returning();
+    const clash = await db
+      .select()
+      .from(juniorAwardsTable)
+      .where(eq(juniorAwardsTable.id, senior.id));
+    if (clash.length === 0) {
+      const deck = await asA(request(app).get(`/api/juniors/awards-nights/${deckId}`)).expect(200);
+      await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+        .send({
+          slides: [
+            ...deck.body.slides,
+            { id: "senior-x", type: "reveal", awardId: senior.id, notes: "", skip: false },
+          ],
+        })
+        .expect(200);
+      const show = await publicA(
+        request(app).get(`/api/juniors/awards-night-show/${token}`),
+      ).expect(200);
+      expect(JSON.stringify(show.body)).not.toContain("Senior Club Champion");
+      expect((show.body as Show).slides.some((sl) => sl.awardId === senior.id)).toBe(false);
+      await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+        .send({ slides: deck.body.slides })
+        .expect(200);
+    }
+    await db.delete(awardsTable).where(eq(awardsTable.id, senior.id));
+  });
+
   it("keeps the deck from another club's admins", async () => {
     await asB(request(app).get(`/api/juniors/awards-nights/${deckId}`)).expect(404);
     await asB(request(app).get(`/api/juniors/awards-nights/${deckId}/show`)).expect(404);
     await asB(request(app).post(`/api/juniors/awards-nights/${deckId}/publish`)).expect(404);
+    await asB(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+      .send({ title: "Hijack" })
+      .expect(404);
+    await asB(request(app).post(`/api/juniors/awards-nights/${deckId}/rebuild`)).expect(404);
+    await asB(request(app).post(`/api/juniors/awards-nights/${deckId}/presenter-link`)).expect(404);
+    await asB(request(app).delete(`/api/juniors/awards-nights/${deckId}/presenter-link`)).expect(
+      404,
+    );
+    await asB(request(app).delete(`/api/juniors/awards-nights/${deckId}`)).expect(404);
+    const still = await asA(request(app).get(`/api/juniors/awards-nights/${deckId}`)).expect(200);
+    expect(still.body.title).not.toBe("Hijack");
+    expect(still.body.presenterToken).toBe(token);
     const list = await asB(request(app).get("/api/juniors/awards-nights")).expect(200);
     expect(list.body).toEqual([]);
+  });
+
+  it("won't publish before the night's date", async () => {
+    await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+      .send({ eventDate: "2099-12-31" })
+      .expect(200);
+    await asA(request(app).post(`/api/juniors/awards-nights/${deckId}/publish`)).expect(409);
+    await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+      .send({ eventDate: null })
+      .expect(200);
   });
 
   it("publishes the revealed winners to the junior honour board, with public names and no posts", async () => {
@@ -378,6 +504,33 @@ describe("junior awards nights (integration)", () => {
     ]);
     // A published night's link stops working.
     await publicA(request(app).get(`/api/juniors/awards-night-show/${token}`)).expect(404);
+  });
+
+  it("never puts back a winner hidden after it was public, on a repeat publish", async () => {
+    const all = await asA(request(app).get("/api/juniors/awards/all")).expect(200);
+    const sam = (all.body[0].winners as { id: number; publicName: string }[]).find(
+      (w) => w.publicName === "Sam W",
+    )!;
+    // A parent asks for the winner to come down.
+    await asA(request(app).patch(`/api/juniors/award-winners/${sam.id}`))
+      .send({ published: false })
+      .expect(200);
+    // A winner added since the night.
+    await asA(request(app).post(`/api/juniors/awards/${awardId}/winners`))
+      .send({ season: SEASON, name: "Late Addition" })
+      .expect(201);
+    const again = await asA(
+      request(app).post(`/api/juniors/awards-nights/${deckId}/publish`),
+    ).expect(200);
+    expect(again.body.winnersPublished).toBe(1);
+    const pub = await publicA(request(app).get("/api/juniors/awards")).expect(200);
+    const names = (pub.body[0].winners as { name: string }[]).map((w) => w.name);
+    expect(names).not.toContain("Sam W");
+    expect(names).toContain("Private Player"); // the late typed name, in public
+    // A published night's status can't be changed back.
+    await asA(request(app).patch(`/api/juniors/awards-nights/${deckId}`))
+      .send({ status: "ready" })
+      .expect(409);
   });
 
   it("refuses to publish a draft night", async () => {

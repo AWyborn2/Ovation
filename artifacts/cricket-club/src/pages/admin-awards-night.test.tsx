@@ -132,9 +132,9 @@ function installBuilderApi(
           draftsCreated: 1,
         };
       else if (url.includes("/presenter-link") && method === "POST")
-        res = { ...deck, presenterToken: "secretcode0123456789abcdefghij" };
+        res = { ...current, presenterToken: "secretcode0123456789abcdefghij" };
       else if (url.includes("/presenter-link") && method === "DELETE")
-        res = { ...deck, presenterToken: null };
+        res = { ...current, presenterToken: null };
       else if (url.includes("/awards-nights/7") && method === "PATCH")
         res = { ...current, ...body };
       else if (url.includes("/awards-nights/7")) res = current;
@@ -333,5 +333,46 @@ describe("Junior awards night builder", () => {
     // Never the senior decks or awards.
     expect(sent.some((r) => /\/api\/awards-nights|\/api\/admin\/awards/.test(r.url))).toBe(false);
     expect(screen.getAllByText("Best Junior").length).toBeGreaterThan(0);
+  });
+
+  it("opens the junior presenter view on the junior link, never the senior one", async () => {
+    installBuilderApi({ status: "ready" });
+    const opened = vi.fn();
+    vi.stubGlobal("open", opened);
+    renderAt(<AdminJuniorAwardsNight />, "/admin/honours/junior-awards-night");
+    fireEvent.click(await screen.findByText(deck.title));
+    await screen.findByText("Before the night");
+    fireEvent.click(screen.getByRole("button", { name: "Make presenter link" }));
+    const link = (await screen.findByLabelText("Presenter link")) as HTMLInputElement;
+    // Masked until asked for, on the junior path too.
+    expect(link.value).toMatch(/\/juniors\/present\/•+$/);
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(link.value).toMatch(/\/juniors\/present\/secretcode0123456789abcdefghij$/);
+    fireEvent.click(screen.getByRole("button", { name: "Open presenter view" }));
+    expect(opened).toHaveBeenCalledTimes(1);
+    const url = String(opened.mock.calls[0][0]);
+    expect(url).toMatch(/\/juniors\/present\/secretcode0123456789abcdefghij\?view=presenter$/);
+    expect(url).not.toMatch(/(^|[^s])\/present\//);
+  });
+
+  it("publishes a junior night to the junior honour board only, with no posts", async () => {
+    const sent = installBuilderApi({ status: "presented" });
+    renderAt(<AdminJuniorAwardsNight />, "/admin/honours/junior-awards-night");
+    fireEvent.click(await screen.findByText(deck.title));
+    await screen.findByText("Before the night");
+    fireEvent.click(screen.getByRole("button", { name: "Publish results" }));
+    expect(
+      await screen.findByText(/A winner you hid after it was public stays hidden/),
+    ).toBeTruthy();
+    const confirmButtons = await screen.findAllByRole("button", { name: "Publish results" });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+    expect(await screen.findByText(/newly on the junior awards honour board/)).toBeTruthy();
+    expect(screen.queryByText(/Social Studio queue/)).toBeNull();
+    expect(
+      sent.some(
+        (r) => r.method === "POST" && r.url.includes("/api/juniors/awards-nights/7/publish"),
+      ),
+    ).toBe(true);
+    expect(sent.some((r) => /\/api\/awards-nights\/7\/publish/.test(r.url))).toBe(false);
   });
 });

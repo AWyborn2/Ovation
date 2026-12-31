@@ -174,10 +174,13 @@ async function fetchSeniorNominees(
 ): Promise<Map<number, SlideNominee[]>> {
   const lists = await Promise.all(
     awardIds.map((id) =>
-      qc.fetchQuery({
-        queryKey: getListAwardNomineesQueryKey(id),
-        queryFn: () => listAwardNominees(id),
-      }),
+      qc
+        .fetchQuery({
+          queryKey: getListAwardNomineesQueryKey(id),
+          queryFn: () => listAwardNominees(id),
+        })
+        // No runners-up list for one award is better than no download (as before).
+        .catch(() => [] as SlideNominee[]),
     ),
   );
   return new Map(awardIds.map((id, i) => [id, lists[i]]));

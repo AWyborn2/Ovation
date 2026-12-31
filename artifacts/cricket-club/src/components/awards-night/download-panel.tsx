@@ -14,7 +14,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { saveFiles } from "@/lib/save-files";
 import { titleSublineFor } from "./labels";
 import { exportDeck, exportSteps, type ExportKind } from "./export-deck";
-import type { SlideAward, SlideNominee } from "./slide-input";
+import type { SlideAward } from "./slide-input";
 import { fetchDeckDownloadData, useDeckKind } from "./deck-source";
 
 const KIND_LABEL: Record<ExportKind, string> = {
@@ -77,13 +77,9 @@ export function DownloadPanel({
       // A junior night reads its awards fresh (today's privacy and photo consent);
       // it must not fall back to the builder's list. A senior night carries on
       // without runners-up rather than fail.
-      const fresh =
-        kind_ === "junior"
-          ? await fetchDeckDownloadData(kind_, qc, ids)
-          : await fetchDeckDownloadData(kind_, qc, ids).catch(() => ({
-              awards: undefined,
-              nominees: new Map<number, SlideNominee[]>(),
-            }));
+      // A senior night catches a failed runners-up list per award; a junior night
+      // must read its awards fresh, so a failure stops the download.
+      const fresh = await fetchDeckDownloadData(kind_, qc, ids);
       const nominees = fresh.nominees;
       const file = await exportDeck({
         kind,

@@ -5428,6 +5428,10 @@ export interface JuniorAwardInput {
      * @nullable
      */
   presenterName?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
   displayOrder?: number;
   published?: boolean;
 }
@@ -5465,6 +5469,10 @@ export interface JuniorAwardUpdate {
      * @nullable
      */
   presenterName?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
   displayOrder?: number;
   published?: boolean;
 }
@@ -5499,6 +5507,10 @@ export interface JuniorAwardWinnerInput {
      * @nullable
      */
   statLineOverride?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
   displayOrder?: number;
   published?: boolean;
 }
@@ -5530,6 +5542,10 @@ export interface JuniorAwardWinnerUpdate {
      * @nullable
      */
   statLineOverride?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
   displayOrder?: number;
   published?: boolean;
 }

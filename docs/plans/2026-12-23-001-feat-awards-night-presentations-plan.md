@@ -355,8 +355,8 @@ Built (where it differs from the plan above):
 
 ### Phase 7: junior awards
 
-**Status (24/12/2026): BUILT (7a to 7e).** Needs migration 0087 in production before
-republishing. Branch `wyborn21/junior-awards-night`, based on the senior awards branch (PR #715).
+**Status (31/12/2026): BUILT (7a to 7e), review fixes done.** Needs migrations 0087 then 0088
+in production before republishing. Branch `wyborn21/junior-awards-night`, based on the senior awards branch (PR #715).
 
 **In plain words:** a club can run a junior presentation night the same way as the senior one:
 junior awards with winners and runners-up, a slide show built from them, the live presenter and
@@ -472,6 +472,22 @@ score_label`.
   `/juniors/present/<code>`.
 - **7e.** Publish puts revealed winners on the new public page Juniors → Awards
   (`/juniors/awards`), with no posts.
+
+**Review fixes (31/12/2026), from the PR #729 review:**
+
+- The live link and rehearsal run every piece of typed text (a typed name, citation, stat line,
+  slide words, notes) through the withheld-name redaction, read at show time; the public honour
+  board does the same for award text. The winner form warns that a private child's first name
+  in a citation can't be caught.
+- Migration `0088_junior_award_first_published.sql`: each junior winner remembers when it first
+  went public. "Publish results" (first or repeat) only puts out winners that have never been
+  public, so a winner hidden after it was public (a parent's request, say) stays hidden.
+- A participant merge keeps "photo withheld" (sticky, like private) and moves the duplicate's
+  photos to the keeper.
+- Two junior awards can share a title: the key is made from the title and age group, with a
+  number added on a clash.
+- The still renderer was checked: it sends no sign-in, so the junior photo route re-checks
+  consent for every picture; the browser's photo marker can't unlock a refused photo.
 
 **Out of scope for Phase 7:** voted (3-2-1) and points awards for juniors (manual winners only;
 junior stat suggestions can come later), one combined senior + junior deck (a club runs two decks

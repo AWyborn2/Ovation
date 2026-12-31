@@ -58,6 +58,7 @@ import { getTenantBrand } from "../lib/tenant-brand";
 import { perthDate } from "../lib/availability-grades";
 import { seasonLabel } from "../lib/grades-helpers";
 import { juniorAwardPhotoUrls, juniorRoomName, loadJuniorAwardFacts } from "../lib/junior-awards";
+import { loadWithheldJuniorNames, redactJuniorText } from "../lib/junior-name-redaction";
 
 const router: IRouter = Router();
 
@@ -234,38 +235,46 @@ async function showFor(row: JuniorAwardPresentationRow) {
               ),
             ),
         ]);
-  const [facts, photos] = await Promise.all([
+  const [facts, photos, withheld] = await Promise.all([
     loadJuniorAwardFacts(row.tenantId, [
       ...winners.flatMap((w) => w.participantIds),
       ...nominees.map((n) => n.participantId),
     ]),
     juniorAwardPhotoUrls(row.tenantId, winners),
+    loadWithheldJuniorNames(row.tenantId),
   ]);
+  // Typed text (a typed name, citation, stat line, slide words, notes) can name
+  // a private child: every one goes through the same withheld-name redaction as
+  // the downloads, read now, so a child made private since is caught.
+  const text = (v: string) => redactJuniorText(v, withheld);
+  const maybe = (v: string | null | undefined) => (v == null ? v : text(v));
   const photoOf = new Map(winners.map((w, i) => [w.id, photos[i]]));
   const found = new Set(awards.map((a) => a.id));
   return {
-    title: row.title,
+    title: text(row.title),
     season: row.season,
     eventDate: row.eventDate,
-    venue: row.venue,
+    venue: maybe(row.venue) ?? null,
     status: row.status as "draft" | "ready" | "presented" | "published",
-    slides: slides.filter((s) => !AWARD_SLIDE_TYPES.has(s.type) || found.has(s.awardId ?? -1)),
+    slides: slides
+      .filter((s) => !AWARD_SLIDE_TYPES.has(s.type) || found.has(s.awardId ?? -1))
+      .map((s) => ({ ...s, heading: maybe(s.heading), body: maybe(s.body), notes: text(s.notes) })),
     awards: awards.map((a) => ({
       id: a.id,
-      title: a.title,
-      category: groupOf(a),
+      title: text(a.title),
+      category: maybe(groupOf(a)) ?? null,
       sponsorId: a.sponsorId,
-      presenterName: a.presenterName,
+      presenterName: maybe(a.presenterName) ?? null,
       winners: winners
         .filter((w) => w.awardId === a.id)
         .map((w) => ({
           id: w.id,
           season: w.season,
-          name: juniorRoomName(w.participantIds, w.name, facts),
+          name: text(juniorRoomName(w.participantIds, w.name, facts)),
           displayOrder: w.displayOrder,
-          citation: w.citation,
+          citation: text(w.citation),
           photoUrl: photoOf.get(w.id) ?? null,
-          statLineOverride: w.statLineOverride,
+          statLineOverride: maybe(w.statLineOverride) ?? null,
         }))
         .filter((w) => w.name !== ""),
       nominees: nominees
@@ -274,7 +283,7 @@ async function showFor(row: JuniorAwardPresentationRow) {
         .map((n) => ({
           season: n.season,
           placing: n.placing,
-          name: juniorRoomName(n.participantId ? [n.participantId] : [], n.name, facts),
+          name: text(juniorRoomName(n.participantId ? [n.participantId] : [], n.name, facts)),
         }))
         .filter((n) => n.name !== ""),
     })),
@@ -568,17 +577,23 @@ router.post("/juniors/awards-nights/:id/publish", ...write, async (req, res): Pr
               inArray(juniorAwardWinnersTable.awardId, awardIds),
             ),
           );
-  const withWinner = new Set(winners.map((w) => w.awardId));
+  // Only winners that have never been public: a winner an admin hid after it
+  // was public (a parent's request, say) is never put back by a publish, the
+  // first or a repeat one.
+  const fresh = winners.filter((w) => !w.published && w.firstPublishedAt == null);
+  const winnersToPublish = fresh.map((w) => w.id);
+  // An award goes public only with a winner going public now: an award the
+  // admin hid again later stays hidden on a repeat publish.
+  const withWinner = new Set(fresh.map((w) => w.awardId));
   const awardsToPublish = awards
     .filter((a) => !a.published && withWinner.has(a.id))
     .map((a) => a.id);
-  const winnersToPublish = winners.filter((w) => !w.published).map((w) => w.id);
 
   const row = await db.transaction(async (tx) => {
     if (winnersToPublish.length > 0) {
       await tx
         .update(juniorAwardWinnersTable)
-        .set({ published: true })
+        .set({ published: true, firstPublishedAt: new Date() })
         .where(
           and(
             eq(juniorAwardWinnersTable.tenantId, tenantId),

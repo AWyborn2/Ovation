@@ -39,6 +39,10 @@ export interface JuniorAwardUpdate {
      * @nullable
      */
   presenterName?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
   displayOrder?: number;
   published?: boolean;
 }

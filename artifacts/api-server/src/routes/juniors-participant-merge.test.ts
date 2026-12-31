@@ -20,6 +20,8 @@ import {
   juniorAwardsTable,
   juniorAwardWinnersTable,
   juniorAwardNomineesTable,
+  juniorPhotosTable,
+  juniorPhotoParticipantsTable,
   juniorStatCorrectionsTable,
   juniorParticipantMergesTable,
 } from "@workspace/db";
@@ -55,6 +57,8 @@ describe("junior duplicate-profile merge", () => {
   let seniorId: number;
   let officeBearerId: number;
   let juniorAwardId: number;
+  let otherClubAwardId: number;
+  let dupPhotoId: number;
 
   beforeAll(async () => {
     process.env.SESSION_SECRET = process.env.SESSION_SECRET ?? "test-secret-junior-merge";
@@ -100,7 +104,14 @@ describe("junior duplicate-profile merge", () => {
     await db.insert(juniorParticipantsTable).values([
       // The duplicate carries the senior link; the keeper does not — the
       // merge must carry it over.
-      { participantId: DUP, displayName: "Jm Duplicate", seniorPlayerId: seniorId },
+      {
+        participantId: DUP,
+        displayName: "Jm Duplicate",
+        seniorPlayerId: seniorId,
+        // The family withheld photos on the duplicate profile: the keeper must keep that.
+        photoWithheld: true,
+        photoWithheldBy: "admin-x",
+      },
       { participantId: KEEP, displayName: "Jm Keeper" },
       { participantId: THIRD, displayName: "Jm Third" },
       { participantId: DUP_PRIV, displayName: "Jm Private Dup", isPrivate: true },
@@ -231,6 +242,32 @@ describe("junior duplicate-profile merge", () => {
     await db
       .insert(juniorAwardNomineesTable)
       .values({ awardId: award.id, season: 2097, placing: 2, participantId: DUP });
+    // Another club with a child on the same PlayHQ GUID: never touched by this club's merge.
+    const [otherAward] = await db
+      .insert(juniorAwardsTable)
+      .values({ tenantId: tenantBId, key: `test-jm-award-b-${STAMP}`, title: "Jm B Award" })
+      .returning();
+    otherClubAwardId = otherAward.id;
+    await db.insert(juniorAwardWinnersTable).values({
+      tenantId: tenantBId,
+      awardId: otherAward.id,
+      season: 2097,
+      participantIds: [DUP],
+    });
+    await db.insert(juniorAwardNomineesTable).values({
+      tenantId: tenantBId,
+      awardId: otherAward.id,
+      season: 2097,
+      placing: 2,
+      participantId: DUP,
+    });
+    // A photo of the duplicate profile.
+    const [photo] = await db
+      .insert(juniorPhotosTable)
+      .values({ participantId: DUP, objectPath: `/objects/jm/${STAMP}.jpg`, isDefault: true })
+      .returning();
+    dupPhotoId = photo.id;
+    await db.insert(juniorPhotoParticipantsTable).values({ photoId: photo.id, participantId: DUP });
 
     // A correction anchored to the duplicate GUID — merge must leave it as
     // history, never rewrite it.
@@ -253,7 +290,10 @@ describe("junior duplicate-profile merge", () => {
     await db
       .delete(juniorOfficeBearersTable)
       .where(eq(juniorOfficeBearersTable.id, officeBearerId));
-    await db.delete(juniorAwardsTable).where(eq(juniorAwardsTable.id, juniorAwardId));
+    await db
+      .delete(juniorAwardsTable)
+      .where(inArray(juniorAwardsTable.id, [juniorAwardId, otherClubAwardId]));
+    await db.delete(juniorPhotosTable).where(eq(juniorPhotosTable.id, dupPhotoId));
     await db
       .delete(juniorParticipantsTable)
       .where(like(juniorParticipantsTable.participantId, `test-jm-%-${STAMP}`));
@@ -376,6 +416,29 @@ describe("junior duplicate-profile merge", () => {
       .from(juniorAwardNomineesTable)
       .where(eq(juniorAwardNomineesTable.awardId, juniorAwardId));
     expect(nominee.participantId).toBe(KEEP);
+    // The other club's rows on the same GUID are untouched (the tenant filter).
+    const [otherWinner] = await db
+      .select()
+      .from(juniorAwardWinnersTable)
+      .where(eq(juniorAwardWinnersTable.awardId, otherClubAwardId));
+    expect(otherWinner.participantIds).toEqual([DUP]);
+    const [otherNominee] = await db
+      .select()
+      .from(juniorAwardNomineesTable)
+      .where(eq(juniorAwardNomineesTable.awardId, otherClubAwardId));
+    expect(otherNominee.participantId).toBe(DUP);
+
+    // The duplicate's photo is the keeper's now, and "photo withheld" carried over.
+    const tags = await db
+      .select()
+      .from(juniorPhotoParticipantsTable)
+      .where(eq(juniorPhotoParticipantsTable.photoId, dupPhotoId));
+    expect(tags.map((t) => t.participantId)).toEqual([KEEP]);
+    const [photoRow] = await db
+      .select()
+      .from(juniorPhotosTable)
+      .where(eq(juniorPhotosTable.id, dupPhotoId));
+    expect(photoRow).toMatchObject({ participantId: KEEP, isDefault: false });
     const [mergeRow] = await db
       .select()
       .from(juniorParticipantMergesTable)
@@ -388,6 +451,7 @@ describe("junior duplicate-profile merge", () => {
       .select()
       .from(juniorParticipantsTable)
       .where(eq(juniorParticipantsTable.participantId, KEEP));
+    expect(keeperRow).toMatchObject({ photoWithheld: true, photoWithheldBy: "admin-x" });
     expect(keeperRow.firstSeason).toBe("2096/97");
     expect(keeperRow.lastSeason).toBe("2097/98");
     expect(keeperRow.scorecardLines).toBe(3); // 2 batting + 1 bowling

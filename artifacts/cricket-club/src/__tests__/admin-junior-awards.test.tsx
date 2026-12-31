@@ -146,7 +146,8 @@ describe("Admin junior awards", () => {
     fireEvent.click(within(d).getByRole("button", { name: "Add winner" }));
     fireEvent.change(within(d).getByLabelText("Winner’s name"), { target: { value: "Jordan" } });
     fireEvent.click(within(d).getByRole("button", { name: "Save winner" }));
-    expect((await within(d).findByRole("alert")).textContent).toBeTruthy();
+    // The server's own words, without the "HTTP 422" prefix.
+    expect((await within(d).findByRole("alert")).textContent).toBe("That photo can't be shown.");
   });
 
   it("reorders by renumbering the whole list, saving only rows that change", async () => {
@@ -178,5 +179,96 @@ describe("Admin junior awards", () => {
         ["2", 2],
       ]);
     });
+  });
+
+  it("offers only photos that can be shown, and none for a private player", async () => {
+    const publicWinner = {
+      ...award.winners[0],
+      people: [
+        {
+          participantId: "p-1",
+          name: "Sam Wilson",
+          known: true,
+          isPrivate: false,
+          photoWithheld: false,
+        },
+      ],
+      roomName: "Sam Wilson",
+      publicName: "Sam W",
+      photoId: null,
+      photoAllowed: true,
+    };
+    stubApi([
+      {
+        match: /\/api\/juniors\/awards\/all$/,
+        reply: () => [{ ...award, winners: [publicWinner] }],
+      },
+      {
+        match: /\/api\/juniors\/participants\/p-1\/photos$/,
+        reply: () => [
+          {
+            id: 5,
+            participantId: "p-1",
+            url: "/a.jpg",
+            thumbUrl: "/a-t.jpg",
+            isDefault: true,
+            createdAt: "2026-01-01T00:00:00Z",
+            canShow: true,
+          },
+          {
+            id: 6,
+            participantId: "p-1",
+            url: "/b.jpg",
+            thumbUrl: "/b-t.jpg",
+            isDefault: false,
+            createdAt: "2026-01-01T00:00:00Z",
+            canShow: false,
+          },
+        ],
+      },
+    ]);
+    renderAt(<AdminJuniorAwards />, "/admin/honours/junior-awards");
+    const t = await screen.findByRole("table", { name: "Junior awards" });
+    fireEvent.click(within(t).getByText("Most Improved"));
+    const d = screen.getByRole("dialog");
+    fireEvent.click(within(d).getByRole("button", { name: "Edit" }));
+    expect(await within(d).findByLabelText("Photo 5")).not.toBeDisabled();
+    expect(within(d).getByLabelText("Photo 6 (can't be shown)")).toBeDisabled();
+  });
+
+  it("drops an earlier photo and typed name for a private winner, and warns about the citation", async () => {
+    const requests = stubApi([
+      {
+        match: /\/api\/juniors\/awards\/all$/,
+        reply: () => [{ ...award, winners: [{ ...award.winners[0], name: "Old typed" }] }],
+      },
+      { method: "PATCH", match: /\/api\/juniors\/award-winners\/70$/, reply: () => ({}) },
+    ]);
+    renderAt(<AdminJuniorAwards />, "/admin/honours/junior-awards");
+    const t = await screen.findByRole("table", { name: "Junior awards" });
+    fireEvent.click(within(t).getByText("Most Improved"));
+    const d = screen.getByRole("dialog");
+    fireEvent.click(within(d).getByRole("button", { name: "Edit" }));
+    expect(await within(d).findByText(/don’t use their name/)).toBeTruthy();
+    expect(within(d).queryByLabelText(/^Photo 5/)).toBeNull();
+    const saves = within(d).getAllByRole("button", { name: "Save changes" });
+    fireEvent.click(saves[saves.length - 1]); // the winner form's
+    await waitFor(() => {
+      const patch = requests.find((r) => r.method === "PATCH");
+      expect(patch?.body).toMatchObject({ photoId: null, name: "" });
+    });
+  });
+
+  it("asks before throwing away an unsaved winner", async () => {
+    stubApi([{ match: /\/api\/juniors\/awards\/all$/, reply: () => [{ ...award, winners: [] }] }]);
+    renderAt(<AdminJuniorAwards />, "/admin/honours/junior-awards");
+    const t = await screen.findByRole("table", { name: "Junior awards" });
+    fireEvent.click(within(t).getByText("Most Improved"));
+    const d = screen.getByRole("dialog");
+    fireEvent.click(within(d).getByRole("button", { name: "Add winner" }));
+    fireEvent.change(within(d).getByLabelText("Winner’s name"), { target: { value: "Jordan" } });
+    const cancels = within(d).getAllByRole("button", { name: "Cancel" });
+    fireEvent.click(cancels[cancels.length - 1]); // the winner form's own Cancel
+    expect(await screen.findByText("Discard changes?")).toBeTruthy();
   });
 });

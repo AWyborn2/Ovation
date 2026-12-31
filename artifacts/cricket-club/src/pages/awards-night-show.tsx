@@ -11,7 +11,12 @@ import {
   useGetJuniorAwardsNightShow,
   useGetJuniorAwardsNightShowByToken,
 } from "@workspace/api-client-react";
-import { DeckKindProvider, deckPaths, type DeckKind } from "@/components/awards-night/deck-source";
+import {
+  DeckKindProvider,
+  deckPaths,
+  useDeckKind,
+  type DeckKind,
+} from "@/components/awards-night/deck-source";
 import { AwardSlideCard } from "@/components/awards-night/award-slide-card";
 import { SLIDE_TYPE_LABEL, titleSublineFor } from "@/components/awards-night/labels";
 import {
@@ -516,6 +521,7 @@ function PresenterView({
     .map((w) => w.name)
     .join(" & ");
   const skipTo = slideStep(steps, step, 1);
+  const kind = useDeckKind();
 
   const openAudience = () => {
     // Already open: bring it forward rather than reload it.
@@ -526,7 +532,8 @@ function PresenterView({
     const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     audienceRef.current = window.open(
       `${base}${audiencePath}`,
-      "ovation-awards-night-audience",
+      // A junior and a senior show never share (or replace) one audience window.
+      `ovation-${kind === "junior" ? "junior-" : ""}awards-night-audience`,
       "popup",
     );
   };

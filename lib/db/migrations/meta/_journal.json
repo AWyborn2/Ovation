@@ -617,6 +617,13 @@
       "when": 1798081045155,
       "tag": "0087_junior_awards",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1798684838085,
+      "tag": "0088_junior_award_first_published",
+      "breakpoints": true
     }
   ]
 }

@@ -165,7 +165,7 @@ describe("junior awards (integration)", () => {
 
   it("creates an award with a key made from its title, and refuses a duplicate key", async () => {
     const res = await asA(request(app).post("/api/juniors/awards"))
-      .send({ title: "Most Improved (Year 6)", ageGroup: "Year 6", category: "Year 6 awards" })
+      .send({ title: "Most Improved", ageGroup: "Year 6", category: "Year 6 awards" })
       .expect(201);
     awardId = res.body.id;
     expect(res.body.key).toBe("most-improved-year-6");
@@ -174,6 +174,18 @@ describe("junior awards (integration)", () => {
     await asA(request(app).post("/api/juniors/awards"))
       .send({ title: "Again", key: "most-improved-year-6" })
       .expect(409);
+    // The same title for another age group, or again for the same one, just works.
+    const y5 = await asA(request(app).post("/api/juniors/awards"))
+      .send({ title: "Most Improved", ageGroup: "Year 5" })
+      .expect(201);
+    expect(y5.body.key).toBe("most-improved-year-5");
+    const again = await asA(request(app).post("/api/juniors/awards"))
+      .send({ title: "Most Improved", ageGroup: "Year 6" })
+      .expect(201);
+    expect(again.body.key).toBe("most-improved-year-6-2");
+    for (const id of [y5.body.id, again.body.id]) {
+      await asA(request(app).delete(`/api/juniors/awards/${id}`)).expect(204);
+    }
   });
 
   it("refuses another club's sponsor", async () => {
@@ -213,6 +225,10 @@ describe("junior awards (integration)", () => {
     expect(after.body[0].winners).toEqual([
       { id: w.id, season: SEASON, name: "Sam W", displayOrder: 0 },
     ]);
+    // Only these fields go out publicly.
+    expect(Object.keys(after.body[0]).sort()).toEqual(
+      ["ageGroup", "category", "description", "displayOrder", "id", "title", "winners"].sort(),
+    );
     // The public list never carries participant ids or the full name.
     expect(JSON.stringify(after.body)).not.toContain(SAM);
     expect(JSON.stringify(after.body)).not.toContain("Wilson");
@@ -418,6 +434,9 @@ describe("junior awards (integration)", () => {
       .send({ name: "Hijack" })
       .expect(404);
     await asB(request(app).delete(`/api/juniors/award-winners/${winnerId}`)).expect(404);
+    await asB(request(app).patch(`/api/juniors/award-nominees/${nomineeId}`))
+      .send({ name: "Hijack" })
+      .expect(404);
     await asB(request(app).delete(`/api/juniors/award-nominees/${nomineeId}`)).expect(404);
     await asB(request(app).delete(`/api/juniors/awards/${awardId}`)).expect(404);
   });
